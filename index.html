@@ -469,7 +469,6 @@
     return list[0];
   }
 
-  // Devuelve el ícono exacto según el vehículo/servicio: 🏍️ para Moto/Envío, 🚗 para Carro
   function getVehicleEmojiForTrip(trip, drv) {
     if (trip && trip.driverVehicleType) {
       return trip.driverVehicleType === 'Carro' ? '🚗' : '🏍️';
@@ -1573,11 +1572,34 @@
     } else if (tab === 'realizados') {
       titleEl.textContent = '✅ Servicios Realizados';
       const list = appState.trips.filter(t => t.status === 'completed');
-      bodyEl.innerHTML = list.length === 0 ? '<p class="py-8 text-center text-gray-400 font-bold">Aún hay 0 servicios completados</p>' : list.map(t => '<div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 space-y-1"><div class="flex justify-between font-black"><span>' + t.service + ' · ' + t.distanceKm + ' km</span><span class="text-[#00b14f]">$' + Number(t.priceUsd).toFixed(2) + '</span></div><p class="text-[11px] text-gray-600">Pasajero: <b>' + t.passengerName + '</b></p><p class="text-[11px] text-gray-600">Destino: ' + t.destinationText + '</p><p class="text-[10px] text-gray-400">' + t.createdAt + '</p></div>').join('');
+      bodyEl.innerHTML = list.length === 0
+        ? '<p class="py-8 text-center text-gray-400 font-bold">Aún hay 0 servicios completados</p>'
+        : list.map(t =>
+            '<div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 space-y-1.5">' +
+              '<div class="flex justify-between items-center font-black"><span>' + t.service + ' · ' + t.distanceKm + ' km</span><span class="text-[#00b14f]">$' + Number(t.priceUsd).toFixed(2) + '</span></div>' +
+              '<p class="text-[11px] text-gray-600">Pasajero: <b>' + t.passengerName + '</b></p>' +
+              '<p class="text-[11px] text-gray-600">Destino: ' + t.destinationText + '</p>' +
+              '<div class="flex items-center justify-between pt-1"><span class="text-[10px] text-gray-400">' + t.createdAt + '</span><button type="button" onclick="ownerDeleteTrip(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl bg-red-500/15 text-red-600 text-[11px] font-extrabold">🗑️ Eliminar</button></div>' +
+            '</div>'
+          ).join('');
     } else if (tab === 'cancelados') {
       titleEl.textContent = '❌ Servicios Cancelados';
       const list = appState.trips.filter(t => t.status === 'cancelled');
-      bodyEl.innerHTML = list.length === 0 ? '<p class="py-8 text-center text-gray-400 font-bold">No hay servicios cancelados</p>' : list.map(t => '<div class="p-3.5 rounded-2xl bg-red-50/60 border border-red-200 space-y-1"><div class="flex justify-between font-black text-red-700"><span>' + t.service + ' · $' + Number(t.priceUsd).toFixed(2) + '</span><span>Cancelado</span></div><p class="text-[11px] text-gray-700">Pasajero: <b>' + t.passengerName + '</b> (' + t.passengerPhone + ')</p>' + (t.cancelledBy ? '<p class="text-[11px] text-red-700 font-bold">Cancelado por: ' + t.cancelledBy + '</p>' : '') + '<p class="text-[11px] bg-white p-2 rounded-xl border border-red-200 text-gray-800"><b>Motivo:</b> ' + (t.cancelReason || 'No especificado') + '</p><p class="text-[11px] text-gray-500">Destino: ' + t.destinationText + '</p><p class="text-[10px] text-gray-400">' + t.createdAt + '</p></div>').join('');
+      const clearAllBtn = list.length > 0
+        ? '<button type="button" onclick="ownerClearAllCancelledTrips()" class="w-full py-2.5 rounded-2xl bg-red-600 text-white text-xs font-extrabold shadow">🗑️ Vaciar todos los cancelados (' + list.length + ')</button>'
+        : '';
+      bodyEl.innerHTML = list.length === 0
+        ? '<p class="py-8 text-center text-gray-400 font-bold">No hay servicios cancelados</p>'
+        : clearAllBtn + list.map(t =>
+            '<div class="p-3.5 rounded-2xl bg-red-50/60 border border-red-200 space-y-1.5">' +
+              '<div class="flex justify-between items-center font-black text-red-700"><span>' + t.service + ' · $' + Number(t.priceUsd).toFixed(2) + '</span><span>Cancelado</span></div>' +
+              '<p class="text-[11px] text-gray-700">Pasajero: <b>' + t.passengerName + '</b> (' + t.passengerPhone + ')</p>' +
+              (t.cancelledBy ? '<p class="text-[11px] text-red-700 font-bold">Cancelado por: ' + t.cancelledBy + '</p>' : '') +
+              '<p class="text-[11px] bg-white p-2 rounded-xl border border-red-200 text-gray-800"><b>Motivo:</b> ' + (t.cancelReason || 'No especificado') + '</p>' +
+              '<p class="text-[11px] text-gray-500">Destino: ' + t.destinationText + '</p>' +
+              '<div class="flex items-center justify-between pt-1"><span class="text-[10px] text-gray-400">' + t.createdAt + '</span><button type="button" onclick="ownerDeleteTrip(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl bg-red-600 text-white text-[11px] font-extrabold">🗑️ Eliminar</button></div>' +
+            '</div>'
+          ).join('');
     } else if (tab === 'terminos') {
       titleEl.textContent = '📜 Términos y Condiciones';
       bodyEl.innerHTML = '<textarea id="input-owner-terms" rows="8" class="w-full p-3.5 rounded-2xl border border-gray-300 text-xs leading-relaxed">' + appState.appMeta.terms + '</textarea><button type="button" onclick="saveTermsFromModal()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white font-extrabold">💾 Actualizar Términos (PIN 2026)</button>';
@@ -1783,6 +1805,28 @@
     updateOwnerBadges();
     if (currentOpenOwnerTab) renderOwnerModalContent(currentOpenOwnerTab);
     showToast('Registro eliminado');
+  }
+
+  async function ownerDeleteTrip(tripId) {
+    if (!requirePin('eliminar este servicio del historial')) return;
+    appState.trips = appState.trips.filter(t => t.id !== tripId);
+    await cloudDelete('trips/' + tripId);
+    saveLocalOnly();
+    if (currentOpenOwnerTab) renderOwnerModalContent(currentOpenOwnerTab);
+    showToast('Servicio eliminado de la nube ✓');
+  }
+
+  async function ownerClearAllCancelledTrips() {
+    const cancelledList = appState.trips.filter(t => t.status === 'cancelled');
+    if (cancelledList.length === 0) return;
+    if (!requirePin('eliminar los ' + cancelledList.length + ' servicios cancelados')) return;
+    for (const t of cancelledList) {
+      await cloudDelete('trips/' + t.id);
+    }
+    appState.trips = appState.trips.filter(t => t.status !== 'cancelled');
+    saveLocalOnly();
+    if (currentOpenOwnerTab) renderOwnerModalContent(currentOpenOwnerTab);
+    showToast('Historial de cancelados limpiado ✓');
   }
 
   async function ownerApproveCommission(repId) {
@@ -2137,7 +2181,6 @@
       const dLat = drv.lat || activeTrip.driverLat;
       const dLng = drv.lng || activeTrip.driverLng;
 
-      // Ícono dinámico en el mapa del pasajero: 🏍️ si es Moto, 🚗 si es Carro
       const vehEmoji = getVehicleEmojiForTrip(activeTrip, drv);
 
       if (dLat && dLng && passMap) {
