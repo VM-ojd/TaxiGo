@@ -154,7 +154,9 @@
   <div class="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2">
     <button type="button" onclick="openAccountDrawer()" class="w-11 h-11 rounded-full bg-white shadow-xl flex items-center justify-center text-lg font-black">☰</button>
     <div class="px-4 py-2 rounded-full bg-[#11131a] text-white shadow-lg text-xs font-black">Taxi<span class="text-[#00b14f]">Go</span></div>
-    <button type="button" onclick="openSupportWhatsapp()" class="px-3.5 py-2 rounded-full bg-white shadow-lg text-xs font-extrabold">🎧 Soporte</button>
+    <button type="button" onclick="openSupportChatModal()" class="px-3.5 py-2 rounded-full bg-white shadow-lg text-xs font-extrabold flex items-center gap-1">
+      🎧 Soporte <span id="pass-support-badge" class="hidden px-1.5 py-0.5 rounded-full bg-[#00b14f] text-white text-[10px]">0</span>
+    </button>
   </div>
 
   <div class="absolute right-3 top-16 z-20 flex flex-col gap-2">
@@ -232,7 +234,9 @@
 <div id="screen-driver" class="hidden fixed inset-0 flex flex-col bg-gray-100">
   <div class="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2">
     <button type="button" onclick="openAccountDrawer()" class="w-11 h-11 rounded-full bg-white shadow-xl flex items-center justify-center text-lg font-black">☰</button>
-    <button type="button" onclick="openSupportWhatsapp()" class="px-4 py-2 rounded-full bg-white shadow-lg text-xs font-extrabold text-gray-700">🎧 Soporte</button>
+    <button type="button" onclick="openSupportChatModal()" class="px-4 py-2 rounded-full bg-white shadow-lg text-xs font-extrabold text-gray-700 flex items-center gap-1">
+      🎧 Soporte <span id="drv-support-badge" class="hidden px-1.5 py-0.5 rounded-full bg-[#00b14f] text-white text-[10px]">0</span>
+    </button>
     <div class="flex items-center gap-1.5">
       <button type="button" onclick="forceCloudPull()" class="w-10 h-10 rounded-full bg-white shadow-xl flex items-center justify-center text-sm">🔄</button>
       <button type="button" onclick="openDriverOptionalGoogleMaps()" class="w-10 h-10 rounded-full bg-[#4285F4] text-white shadow-xl flex items-center justify-center text-sm">🗺️</button>
@@ -245,7 +249,6 @@
 
   <!-- VENTANA PLEGABLE DEL CONDUCTOR (DESLIZABLE ARRIBA / ABAJO) -->
   <div id="drv-bottom-sheet" class="fixed bottom-0 left-0 right-0 z-30 bg-white rounded-t-3xl shadow-2xl border-t border-gray-200 flex flex-col max-h-[78vh]">
-    <!-- Agarradera táctil superior para subir o bajar -->
     <div id="drv-sheet-handle" class="pt-3 pb-2.5 px-4 cursor-pointer touch-none select-none shrink-0">
       <div class="w-11 h-1.5 bg-gray-300 rounded-full mx-auto"></div>
       <div id="drv-collapsed-pill" class="hidden mt-2 flex items-center justify-between text-xs font-extrabold">
@@ -254,7 +257,6 @@
       </div>
     </div>
 
-    <!-- Contenido interno de la ventana -->
     <div id="drv-sheet-content" class="px-4 pb-5 overflow-y-auto space-y-3">
       <div id="drv-map-route-badge" class="hidden px-3 py-2 rounded-xl bg-[#11131a] text-white text-[11px] font-bold truncate text-center"></div>
       <div id="drv-active-trip-box" class="hidden"></div>
@@ -266,7 +268,6 @@
 
         <div id="drv-requests-list" class="space-y-2"></div>
 
-        <!-- Resumen inferior al desplegar la ventana -->
         <div id="drv-expanded-footer" class="pt-2 border-t border-gray-100 space-y-2">
           <div class="grid grid-cols-3 gap-2 text-center">
             <div class="p-2.5 rounded-2xl bg-gray-50 border border-gray-100">
@@ -321,6 +322,12 @@
     </div>
 
     <div class="flex flex-wrap gap-2.5">
+      <button type="button" onclick="openOwnerModal('soporte_inbox')" class="px-4 py-2.5 rounded-2xl bg-[#11131a] text-white text-xs font-extrabold shadow flex items-center gap-1.5 border border-[#00b14f]/50">
+        🎧 Mensajes de Soporte <span id="badge-support-pending" class="hidden px-1.5 py-0.5 rounded-full bg-[#00b14f] text-white text-[10px] font-black">0</span>
+      </button>
+    </div>
+
+    <div class="flex flex-wrap gap-2.5">
       <button type="button" onclick="openOwnerModal('pending_users')" class="px-4 py-2.5 rounded-2xl bg-[#11131a] text-white text-xs font-extrabold shadow flex items-center gap-1.5">
         ⏳ Usuarios por aprobación <span id="badge-pending-pass" class="hidden px-1.5 py-0.5 rounded-full bg-amber-500 text-[#11131a] text-[10px] font-black">0</span>
       </button>
@@ -348,6 +355,28 @@
 
   <div class="pb-5 pt-2 text-center">
     <button type="button" onclick="openOwnerModal('terminos')" class="px-5 py-2 rounded-full bg-gray-200 text-[#11131a] text-[11px] font-extrabold">Términos y condiciones</button>
+  </div>
+</div>
+
+<!-- MODAL DE CHAT DE SOPORTE (PASAJERO / CONDUCTOR <-> DUEÑO) -->
+<div id="support-chat-modal" class="hidden fixed inset-0 z-[72] bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md h-[82vh] sm:h-[75vh] flex flex-col shadow-2xl overflow-hidden">
+    <div class="px-4 py-3.5 bg-[#11131a] text-white flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <p class="text-[10px] font-extrabold uppercase text-[#00b14f]">🎧 Soporte TaxiGo</p>
+        <h3 id="support-chat-title" class="text-sm font-black truncate">Atención al Usuario</h3>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="openSupportWhatsapp()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-[10px] font-extrabold">WA</button>
+        <button type="button" onclick="closeSupportChatModal()" class="w-8 h-8 rounded-full bg-white/15 text-xs font-bold">✕</button>
+      </div>
+    </div>
+    <div id="support-chat-messages" class="flex-1 p-4 overflow-y-auto space-y-2.5 bg-gray-100"></div>
+    <div id="support-chat-quick-replies" class="px-3 py-2 bg-white border-t border-gray-200 flex gap-1.5 overflow-x-auto no-scrollbar"></div>
+    <form onsubmit="sendSupportMessage(event)" class="p-3 bg-white border-t border-gray-200 flex items-center gap-2">
+      <input type="text" id="support-chat-input" autocomplete="off" placeholder="Escribe tu consulta o reporte..." class="flex-1 px-4 py-2.5 rounded-full bg-gray-100 border border-gray-300 text-xs font-semibold focus:outline-none focus:border-[#00b14f]" />
+      <button type="submit" class="px-4 py-2.5 rounded-full bg-[#00b14f] text-white text-xs font-extrabold shadow">Enviar</button>
+    </form>
   </div>
 </div>
 
@@ -457,6 +486,7 @@
     users: [],
     trips: [],
     commissionReports: [],
+    supportThreads: {},
     activeUserId: null,
     viewModeOverride: null
   };
@@ -470,7 +500,51 @@
   let pendingCancelTripId = null;
   let pendingCancelByRole = null;
 
-  // ESTADO VENTANA PLEGABLE DEL CONDUCTOR
+  // SOPORTE EN VIVO
+  let activeSupportThreadUserId = null;
+  let lastRenderedSupportCount = -1;
+  let alertedSupportMsgIds = {};
+  let alertedTripIds = {};
+
+  // ALERTA SONORA Y VIBRACIÓN
+  function triggerAlertTone(kind) {
+    try {
+      if (navigator.vibrate) {
+        if (kind === 'ride') navigator.vibrate([250, 120, 250, 120, 350]);
+        else navigator.vibrate([160, 80, 160]);
+      }
+    } catch (e) {}
+
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!window._taxiAudioCtx) window._taxiAudioCtx = new AudioCtx();
+      const ctx = window._taxiAudioCtx;
+      if (ctx.state === 'suspended') ctx.resume();
+
+      const now = ctx.currentTime;
+      const notes = kind === 'ride' ? [784, 987.77, 1174.66] : [659.25, 880];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+        gain.gain.setValueAtTime(0.14, now + idx * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.12);
+        osc.stop(now + idx * 0.12 + 0.2);
+      });
+    } catch (e) {}
+  }
+
+  function notifyUserEvent(msg, soundKind) {
+    triggerAlertTone(soundKind || 'msg');
+    showToast(msg);
+  }
+
+  // VENTANA PLEGABLE DEL CONDUCTOR
   let isDriverSheetCollapsed = false;
 
   function setDriverSheetCollapsed(collapsed) {
@@ -550,6 +624,230 @@
     handle.addEventListener('click', () => {
       if (!moved) setDriverSheetCollapsed(!isDriverSheetCollapsed);
     });
+  }
+
+  // SOPORTE: CHAT Y BANDEJA DEL DUEÑO
+  function getThreadMessagesArray(thread) {
+    if (!thread || !thread.messages) return [];
+    if (Array.isArray(thread.messages)) return thread.messages.filter(Boolean);
+    if (typeof thread.messages === 'object') {
+      return Object.values(thread.messages).filter(Boolean).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    }
+    return [];
+  }
+
+  function buildUserSenderSnapshot(u) {
+    const veh = u.role === 'driver' ? getDriverActiveVehicle(u) : null;
+    return {
+      userId: u.id,
+      name: u.name || 'Usuario',
+      role: u.role || 'passenger',
+      phone: u.phone || '---',
+      cedula: u.cedula || '---',
+      vehicleType: veh ? veh.type : '',
+      vehicleModel: veh ? veh.model : '',
+      plate: veh ? veh.plate : ''
+    };
+  }
+
+  function openSupportChatModal(targetUserId) {
+    const u = getActiveUser();
+    if (!u) return;
+
+    if (u.role === 'owner' && targetUserId) {
+      activeSupportThreadUserId = targetUserId;
+    } else {
+      activeSupportThreadUserId = u.id;
+    }
+
+    lastRenderedSupportCount = -1;
+    const thread = appState.supportThreads[activeSupportThreadUserId];
+    const partner = appState.users.find(x => x.id === activeSupportThreadUserId) || thread?.userInfo || u;
+
+    const titleEl = document.getElementById('support-chat-title');
+    if (titleEl) {
+      titleEl.textContent = u.role === 'owner'
+        ? '🎧 ' + (partner.name || 'Usuario') + ' (' + (partner.role === 'driver' ? 'Conductor' : 'Pasajero') + ')'
+        : '🎧 Soporte con Administración TaxiGo';
+    }
+
+    const qrBox = document.getElementById('support-chat-quick-replies');
+    const quickList = u.role === 'owner'
+      ? ['Hola, ya revisamos tu caso', 'Por favor envía tu referencia', 'Listo, cuenta actualizada', 'Comunícate por WhatsApp']
+      : ['Necesito ayuda con un viaje', 'Problema con mi pago o comisión', 'Actualizar mis datos o vehículo', 'Tengo una consulta general'];
+
+    qrBox.innerHTML = '';
+    quickList.forEach(txt => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'shrink-0 px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-[11px] font-bold text-[#11131a]';
+      btn.textContent = txt;
+      btn.onclick = () => sendSupportMessageText(txt);
+      qrBox.appendChild(btn);
+    });
+
+    document.getElementById('support-chat-modal').classList.remove('hidden');
+    renderSupportChatMessages();
+  }
+
+  function closeSupportChatModal() {
+    activeSupportThreadUserId = null;
+    lastRenderedSupportCount = -1;
+    document.getElementById('support-chat-modal').classList.add('hidden');
+  }
+
+  function renderSupportChatMessages() {
+    const u = getActiveUser();
+    const box = document.getElementById('support-chat-messages');
+    if (!u || !activeSupportThreadUserId || !box) return;
+
+    const thread = appState.supportThreads[activeSupportThreadUserId];
+    const msgs = getThreadMessagesArray(thread);
+
+    // Marcar como leído para el rol actual
+    if (u.role === 'owner' && thread && thread.unreadForOwner) {
+      thread.unreadForOwner = false;
+      cloudPatch('supportThreads/' + activeSupportThreadUserId, { unreadForOwner: false });
+      saveLocalOnly();
+      updateOwnerBadges();
+    } else if (u.role !== 'owner' && thread && thread.unreadForUser) {
+      thread.unreadForUser = false;
+      cloudPatch('supportThreads/' + activeSupportThreadUserId, { unreadForUser: false });
+      saveLocalOnly();
+      updateSupportBadgesForUser(u);
+    }
+
+    if (msgs.length === lastRenderedSupportCount) return;
+    lastRenderedSupportCount = msgs.length;
+
+    if (msgs.length === 0) {
+      box.innerHTML = '<div class="h-full flex items-center justify-center text-center text-xs text-gray-400 font-bold px-6">Envía un mensaje a Soporte. El administrador lo recibirá con tus datos de perfil.</div>';
+      return;
+    }
+
+    box.innerHTML = msgs.map(m => {
+      const isMine = (u.role === 'owner' && m.fromRole === 'owner') || (u.role !== 'owner' && m.fromRole !== 'owner');
+      const info = m.senderInfo || {};
+      const metaTag = !isMine && m.fromRole !== 'owner'
+        ? '<p class="text-[10px] font-extrabold text-[#00b14f] mb-0.5">' + (info.name || 'Usuario') + ' · ' + (info.role === 'driver' ? 'Conductor' : 'Pasajero') + ' · ' + (info.phone || '') + '</p>'
+        : '';
+      return '<div class="flex flex-col ' + (isMine ? 'items-end' : 'items-start') + '">' +
+        '<div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl text-xs ' + (isMine ? 'bg-[#00b14f] text-white rounded-br-sm font-semibold' : 'bg-white text-[#11131a] border border-gray-200 rounded-bl-sm font-semibold') + ' shadow-sm">' +
+          metaTag +
+          '<p>' + m.text + '</p>' +
+        '</div>' +
+        '<span class="text-[9px] text-gray-400 mt-0.5 px-1">' + (isMine ? 'Tú' : (m.fromRole === 'owner' ? 'Soporte TaxiGo' : (info.name || 'Usuario'))) + ' · ' + (m.time || '') + '</span>' +
+      '</div>';
+    }).join('');
+
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function sendSupportMessageText(text) {
+    const u = getActiveUser();
+    const threadId = activeSupportThreadUserId || (u ? u.id : null);
+    if (!u || !threadId || !text) return;
+
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const isOwnerSender = u.role === 'owner';
+    const userObj = appState.users.find(x => x.id === threadId) || u;
+    const senderSnap = isOwnerSender ? { name: 'Dueño TaxiGo', role: 'owner' } : buildUserSenderSnapshot(u);
+
+    const msgObj = {
+      id: 'sup-' + Date.now(),
+      fromRole: isOwnerSender ? 'owner' : u.role,
+      senderId: u.id,
+      senderInfo: senderSnap,
+      text: text,
+      time: timeStr,
+      ts: Date.now()
+    };
+
+    if (!appState.supportThreads[threadId]) {
+      appState.supportThreads[threadId] = {
+        userId: threadId,
+        userInfo: buildUserSenderSnapshot(userObj),
+        messages: {},
+        unreadForOwner: false,
+        unreadForUser: false,
+        lastMessage: '',
+        lastTime: '',
+        lastTs: 0
+      };
+    }
+
+    const th = appState.supportThreads[threadId];
+    if (!isOwnerSender) {
+      th.userInfo = buildUserSenderSnapshot(u);
+      th.unreadForOwner = true;
+      th.unreadForUser = false;
+    } else {
+      th.unreadForUser = true;
+      th.unreadForOwner = false;
+    }
+
+    th.lastMessage = text;
+    th.lastTime = timeStr;
+    th.lastTs = msgObj.ts;
+    if (!th.messages || typeof th.messages !== 'object') th.messages = {};
+    th.messages[msgObj.id] = msgObj;
+
+    saveLocalOnly();
+    renderSupportChatMessages();
+    updateOwnerBadges();
+    updateSupportBadgesForUser(u);
+
+    await cloudPut('supportThreads/' + threadId, th);
+  }
+
+  async function sendSupportMessage(e) {
+    e.preventDefault();
+    const input = document.getElementById('support-chat-input');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    await sendSupportMessageText(text);
+  }
+
+  function updateSupportBadgesForUser(u) {
+    if (!u || u.role === 'owner') return;
+    const th = appState.supportThreads[u.id];
+    const hasUnread = !!(th && th.unreadForUser);
+    ['pass-support-badge', 'drv-support-badge'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = hasUnread ? '1' : '0';
+      el.classList.toggle('hidden', !hasUnread);
+    });
+  }
+
+  function checkIncomingSupportAlerts(u) {
+    if (!u) return;
+    const threads = Object.values(appState.supportThreads || {}).filter(Boolean);
+
+    if (u.role === 'owner') {
+      threads.forEach(th => {
+        const msgs = getThreadMessagesArray(th);
+        const lastUserMsg = [...msgs].reverse().find(m => m.fromRole !== 'owner');
+        if (lastUserMsg && th.unreadForOwner && !alertedSupportMsgIds[lastUserMsg.id]) {
+          alertedSupportMsgIds[lastUserMsg.id] = true;
+          const info = lastUserMsg.senderInfo || th.userInfo || {};
+          const roleLbl = info.role === 'driver' ? 'Conductor' : 'Pasajero';
+          notifyUserEvent('🎧 Soporte (' + roleLbl + ' ' + (info.name || '') + '): ' + lastUserMsg.text, 'msg');
+        }
+      });
+    } else {
+      const th = appState.supportThreads[u.id];
+      if (th && th.unreadForUser) {
+        const msgs = getThreadMessagesArray(th);
+        const lastOwnerMsg = [...msgs].reverse().find(m => m.fromRole === 'owner');
+        if (lastOwnerMsg && !alertedSupportMsgIds[lastOwnerMsg.id]) {
+          alertedSupportMsgIds[lastOwnerMsg.id] = true;
+          notifyUserEvent('🎧 Respuesta de Soporte: ' + lastOwnerMsg.text, 'msg');
+        }
+      }
+    }
   }
 
   function formatUsdToBs(usdAmount) {
@@ -811,6 +1109,12 @@
         appState.commissionReports = Object.values(cloudData.commissionReports).filter(r => r && r.id).reverse();
       }
 
+      if (cloudData.supportThreads && typeof cloudData.supportThreads === 'object') {
+        appState.supportThreads = cloudData.supportThreads;
+      } else if (cloudData.supportThreads === null) {
+        appState.supportThreads = {};
+      }
+
       saveLocalOnly();
       refreshCurrentView();
     } catch (e) {}
@@ -826,6 +1130,13 @@
     try {
       const u = getActiveUser();
       if (!u) return;
+
+      checkIncomingSupportAlerts(u);
+      updateSupportBadgesForUser(u);
+
+      if (activeSupportThreadUserId && !document.getElementById('support-chat-modal').classList.contains('hidden')) {
+        renderSupportChatMessages();
+      }
 
       if (activeChatTripId && !document.getElementById('trip-chat-modal').classList.contains('hidden')) {
         renderTripChatMessages(activeChatTripId);
@@ -843,9 +1154,20 @@
         document.getElementById('pending-user-msg').textContent =
           'Hola ' + u.name + ', tu registro como ' + (u.role === 'driver' ? 'Conductor' : 'Pasajero') + ' fue recibido. El dueño de TaxiGo debe autorizar tu cuenta para poder ingresar.';
       } else if (u.approved && !document.getElementById('screen-pending').classList.contains('hidden')) {
-        showToast('¡Cuenta autorizada!');
+        notifyUserEvent('¡Cuenta autorizada!', 'msg');
         routeUserScreen();
       } else if (effRole === 'driver') {
+        const activeVeh = getDriverActiveVehicle(u);
+        const allowedServices = activeVeh.type === 'Carro' ? ['Carro Go', 'Envío Express'] : ['Moto Go', 'Envío Express'];
+        const isOnline = u.online !== false && !driverManualOffline;
+        if (isOnline) {
+          appState.trips
+            .filter(t => t.status === 'searching' && allowedServices.includes(t.service) && !alertedTripIds[t.id])
+            .forEach(t => {
+              alertedTripIds[t.id] = true;
+              notifyUserEvent('🔔 ¡Nueva carrera! ' + t.service + ' · $' + Number(t.priceUsd).toFixed(2) + ' (Bs. ' + formatUsdToBs(t.priceUsd) + ')', 'ride');
+            });
+        }
         renderDriverDashboard();
       } else if (effRole === 'passenger') {
         if (!document.getElementById('pass-step-vehicles').classList.contains('hidden')) {
@@ -1004,7 +1326,7 @@
       '</div></div>' +
       '<div class="space-y-1"><p class="text-[10px] font-extrabold uppercase text-gray-400 tracking-wider px-1">Tu cuenta</p><div class="divide-y divide-gray-100 bg-gray-50 rounded-2xl border border-gray-100 overflow-hidden">' +
         '<button type="button" onclick="openAccountSubView(\'perfil_datos\')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-gray-100"><div class="flex items-center gap-3"><span class="text-base">🪪</span><div><p class="text-xs font-extrabold">Perfil y datos personales</p><p class="text-[10px] text-gray-400 font-bold">Foto de perfil, cédula y teléfono</p></div></div><span class="text-gray-400 font-bold">›</span></button>' +
-        '<button type="button" onclick="openSupportWhatsapp()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-gray-100"><div class="flex items-center gap-3"><span class="text-base">🎧</span><div><p class="text-xs font-extrabold">Soporte técnico</p><p class="text-[10px] text-gray-400 font-bold">Resuelve un problema</p></div></div><span class="text-gray-400 font-bold">›</span></button>' +
+        '<button type="button" onclick="closeAccountDrawer();openSupportChatModal();" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-gray-100"><div class="flex items-center gap-3"><span class="text-base">🎧</span><div><p class="text-xs font-extrabold">Soporte técnico</p><p class="text-[10px] text-gray-400 font-bold">Chat directo con administración</p></div></div><span class="text-gray-400 font-bold">›</span></button>' +
         '<button type="button" onclick="openTermsPublicModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-gray-100"><div class="flex items-center gap-3"><span class="text-base">📄</span><span class="text-xs font-extrabold">Términos y condiciones</span></div><span class="text-gray-400 font-bold">›</span></button>' +
       '</div></div>' +
       switchModeBtnHtml +
@@ -1141,7 +1463,7 @@
         const lastMsg = othersMsgs[othersMsgs.length - 1];
         if (window._lastAlertedChatTs !== lastMsg.ts) {
           window._lastAlertedChatTs = lastMsg.ts;
-          showToast('💬 ' + lastMsg.senderName + ': ' + lastMsg.text);
+          notifyUserEvent('💬 ' + lastMsg.senderName + ': ' + lastMsg.text, 'msg');
         }
       } else {
         seenChatCounts[trip.id] = othersMsgs.length;
@@ -1472,6 +1794,7 @@
     closeOwnerModal();
     closeAccountDrawer();
     closeTripChatModal();
+    closeSupportChatModal();
     closeCancelReasonModal();
     localStorage.removeItem(STORAGE_KEY + '_activeId');
     localStorage.removeItem(STORAGE_KEY + '_viewMode');
@@ -1493,7 +1816,7 @@
       else appState.users.push(remoteUser);
       saveLocalOnly();
       if (remoteUser.approved) {
-        showToast('¡Cuenta autorizada!');
+        notifyUserEvent('¡Cuenta autorizada!', 'msg');
         routeUserScreen();
         return;
       }
@@ -1520,6 +1843,7 @@
     if (effRole === 'owner') {
       document.getElementById('screen-owner').classList.remove('hidden');
       updateOwnerBadges();
+      checkIncomingSupportAlerts(user);
       syncFromCloud();
       return;
     }
@@ -1537,6 +1861,8 @@
       cloudPatch('users/' + user.id, user);
       return;
     }
+
+    updateSupportBadgesForUser(user);
 
     if (effRole === 'passenger') {
       document.getElementById('screen-passenger').classList.remove('hidden');
@@ -1648,14 +1974,17 @@
       u.role === 'driver' && (!u.approved || getDriverVehiclesList(u).some(v => !v.approved))
     ).length;
     const pendingComm = appState.commissionReports.filter(r => r.status === 'pending').length;
+    const pendingSup = Object.values(appState.supportThreads || {}).filter(th => th && th.unreadForOwner).length;
 
     const bPass = document.getElementById('badge-pending-pass');
     const bDrv = document.getElementById('badge-pending-drv');
     const bComm = document.getElementById('badge-comm-pending');
+    const bSup = document.getElementById('badge-support-pending');
 
     if (bPass) { bPass.textContent = pendingPass; bPass.classList.toggle('hidden', pendingPass === 0); }
     if (bDrv) { bDrv.textContent = pendingDrv; bDrv.classList.toggle('hidden', pendingDrv === 0); }
     if (bComm) { bComm.textContent = pendingComm; bComm.classList.toggle('hidden', pendingComm === 0); }
+    if (bSup) { bSup.textContent = pendingSup; bSup.classList.toggle('hidden', pendingSup === 0); }
   }
 
   function openOwnerModal(tab) {
@@ -1676,7 +2005,53 @@
     const titleEl = document.getElementById('owner-submodal-title');
     const bodyEl = document.getElementById('owner-submodal-body');
 
-    if (tab === 'ajustes') {
+    if (tab === 'soporte_inbox') {
+      titleEl.textContent = '🎧 Mensajes de Soporte';
+      const threads = Object.values(appState.supportThreads || {})
+        .filter(th => th && getThreadMessagesArray(th).length > 0)
+        .sort((a, b) => (b.lastTs || 0) - (a.lastTs || 0));
+
+      if (threads.length === 0) {
+        bodyEl.innerHTML = '<p class="py-8 text-center text-gray-400 font-bold">No hay mensajes de soporte todavía</p>';
+        return;
+      }
+
+      bodyEl.innerHTML = threads.map(th => {
+        const liveUser = appState.users.find(x => x.id === th.userId) || {};
+        const info = Object.assign({}, th.userInfo || {}, {
+          name: liveUser.name || th.userInfo?.name || 'Usuario',
+          role: liveUser.role || th.userInfo?.role || 'passenger',
+          phone: liveUser.phone || th.userInfo?.phone || '---',
+          cedula: liveUser.cedula || th.userInfo?.cedula || '---'
+        });
+        const veh = info.role === 'driver' ? getDriverActiveVehicle(liveUser) : null;
+        const vehText = (veh && veh.plate)
+          ? '<p class="text-[10px] text-gray-600 font-bold">🚘 ' + veh.type + ': ' + (veh.model || '') + ' · Placa: <b>' + veh.plate + '</b></p>'
+          : '';
+        const roleBadge = info.role === 'driver'
+          ? '<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-extrabold">🚖 Conductor</span>'
+          : '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-extrabold">🧍 Pasajero</span>';
+        const unreadDot = th.unreadForOwner
+          ? '<span class="px-2 py-0.5 rounded-full bg-[#00b14f] text-white text-[10px] font-black">NUEVO</span>'
+          : '';
+
+        return '<div class="p-3.5 rounded-2xl ' + (th.unreadForOwner ? 'bg-[#00b14f]/5 border-2 border-[#00b14f]' : 'bg-gray-50 border border-gray-200') + ' space-y-2">' +
+          '<div class="flex items-center justify-between gap-2">' +
+            '<div class="flex items-center gap-1.5 flex-wrap"><span class="font-black text-xs">' + info.name + '</span>' + roleBadge + '</div>' +
+            unreadDot +
+          '</div>' +
+          '<div class="text-[11px] text-gray-600 space-y-0.5">' +
+            '<p>📞 <b>' + info.phone + '</b> · 🪪 <b>' + info.cedula + '</b></p>' +
+            vehText +
+          '</div>' +
+          '<div class="p-2.5 rounded-xl bg-white border border-gray-200 text-xs font-semibold text-[#11131a]">"' + (th.lastMessage || '') + '"</div>' +
+          '<div class="flex items-center justify-between pt-1">' +
+            '<span class="text-[10px] text-gray-400">' + (th.lastTime || '') + '</span>' +
+            '<button type="button" onclick="openSupportChatModal(\'' + th.userId + '\')" class="px-3.5 py-2 rounded-xl bg-[#11131a] text-white text-[11px] font-extrabold shadow">💬 Abrir Chat y Responder</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    } else if (tab === 'ajustes') {
       titleEl.textContent = '⚙️ Ajustes de la Plataforma';
       bodyEl.innerHTML =
         '<div class="grid grid-cols-2 gap-2.5">' +
@@ -2426,7 +2801,7 @@
     appState.trips.unshift(newTrip);
     saveLocalOnly();
     syncPassengerTripUI();
-    showToast('Buscando conductor cercano...');
+    notifyUserEvent('📡 Solicitud enviada. Buscando conductor...', 'msg');
   }
 
   async function syncPassengerTripUI() {
@@ -2457,9 +2832,10 @@
 
     if (lastNotifiedTripStatus[activeTrip.id] !== activeTrip.status) {
       lastNotifiedTripStatus[activeTrip.id] = activeTrip.status;
-      if (activeTrip.status === 'heading_pickup') showToast('🚀 ¡Tu conductor va saliendo a buscarte!');
-      if (activeTrip.status === 'arrived_pickup') showToast('📍 ¡Tu conductor ha llegado al punto de recogida!');
-      if (activeTrip.status === 'in_progress') showToast('▶️ ¡Viaje iniciado rumbo a tu destino!');
+      if (activeTrip.status === 'accepted') notifyUserEvent('✓ ¡Conductor asignado a tu carrera!', 'ride');
+      if (activeTrip.status === 'heading_pickup') notifyUserEvent('🚀 ¡Tu conductor va saliendo a buscarte!', 'ride');
+      if (activeTrip.status === 'arrived_pickup') notifyUserEvent('📍 ¡Tu conductor ha llegado al punto de recogida!', 'ride');
+      if (activeTrip.status === 'in_progress') notifyUserEvent('▶️ ¡Viaje iniciado rumbo a tu destino!', 'ride');
     }
 
     stepDest.classList.add('hidden');
@@ -2637,7 +3013,7 @@
     await cloudPatch('users/' + u.id, { online: nextState });
     saveLocalOnly();
     renderDriverDashboard();
-    showToast(nextState ? '● Conectado y buscando viajes' : '○ Te has desconectado');
+    notifyUserEvent(nextState ? '● Conectado y buscando viajes' : '○ Te has desconectado', 'msg');
   }
 
   async function updateDriverLiveMap(u, activeTrip) {
@@ -2702,7 +3078,6 @@
     const activeVeh = getDriverActiveVehicle(u);
     const isOnline = u.online !== false && !driverManualOffline;
 
-    // Actualizar estadísticas del pie expandible
     const stTrips = document.getElementById('drv-stat-trips');
     const stEarned = document.getElementById('drv-stat-earned');
     const stDebt = document.getElementById('drv-stat-debt');
@@ -2800,7 +3175,6 @@
       } else if (pendingReqs.length === 0) {
         reqList.innerHTML = '<p class="text-center text-xs text-gray-400 font-bold py-1">Esperando solicitudes (' + activeVeh.type + ' · ' + activeVeh.plate + ')...</p>';
       } else {
-        // Si entra una solicitud nueva y la ventana estaba bajada, subirla automáticamente
         if (isDriverSheetCollapsed) setDriverSheetCollapsed(false);
 
         reqList.innerHTML = pendingReqs.map(t => {
@@ -2816,7 +3190,6 @@
       }
     }
 
-    // Mantener la posición plegada sincronizada si el contenido cambió de altura
     if (isDriverSheetCollapsed) {
       requestAnimationFrame(() => setDriverSheetCollapsed(true));
     }
@@ -2853,7 +3226,7 @@
     saveLocalOnly();
     setDriverSheetCollapsed(false);
     renderDriverDashboard();
-    showToast('Carrera aceptada');
+    notifyUserEvent('Carrera aceptada ✓', 'msg');
   }
 
   async function changeDriverTripStatus(tripId, newStatus) {
@@ -2889,7 +3262,7 @@
 
     saveLocalOnly();
     renderDriverDashboard();
-    showToast('✓ Viaje finalizado con éxito');
+    notifyUserEvent('✓ Viaje finalizado con éxito', 'msg');
   }
 
   function openDriverCommissionModal() {
