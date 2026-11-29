@@ -19,6 +19,13 @@
     .leaflet-container { font-family: inherit; z-index: 1; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    #drv-bottom-sheet {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    #drv-bottom-sheet.drv-dragging {
+      transition: none !important;
+    }
   </style>
 </head>
 <body class="bg-gray-100 text-[#11131a] select-none">
@@ -212,7 +219,7 @@
         <option value="Efectivo USD">💵 Efectivo ($)</option>
         <option value="Pago Móvil">📲 Pago Móvil (Bs)</option>
       </select>
-      <button type="button" onclick="requestRideNow()" class="py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow-lg">Pedir Ahora</button>
+      <button type="button" id="btn-request-ride-now" onclick="requestRideNow()" class="py-3 px-2 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow-lg leading-tight">Pedir Ahora</button>
     </div>
   </div>
 
@@ -236,15 +243,56 @@
 
   <div id="map-driver" class="w-full h-full"></div>
 
-  <div id="drv-bottom-sheet" class="fixed bottom-0 left-0 right-0 z-30 bg-white rounded-t-3xl p-4 shadow-2xl border-t border-gray-200 max-h-[68vh] overflow-y-auto space-y-3">
-    <div class="w-10 h-1 bg-gray-300 rounded-full mx-auto"></div>
-    <div id="drv-map-route-badge" class="hidden px-3 py-2 rounded-xl bg-[#11131a] text-white text-[11px] font-bold truncate text-center"></div>
-    <div id="drv-active-trip-box" class="hidden"></div>
-    <div id="drv-standby-box" class="space-y-2.5">
-      <button type="button" id="drv-online-toggle" onclick="toggleDriverOnline()" class="w-full py-4 rounded-2xl bg-[#11131a] text-white text-sm font-black flex items-center justify-center gap-2 shadow-lg">
-        🏍️ Desconectarme
-      </button>
-      <div id="drv-requests-list" class="space-y-2"></div>
+  <!-- VENTANA PLEGABLE DEL CONDUCTOR (DESLIZABLE ARRIBA / ABAJO) -->
+  <div id="drv-bottom-sheet" class="fixed bottom-0 left-0 right-0 z-30 bg-white rounded-t-3xl shadow-2xl border-t border-gray-200 flex flex-col max-h-[78vh]">
+    <!-- Agarradera táctil superior para subir o bajar -->
+    <div id="drv-sheet-handle" class="pt-3 pb-2.5 px-4 cursor-pointer touch-none select-none shrink-0">
+      <div class="w-11 h-1.5 bg-gray-300 rounded-full mx-auto"></div>
+      <div id="drv-collapsed-pill" class="hidden mt-2 flex items-center justify-between text-xs font-extrabold">
+        <span id="drv-collapsed-status" class="text-[#11131a] truncate">🟢 Conectado · Toca o desliza arriba</span>
+        <span class="text-[#00b14f] shrink-0">▲ Subir</span>
+      </div>
+    </div>
+
+    <!-- Contenido interno de la ventana -->
+    <div id="drv-sheet-content" class="px-4 pb-5 overflow-y-auto space-y-3">
+      <div id="drv-map-route-badge" class="hidden px-3 py-2 rounded-xl bg-[#11131a] text-white text-[11px] font-bold truncate text-center"></div>
+      <div id="drv-active-trip-box" class="hidden"></div>
+
+      <div id="drv-standby-box" class="space-y-3">
+        <button type="button" id="drv-online-toggle" onclick="toggleDriverOnline()" class="w-full py-4 rounded-2xl bg-[#11131a] text-white text-sm font-black flex items-center justify-center gap-2 shadow-lg active:scale-[0.99] transition">
+          🏍️ Desconectarme
+        </button>
+
+        <div id="drv-requests-list" class="space-y-2"></div>
+
+        <!-- Resumen inferior al desplegar la ventana -->
+        <div id="drv-expanded-footer" class="pt-2 border-t border-gray-100 space-y-2">
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="p-2.5 rounded-2xl bg-gray-50 border border-gray-100">
+              <p class="text-[10px] font-bold text-gray-400">Viajes</p>
+              <p id="drv-stat-trips" class="text-sm font-black text-[#11131a]">0</p>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-gray-50 border border-gray-100">
+              <p class="text-[10px] font-bold text-gray-400">Generado</p>
+              <p id="drv-stat-earned" class="text-sm font-black text-[#00b14f]">$0.00</p>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-gray-50 border border-gray-100">
+              <p class="text-[10px] font-bold text-gray-400">Comisión</p>
+              <p id="drv-stat-debt" class="text-sm font-black text-red-600">$0.00</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="openDriverCommissionModal()" class="py-2.5 px-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-[#11131a] text-[11px] font-extrabold flex items-center justify-center gap-1.5">
+              💳 Pagar Comisión
+            </button>
+            <button type="button" onclick="openAccountSubView('vehiculos');document.getElementById('account-submodal').classList.remove('hidden');" class="py-2.5 px-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-[#11131a] text-[11px] font-extrabold flex items-center justify-center gap-1.5">
+              🚘 Mi Vehículo
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -421,6 +469,137 @@
   let lastRenderedChatCount = -1;
   let pendingCancelTripId = null;
   let pendingCancelByRole = null;
+
+  // ESTADO VENTANA PLEGABLE DEL CONDUCTOR
+  let isDriverSheetCollapsed = false;
+
+  function setDriverSheetCollapsed(collapsed) {
+    isDriverSheetCollapsed = collapsed;
+    const sheet = document.getElementById('drv-bottom-sheet');
+    const handle = document.getElementById('drv-sheet-handle');
+    const pill = document.getElementById('drv-collapsed-pill');
+    const content = document.getElementById('drv-sheet-content');
+    if (!sheet || !handle) return;
+
+    sheet.classList.remove('drv-dragging');
+
+    if (collapsed) {
+      if (pill) pill.classList.remove('hidden');
+      if (content) content.classList.add('opacity-0', 'pointer-events-none');
+      const totalH = sheet.offsetHeight || 220;
+      const visibleH = handle.offsetHeight || 52;
+      const translateY = Math.max(0, totalH - visibleH);
+      sheet.style.transform = 'translateY(' + translateY + 'px)';
+    } else {
+      if (pill) pill.classList.add('hidden');
+      if (content) content.classList.remove('opacity-0', 'pointer-events-none');
+      sheet.style.transform = 'translateY(0px)';
+    }
+  }
+
+  function initDriverSheetGestures() {
+    const sheet = document.getElementById('drv-bottom-sheet');
+    const handle = document.getElementById('drv-sheet-handle');
+    if (!sheet || !handle || handle.dataset.gestureReady) return;
+    handle.dataset.gestureReady = '1';
+
+    let startY = 0;
+    let startTranslate = 0;
+    let moved = false;
+
+    const getMaxTranslate = () => {
+      const totalH = sheet.offsetHeight || 220;
+      const visibleH = handle.offsetHeight || 52;
+      return Math.max(0, totalH - visibleH);
+    };
+
+    handle.addEventListener('touchstart', e => {
+      if (!e.touches || !e.touches[0]) return;
+      startY = e.touches[0].clientY;
+      moved = false;
+      startTranslate = isDriverSheetCollapsed ? getMaxTranslate() : 0;
+      sheet.classList.add('drv-dragging');
+    }, { passive: true });
+
+    handle.addEventListener('touchmove', e => {
+      if (!e.touches || !e.touches[0]) return;
+      const deltaY = e.touches[0].clientY - startY;
+      if (Math.abs(deltaY) > 6) moved = true;
+      const maxT = getMaxTranslate();
+      const nextT = Math.max(0, Math.min(maxT, startTranslate + deltaY));
+      sheet.style.transform = 'translateY(' + nextT + 'px)';
+    }, { passive: true });
+
+    handle.addEventListener('touchend', e => {
+      sheet.classList.remove('drv-dragging');
+      if (!moved) {
+        setDriverSheetCollapsed(!isDriverSheetCollapsed);
+        return;
+      }
+      const endY = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : startY;
+      const deltaY = endY - startY;
+      if (deltaY > 35) {
+        setDriverSheetCollapsed(true);
+      } else if (deltaY < -35) {
+        setDriverSheetCollapsed(false);
+      } else {
+        setDriverSheetCollapsed(isDriverSheetCollapsed);
+      }
+    });
+
+    handle.addEventListener('click', () => {
+      if (!moved) setDriverSheetCollapsed(!isDriverSheetCollapsed);
+    });
+  }
+
+  function formatUsdToBs(usdAmount) {
+    const rate = Number(appState.bcvRate) || 45;
+    const val = Number(usdAmount || 0) * rate;
+    return val.toFixed(2);
+  }
+
+  function copyTextToClipboard(text, successMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text)
+        .then(() => showToast(successMsg || '¡Copiado al portapapeles! ✓'))
+        .catch(() => fallbackCopyText(text, successMsg));
+    } else {
+      fallbackCopyText(text, successMsg);
+    }
+  }
+
+  function fallbackCopyText(text, successMsg) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast(successMsg || '¡Copiado al portapapeles! ✓');
+    } catch (e) {
+      showToast('No se pudo copiar automáticamente');
+    }
+    document.body.removeChild(ta);
+  }
+
+  function copyOwnerPagoMovilData() {
+    const u = getActiveUser();
+    const pay = appState.ownerPayment;
+    const debtUsd = Number(u?.debtUsd || 0);
+    const debtBs = formatUsdToBs(debtUsd);
+
+    const textToCopy =
+      'Pago Móvil TaxiGo\n' +
+      'Banco: ' + pay.bank + '\n' +
+      'Teléfono: ' + pay.phone + '\n' +
+      'Cédula/RIF: ' + pay.ci + '\n' +
+      'Monto: Bs. ' + debtBs + ' ($' + debtUsd.toFixed(2) + ' a tasa BCV ' + Number(appState.bcvRate).toFixed(2) + ')';
+
+    copyTextToClipboard(textToCopy, '📋 Datos de Pago Móvil copiados ✓');
+  }
 
   function isUserTyping() {
     const el = document.activeElement;
@@ -656,7 +835,7 @@
 
       if (effRole === 'owner') {
         updateOwnerBadges();
-        const editableTabs = ['bcv', 'comision', 'datos_app', 'tarifas', 'terminos', 'pago_movil', 'edit_user', 'ajustes'];
+        const editableTabs = ['bcv', 'comision', 'datos_app', 'tarifas', 'terminos', 'pago_movil', 'edit_user', 'view_profile', 'ajustes'];
         if (currentOpenOwnerTab && !editableTabs.includes(currentOpenOwnerTab) && currentOpenOwnerTab !== 'mapa_vivo' && !isUserTyping()) {
           renderOwnerModalContent(currentOpenOwnerTab);
         }
@@ -669,6 +848,9 @@
       } else if (effRole === 'driver') {
         renderDriverDashboard();
       } else if (effRole === 'passenger') {
+        if (!document.getElementById('pass-step-vehicles').classList.contains('hidden')) {
+          renderHiddenTariffVehicles();
+        }
         syncPassengerTripUI();
       }
     } catch (e) {}
@@ -804,8 +986,10 @@
 
     let driverActivityHtml = '';
     if (isDriverAccount) {
+      const debtUsd = Number(u.debtUsd || 0);
+      const debtBs = formatUsdToBs(debtUsd);
       driverActivityHtml = '<button type="button" onclick="openAccountSubView(\'vehiculos\')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-gray-100"><div class="flex items-center gap-3"><span class="text-base">🚘</span><span class="text-xs font-extrabold">Mis vehículos</span></div><span class="text-gray-400 font-bold">›</span></button>' +
-        '<button type="button" onclick="closeAccountDrawer();openDriverCommissionModal();" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-gray-100"><div class="flex items-center gap-3"><span class="text-base">💳</span><div><p class="text-xs font-extrabold">Pagos y Comisión (' + appState.commissionPct + '%)</p><p class="text-[10px] text-red-500 font-bold">Pendiente: $' + Number(u.debtUsd || 0).toFixed(2) + '</p></div></div><span class="text-gray-400 font-bold">›</span></button>';
+        '<button type="button" onclick="closeAccountDrawer();openDriverCommissionModal();" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-gray-100"><div class="flex items-center gap-3"><span class="text-base">💳</span><div><p class="text-xs font-extrabold">Pagos y Comisión (' + appState.commissionPct + '%)</p><p class="text-[10px] text-red-600 font-bold">Pendiente: $' + debtUsd.toFixed(2) + ' · Bs. ' + debtBs + '</p></div></div><span class="text-gray-400 font-bold">›</span></button>';
     }
 
     body.innerHTML =
@@ -819,7 +1003,7 @@
         '<button type="button" onclick="closeAccountDrawer();openHistoryModal(\'' + effRole + '\');" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-gray-100"><div class="flex items-center gap-3"><span class="text-base">🕒</span><div><p class="text-xs font-extrabold">Historial de viajes</p><p class="text-[10px] text-gray-400 font-bold">' + tripsCount + ' viajes</p></div></div><span class="text-gray-400 font-bold">›</span></button>' +
       '</div></div>' +
       '<div class="space-y-1"><p class="text-[10px] font-extrabold uppercase text-gray-400 tracking-wider px-1">Tu cuenta</p><div class="divide-y divide-gray-100 bg-gray-50 rounded-2xl border border-gray-100 overflow-hidden">' +
-        '<button type="button" onclick="openAccountSubView(\'perfil_datos\')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-gray-100"><div class="flex items-center gap-3"><span class="text-base">🪪</span><div><p class="text-xs font-extrabold">Perfil y datos personales</p><p class="text-[10px] text-gray-400 font-bold">Cédula, teléfono y documentos</p></div></div><span class="text-gray-400 font-bold">›</span></button>' +
+        '<button type="button" onclick="openAccountSubView(\'perfil_datos\')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-gray-100"><div class="flex items-center gap-3"><span class="text-base">🪪</span><div><p class="text-xs font-extrabold">Perfil y datos personales</p><p class="text-[10px] text-gray-400 font-bold">Foto de perfil, cédula y teléfono</p></div></div><span class="text-gray-400 font-bold">›</span></button>' +
         '<button type="button" onclick="openSupportWhatsapp()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-gray-100"><div class="flex items-center gap-3"><span class="text-base">🎧</span><div><p class="text-xs font-extrabold">Soporte técnico</p><p class="text-[10px] text-gray-400 font-bold">Resuelve un problema</p></div></div><span class="text-gray-400 font-bold">›</span></button>' +
         '<button type="button" onclick="openTermsPublicModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-gray-100"><div class="flex items-center gap-3"><span class="text-base">📄</span><span class="text-xs font-extrabold">Términos y condiciones</span></div><span class="text-gray-400 font-bold">›</span></button>' +
       '</div></div>' +
@@ -851,21 +1035,30 @@
 
     if (sub === 'perfil_datos') {
       title.textContent = '🪪 Perfil y Datos Registrados';
-      let photosHtml = '';
-      if (u.cedulaImg || u.selfieImg) {
-        photosHtml = '<div class="grid grid-cols-2 gap-2">' +
-          (u.cedulaImg ? '<div><p class="text-[10px] font-bold text-gray-400 mb-1">Cédula</p><img src="' + u.cedulaImg + '" class="w-full h-24 object-cover rounded-xl border" /></div>' : '') +
-          (u.selfieImg ? '<div><p class="text-[10px] font-bold text-gray-400 mb-1">Selfie</p><img src="' + u.selfieImg + '" class="w-full h-24 object-cover rounded-xl border" /></div>' : '') +
-        '</div>';
-      }
+      const avatarBig = u.selfieImg
+        ? '<img src="' + u.selfieImg + '" class="w-24 h-24 rounded-full object-cover border-4 border-[#00b14f] mx-auto shadow-md" />'
+        : '<div class="w-24 h-24 rounded-full bg-[#11131a] text-white text-3xl font-black flex items-center justify-center mx-auto shadow-md">' + (u.name || 'U')[0] + '</div>';
+
+      const cedulaBox = u.cedulaImg
+        ? '<div><p class="text-[10px] font-bold text-gray-400 mb-1">Foto de Cédula registrada</p><img src="' + u.cedulaImg + '" class="w-full h-28 object-cover rounded-xl border" /></div>'
+        : '';
+
       body.innerHTML =
-        '<div class="space-y-2.5">' +
+        '<div class="space-y-3">' +
+          '<div class="text-center space-y-2">' +
+            avatarBig +
+            '<label class="inline-block px-4 py-2 rounded-full bg-[#11131a] text-white text-[11px] font-extrabold cursor-pointer shadow active:scale-95 transition">' +
+              '📷 Cambiar foto de perfil' +
+              '<input type="file" accept="image/*" onchange="updateMyProfilePhoto(this)" class="hidden" />' +
+            '</label>' +
+          '</div>' +
           '<div class="p-3.5 rounded-2xl bg-gray-100 space-y-1.5">' +
             '<p><span class="text-gray-500 font-bold">Nombre completo:</span> <b>' + u.name + '</b></p>' +
             '<p><span class="text-gray-500 font-bold">Cédula de Identidad:</span> <b>' + (u.cedula || 'Verificada') + '</b></p>' +
             '<p><span class="text-gray-500 font-bold">Teléfono:</span> <b>' + u.phone + '</b></p>' +
             '<p><span class="text-gray-500 font-bold">Estado de cuenta:</span> <span class="text-[#00b14f] font-extrabold">✓ Autorizada</span></p>' +
-          '</div>' + photosHtml +
+          '</div>' +
+          cedulaBox +
         '</div>';
     } else if (sub === 'vehiculos') {
       title.textContent = '🚘 Mis Vehículos';
@@ -894,6 +1087,26 @@
 
       body.innerHTML = '<div class="space-y-2.5">' + listHtml + addBtnHtml + '</div>';
     }
+  }
+
+  async function updateMyProfilePhoto(inputEl) {
+    const u = getActiveUser();
+    const file = inputEl && inputEl.files ? inputEl.files[0] : null;
+    if (!u || !file) return;
+
+    showToast('Subiendo nueva foto...');
+    const compressed = await fileToCompressedDataUrl(file);
+    if (!compressed) {
+      showToast('No se pudo procesar la imagen');
+      return;
+    }
+
+    u.selfieImg = compressed;
+    await cloudPatch('users/' + u.id, { selfieImg: compressed });
+    saveLocalOnly();
+    openAccountSubView('perfil_datos');
+    openAccountDrawer();
+    showToast('Foto de perfil actualizada ✓');
   }
 
   // CHAT INTERNO EN TIEMPO REAL
@@ -1337,6 +1550,7 @@
       }
       document.getElementById('screen-driver').classList.remove('hidden');
       initDriverOwnMap();
+      initDriverSheetGestures();
       startDriverGpsBroadcast();
       renderDriverDashboard();
     }
@@ -1492,11 +1706,15 @@
 
       let pendingHtml = pendingComms.length === 0
         ? '<p class="p-3 rounded-xl bg-gray-50 text-gray-400 font-bold text-center">No hay pagos pendientes por validar</p>'
-        : pendingComms.map(r => '<div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 flex items-center justify-between gap-2"><div><p class="font-black">' + r.driverName + ' · $' + Number(r.amountUsd).toFixed(2) + '</p><p class="text-[11px] text-gray-500">Ref: <b>' + r.reference + '</b> · ' + r.date + '</p></div><button type="button" onclick="ownerApproveCommission(\'' + r.id + '\')" class="px-3.5 py-2 rounded-xl bg-[#00b14f] text-white font-extrabold">Aprobar</button></div>').join('');
+        : pendingComms.map(r => {
+            const rUsd = Number(r.amountUsd || 0);
+            const rBs = formatUsdToBs(rUsd);
+            return '<div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 flex items-center justify-between gap-2"><div><p class="font-black">' + r.driverName + ' · $' + rUsd.toFixed(2) + ' <span class="text-[#00b14f]">(Bs. ' + rBs + ')</span></p><p class="text-[11px] text-gray-500">Ref: <b>' + r.reference + '</b> · ' + r.date + '</p></div><button type="button" onclick="ownerApproveCommission(\'' + r.id + '\')" class="px-3.5 py-2 rounded-xl bg-[#00b14f] text-white font-extrabold">Aprobar</button></div>';
+          }).join('');
 
       bodyEl.innerHTML =
-        '<div class="grid grid-cols-2 gap-2.5 text-center"><div class="p-3.5 rounded-2xl bg-[#00b14f]/10 border border-[#00b14f]/30"><p class="text-[10px] font-bold text-gray-500">Cobrado en Cuenta</p><p class="text-lg font-black text-[#00b14f]">$' + totalCobrado.toFixed(2) + '</p></div><div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30"><p class="text-[10px] font-bold text-gray-500">Por Cobrar en Calle</p><p class="text-lg font-black text-amber-600">$' + totalPorCobrar.toFixed(2) + '</p></div></div>' +
-        '<div class="p-3 rounded-2xl bg-gray-100 flex justify-between items-center"><span class="font-bold text-gray-600">Facturación total generada:</span><span class="font-black">$' + totalBrutoApp.toFixed(2) + '</span></div>' +
+        '<div class="grid grid-cols-2 gap-2.5 text-center"><div class="p-3.5 rounded-2xl bg-[#00b14f]/10 border border-[#00b14f]/30"><p class="text-[10px] font-bold text-gray-500">Cobrado en Cuenta</p><p class="text-lg font-black text-[#00b14f]">$' + totalCobrado.toFixed(2) + '</p><p class="text-[10px] font-bold text-gray-500">Bs. ' + formatUsdToBs(totalCobrado) + '</p></div><div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30"><p class="text-[10px] font-bold text-gray-500">Por Cobrar en Calle</p><p class="text-lg font-black text-amber-600">$' + totalPorCobrar.toFixed(2) + '</p><p class="text-[10px] font-bold text-gray-500">Bs. ' + formatUsdToBs(totalPorCobrar) + '</p></div></div>' +
+        '<div class="p-3 rounded-2xl bg-gray-100 flex justify-between items-center"><span class="font-bold text-gray-600">Facturación total generada:</span><span class="font-black">$' + totalBrutoApp.toFixed(2) + ' (Bs. ' + formatUsdToBs(totalBrutoApp) + ')</span></div>' +
         '<h4 class="font-black text-xs uppercase text-[#00b14f] pt-2">Reportes de Pago Pendientes (' + pendingComms.length + ')</h4>' + pendingHtml;
     } else if (tab === 'bcv') {
       titleEl.textContent = '💱 Tasa BCV (Bs / $)';
@@ -1576,7 +1794,7 @@
         ? '<p class="py-8 text-center text-gray-400 font-bold">Aún hay 0 servicios completados</p>'
         : list.map(t =>
             '<div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 space-y-1.5">' +
-              '<div class="flex justify-between items-center font-black"><span>' + t.service + ' · ' + t.distanceKm + ' km</span><span class="text-[#00b14f]">$' + Number(t.priceUsd).toFixed(2) + '</span></div>' +
+              '<div class="flex justify-between items-center font-black"><span>' + t.service + ' · ' + t.distanceKm + ' km</span><span class="text-[#00b14f]">$' + Number(t.priceUsd).toFixed(2) + ' · Bs. ' + formatUsdToBs(t.priceUsd) + '</span></div>' +
               '<p class="text-[11px] text-gray-600">Pasajero: <b>' + t.passengerName + '</b></p>' +
               '<p class="text-[11px] text-gray-600">Destino: ' + t.destinationText + '</p>' +
               '<div class="flex items-center justify-between pt-1"><span class="text-[10px] text-gray-400">' + t.createdAt + '</span><button type="button" onclick="ownerDeleteTrip(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl bg-red-500/15 text-red-600 text-[11px] font-extrabold">🗑️ Eliminar</button></div>' +
@@ -1592,7 +1810,7 @@
         ? '<p class="py-8 text-center text-gray-400 font-bold">No hay servicios cancelados</p>'
         : clearAllBtn + list.map(t =>
             '<div class="p-3.5 rounded-2xl bg-red-50/60 border border-red-200 space-y-1.5">' +
-              '<div class="flex justify-between items-center font-black text-red-700"><span>' + t.service + ' · $' + Number(t.priceUsd).toFixed(2) + '</span><span>Cancelado</span></div>' +
+              '<div class="flex justify-between items-center font-black text-red-700"><span>' + t.service + ' · $' + Number(t.priceUsd).toFixed(2) + ' (Bs. ' + formatUsdToBs(t.priceUsd) + ')</span><span>Cancelado</span></div>' +
               '<p class="text-[11px] text-gray-700">Pasajero: <b>' + t.passengerName + '</b> (' + t.passengerPhone + ')</p>' +
               (t.cancelledBy ? '<p class="text-[11px] text-red-700 font-bold">Cancelado por: ' + t.cancelledBy + '</p>' : '') +
               '<p class="text-[11px] bg-white p-2 rounded-xl border border-red-200 text-gray-800"><b>Motivo:</b> ' + (t.cancelReason || 'No especificado') + '</p>' +
@@ -1624,7 +1842,84 @@
   function renderActiveUserCardHtml(u) {
     const vehs = getDriverVehiclesList(u);
     const vehSummary = vehs.map(v => (v.type === 'Moto' ? '🏍️' : '🚗') + ' ' + v.model + ' (' + v.plate + ')' + (v.approved ? '' : ' [Pendiente]')).join(' · ');
-    return '<div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 space-y-2"><div><p class="font-black">' + u.name + (u.blocked ? ' <span class="text-red-600">(SUSPENDIDO)</span>' : '') + '</p><p class="text-[10px] text-gray-500">🪪 ' + (u.cedula || '---') + ' · 📞 ' + u.phone + '</p>' + (u.role === 'driver' ? '<p class="text-[10px] font-bold text-gray-700">' + vehSummary + ' · Deuda: <span class="text-red-600">$' + Number(u.debtUsd || 0).toFixed(2) + '</span></p>' : '') + '</div><div class="flex gap-1.5"><button type="button" onclick="ownerEditUserForm(\'' + u.id + '\')" class="px-3 py-2 rounded-xl bg-[#11131a] text-white font-extrabold">✏️ Editar</button><button type="button" onclick="ownerToggleBlockUser(\'' + u.id + '\')" class="flex-1 py-2 rounded-xl ' + (u.blocked ? 'bg-[#00b14f] text-white' : 'bg-amber-500/20 text-amber-700') + ' font-extrabold">' + (u.blocked ? 'Reactivar' : 'Suspender') + '</button><button type="button" onclick="ownerDeleteUser(\'' + u.id + '\')" class="px-3 py-2 rounded-xl bg-red-500/15 text-red-600 font-extrabold">Eliminar</button></div></div>';
+    const thumb = u.selfieImg
+      ? '<img src="' + u.selfieImg + '" class="w-11 h-11 rounded-full object-cover border-2 border-[#00b14f] shrink-0" />'
+      : '<div class="w-11 h-11 rounded-full bg-[#11131a] text-white font-black text-sm flex items-center justify-center shrink-0">' + (u.name || 'U')[0] + '</div>';
+
+    const dUsd = Number(u.debtUsd || 0);
+    const dBs = formatUsdToBs(dUsd);
+
+    return '<div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 space-y-2.5">' +
+      '<div class="flex items-center gap-3">' +
+        thumb +
+        '<div class="min-w-0 flex-1">' +
+          '<p class="font-black truncate">' + u.name + (u.blocked ? ' <span class="text-red-600">(SUSPENDIDO)</span>' : '') + '</p>' +
+          '<p class="text-[10px] text-gray-500">🪪 ' + (u.cedula || '---') + ' · 📞 ' + u.phone + '</p>' +
+          (u.role === 'driver' ? '<p class="text-[10px] font-bold text-gray-700 truncate">' + vehSummary + ' · Deuda: <span class="text-red-600">$' + dUsd.toFixed(2) + ' (Bs. ' + dBs + ')</span></p>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="grid grid-cols-4 gap-1.5">' +
+        '<button type="button" onclick="ownerViewUserProfile(\'' + u.id + '\')" class="py-2 rounded-xl bg-[#00b14f]/15 text-[#00b14f] font-extrabold text-[11px]">👁️ Perfil</button>' +
+        '<button type="button" onclick="ownerEditUserForm(\'' + u.id + '\')" class="py-2 rounded-xl bg-[#11131a] text-white font-extrabold text-[11px]">✏️ Editar</button>' +
+        '<button type="button" onclick="ownerToggleBlockUser(\'' + u.id + '\')" class="py-2 rounded-xl ' + (u.blocked ? 'bg-[#00b14f] text-white' : 'bg-amber-500/20 text-amber-700') + ' font-extrabold text-[11px]">' + (u.blocked ? 'Activar' : 'Pausar') + '</button>' +
+        '<button type="button" onclick="ownerDeleteUser(\'' + u.id + '\')" class="py-2 rounded-xl bg-red-500/15 text-red-600 font-extrabold text-[11px]">Borrar</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function ownerViewUserProfile(userId) {
+    const u = appState.users.find(x => x.id === userId);
+    if (!u) return;
+    currentOpenOwnerTab = 'view_profile';
+    document.getElementById('owner-submodal-back')?.classList.add('hidden');
+    document.getElementById('owner-submodal-title').textContent = '🪪 Perfil de ' + u.name;
+
+    const avatarHtml = u.selfieImg
+      ? '<img src="' + u.selfieImg + '" class="w-24 h-24 rounded-full object-cover border-4 border-[#00b14f] mx-auto shadow" />'
+      : '<div class="w-24 h-24 rounded-full bg-[#11131a] text-white text-3xl font-black flex items-center justify-center mx-auto">' + (u.name || 'U')[0] + '</div>';
+
+    const cedulaHtml = u.cedulaImg
+      ? '<div><p class="text-[10px] font-bold text-gray-500 mb-1">Foto de Cédula</p><img src="' + u.cedulaImg + '" class="w-full h-36 object-cover rounded-2xl border" /></div>'
+      : '<p class="text-[11px] text-gray-400 italic">Sin foto de cédula cargada</p>';
+
+    let driverBlock = '';
+    if (u.role === 'driver') {
+      const vehs = getDriverVehiclesList(u);
+      const vehCards = vehs.map(v =>
+        '<div class="p-2.5 rounded-xl bg-white border border-gray-200">' +
+          '<p class="font-black text-xs">' + (v.type === 'Moto' ? '🏍️' : '🚗') + ' ' + v.model + ' · Placa: ' + v.plate + '</p>' +
+          '<p class="text-[10px] text-gray-500">Estado: ' + (v.approved ? '<span class="text-[#00b14f] font-bold">Aprobado</span>' : '<span class="text-amber-600 font-bold">Pendiente</span>') + '</p>' +
+        '</div>'
+      ).join('');
+
+      driverBlock =
+        '<div class="p-3.5 rounded-2xl bg-gray-100 space-y-2">' +
+          '<p class="text-[10px] font-extrabold uppercase text-[#00b14f]">Vehículos y Finanzas</p>' +
+          '<div class="grid grid-cols-3 gap-2 text-center">' +
+            '<div class="p-2 rounded-xl bg-white"><p class="font-black">' + (u.tripsCount || 0) + '</p><p class="text-[9px] text-gray-400 font-bold">Viajes</p></div>' +
+            '<div class="p-2 rounded-xl bg-white"><p class="font-black text-[#00b14f]">$' + Number(u.earnedUsd || 0).toFixed(2) + '</p><p class="text-[9px] text-gray-400 font-bold">Generado</p></div>' +
+            '<div class="p-2 rounded-xl bg-white"><p class="font-black text-red-600">$' + Number(u.debtUsd || 0).toFixed(2) + '</p><p class="text-[9px] text-gray-400 font-bold">Comisión</p></div>' +
+          '</div>' +
+          vehCards +
+        '</div>';
+    }
+
+    document.getElementById('owner-submodal-body').innerHTML =
+      '<div class="space-y-3">' +
+        '<div class="text-center space-y-1">' +
+          avatarHtml +
+          '<h4 class="text-sm font-black pt-1">' + u.name + '</h4>' +
+          '<span class="inline-block px-3 py-0.5 rounded-full bg-[#11131a] text-white text-[10px] font-extrabold">' + (u.role === 'driver' ? '🚖 Conductor' : '🧍 Pasajero') + '</span>' +
+        '</div>' +
+        '<div class="p-3.5 rounded-2xl bg-gray-100 space-y-1">' +
+          '<p><b>Cédula:</b> ' + (u.cedula || '---') + '</p>' +
+          '<p><b>Teléfono:</b> ' + u.phone + '</p>' +
+          '<p><b>Registrado:</b> ' + (u.createdAt || '---') + '</p>' +
+        '</div>' +
+        cedulaHtml +
+        driverBlock +
+        '<button type="button" onclick="openOwnerModal(\'' + (u.role === 'driver' ? 'conductores' : 'pasajeros') + '\')" class="w-full py-3 rounded-2xl bg-[#11131a] text-white font-extrabold">← Volver a la lista</button>' +
+      '</div>';
   }
 
   async function ownerApproveSecondVehicle(userId, vehId) {
@@ -2051,7 +2346,8 @@
       passMap.fitBounds(streetPolyline.getBounds(), { padding: [55, 55] });
     }
 
-    document.getElementById('trip-summary-metrics').textContent = currentDistKm + ' km · ~' + currentDurMin + ' min';
+    document.getElementById('trip-summary-metrics').textContent =
+      currentDistKm + ' km · ~' + currentDurMin + ' min · Tasa BCV: Bs. ' + Number(appState.bcvRate).toFixed(2);
     renderHiddenTariffVehicles();
     document.getElementById('pass-step-destination').classList.add('hidden');
     document.getElementById('pass-step-vehicles').classList.remove('hidden');
@@ -2063,7 +2359,7 @@
   }
 
   function getCalculatedServices() {
-    const rate = appState.bcvRate || 45;
+    const rate = Number(appState.bcvRate) || 45;
     const t = appState.tariffs;
     const motoUsd = Math.max(t.motoMin, Number((currentDistKm * t.motoKm).toFixed(2)));
     const carroUsd = Math.max(t.carroMin, Number((currentDistKm * t.carroKm).toFixed(2)));
@@ -2081,8 +2377,14 @@
     const services = getCalculatedServices();
     list.innerHTML = services.map(s => {
       const active = selectedService === s.name;
-      return '<button type="button" onclick="selectedService=\'' + s.name + '\';renderHiddenTariffVehicles();" class="w-full p-3.5 rounded-2xl border-2 ' + (active ? 'border-[#00b14f] bg-[#00b14f]/5' : 'border-gray-200 bg-white') + ' flex items-center justify-between text-left transition"><div class="flex items-center gap-3"><span class="text-2xl">' + s.icon + '</span><div><p class="text-xs font-black">' + s.name + '</p><p class="text-[11px] text-gray-500">' + s.desc + '</p></div></div><div class="text-right"><p class="text-sm font-black">$' + s.usd.toFixed(2) + '</p><p class="text-[10px] font-bold text-gray-400">Bs. ' + s.bs + '</p></div></button>';
+      return '<button type="button" onclick="selectedService=\'' + s.name + '\';renderHiddenTariffVehicles();" class="w-full p-3.5 rounded-2xl border-2 ' + (active ? 'border-[#00b14f] bg-[#00b14f]/5' : 'border-gray-200 bg-white') + ' flex items-center justify-between text-left transition"><div class="flex items-center gap-3"><span class="text-2xl">' + s.icon + '</span><div><p class="text-xs font-black">' + s.name + '</p><p class="text-[11px] text-gray-500">' + s.desc + '</p></div></div><div class="text-right"><p class="text-sm font-black text-[#11131a]">$' + s.usd.toFixed(2) + '</p><p class="text-[11px] font-extrabold text-[#00b14f]">Bs. ' + s.bs + '</p></div></button>';
     }).join('');
+
+    const chosen = services.find(s => s.name === selectedService) || services[0];
+    const reqBtn = document.getElementById('btn-request-ride-now');
+    if (reqBtn && chosen) {
+      reqBtn.innerHTML = 'Pedir Ahora<br><span class="text-[10px] font-bold opacity-95">$' + chosen.usd.toFixed(2) + ' · Bs. ' + chosen.bs + '</span>';
+    }
   }
 
   async function requestRideNow() {
@@ -2105,6 +2407,7 @@
       service: chosen.name,
       priceUsd: chosen.usd,
       priceBs: chosen.bs,
+      bcvRateUsed: Number(appState.bcvRate) || 45,
       paymentMethod: payMethod,
       status: 'searching',
       driverId: null,
@@ -2163,12 +2466,15 @@
     stepVeh.classList.add('hidden');
     stepAct.classList.remove('hidden');
 
+    const livePriceBs = formatUsdToBs(activeTrip.priceUsd);
+
     if (activeTrip.status === 'searching') {
       content.innerHTML =
         '<div class="text-center space-y-2.5 py-2">' +
           '<div class="w-10 h-10 mx-auto rounded-full bg-[#00b14f]/15 text-[#00b14f] flex items-center justify-center text-xl animate-pulse">📡</div>' +
           '<h3 class="text-sm font-black">Buscando conductor disponible...</h3>' +
-          '<p class="text-xs text-gray-500">' + activeTrip.service + ' · $' + activeTrip.priceUsd.toFixed(2) + ' (Bs. ' + activeTrip.priceBs + ')</p>' +
+          '<p class="text-xs font-extrabold text-[#11131a]">' + activeTrip.service + ' · $' + Number(activeTrip.priceUsd).toFixed(2) + ' <span class="text-[#00b14f]">(Bs. ' + livePriceBs + ')</span></p>' +
+          '<p class="text-[10px] text-gray-400">Calculado a tasa BCV: Bs. ' + Number(appState.bcvRate).toFixed(2) + '</p>' +
           '<button type="button" onclick="openCancelReasonModal(\'' + activeTrip.id + '\', \'passenger\')" class="mt-1 px-6 py-2.5 rounded-2xl bg-red-600 text-white text-xs font-extrabold shadow">✕ Cancelar Solicitud</button>' +
         '</div>';
     } else {
@@ -2224,7 +2530,10 @@
 
       content.innerHTML =
         '<div class="space-y-2.5">' +
-          '<div class="flex items-center justify-between gap-2"><span class="px-2.5 py-1 rounded-full ' + stInfo.color + ' text-[10px] font-extrabold uppercase">' + stInfo.badge + '</span><span class="text-sm font-black shrink-0">$' + activeTrip.priceUsd.toFixed(2) + '</span></div>' +
+          '<div class="flex items-center justify-between gap-2">' +
+            '<span class="px-2.5 py-1 rounded-full ' + stInfo.color + ' text-[10px] font-extrabold uppercase">' + stInfo.badge + '</span>' +
+            '<div class="text-right shrink-0"><p class="text-sm font-black leading-none">$' + Number(activeTrip.priceUsd).toFixed(2) + '</p><p class="text-[10px] font-extrabold text-[#00b14f]">Bs. ' + livePriceBs + '</p></div>' +
+          '</div>' +
           '<div class="p-3 rounded-2xl bg-gray-100 flex items-center justify-between gap-2">' +
             '<div class="min-w-0"><p class="text-sm font-black truncate">🧑🏻‍✈️ ' + showDrvName + '</p><p class="text-xs text-gray-600 truncate">' + vehEmoji + ' ' + showModel + ' · Placa: <b>' + showPlate + '</b></p><p class="text-xs text-gray-600">📞 ' + showDrvPhone + '</p></div>' +
             '<div class="flex flex-col gap-1.5 shrink-0">' +
@@ -2237,7 +2546,7 @@
     }
   }
 
-  // CONDUCTOR: MAPA FULL SCREEN + FLUJO
+  // CONDUCTOR: MAPA FULL SCREEN + VENTANA PLEGABLE
   let drvMap = null;
   let drvSelfMarker = null;
   let drvSelfMarkerEmoji = '';
@@ -2393,14 +2702,22 @@
     const activeVeh = getDriverActiveVehicle(u);
     const isOnline = u.online !== false && !driverManualOffline;
 
+    // Actualizar estadísticas del pie expandible
+    const stTrips = document.getElementById('drv-stat-trips');
+    const stEarned = document.getElementById('drv-stat-earned');
+    const stDebt = document.getElementById('drv-stat-debt');
+    if (stTrips) stTrips.textContent = u.tripsCount || 0;
+    if (stEarned) stEarned.textContent = '$' + Number(u.earnedUsd || 0).toFixed(2);
+    if (stDebt) stDebt.textContent = '$' + Number(u.debtUsd || 0).toFixed(2);
+
     const toggleBtn = document.getElementById('drv-online-toggle');
     if (toggleBtn) {
       toggleBtn.innerHTML = isOnline
         ? (activeVeh.type === 'Moto' ? '🏍️' : '🚗') + ' Desconectarme'
         : '⚡ Conectarme (' + activeVeh.type + ')';
       toggleBtn.className = isOnline
-        ? 'w-full py-4 rounded-2xl bg-[#11131a] text-white text-sm font-black flex items-center justify-center gap-2 shadow-lg'
-        : 'w-full py-4 rounded-2xl bg-[#00b14f] text-white text-sm font-black flex items-center justify-center gap-2 shadow-lg';
+        ? 'w-full py-4 rounded-2xl bg-[#11131a] text-white text-sm font-black flex items-center justify-center gap-2 shadow-lg active:scale-[0.99] transition'
+        : 'w-full py-4 rounded-2xl bg-[#00b14f] text-white text-sm font-black flex items-center justify-center gap-2 shadow-lg active:scale-[0.99] transition';
     }
 
     const activeStatuses = ['accepted', 'heading_pickup', 'arrived_pickup', 'in_progress'];
@@ -2409,6 +2726,7 @@
     const standbyBox = document.getElementById('drv-standby-box');
     const badgeEl = document.getElementById('drv-map-route-badge');
     const reqList = document.getElementById('drv-requests-list');
+    const collapsedStatus = document.getElementById('drv-collapsed-status');
 
     if (activeTrip) {
       checkNewChatNotification(activeTrip);
@@ -2416,10 +2734,15 @@
       activeBox.classList.remove('hidden');
       updateDriverLiveMap(u, activeTrip);
 
+      if (collapsedStatus) {
+        collapsedStatus.textContent = '🚖 Viaje activo con ' + activeTrip.passengerName + ' · $' + Number(activeTrip.priceUsd).toFixed(2);
+      }
+
       const cleanPhone = (activeTrip.passengerPhone || '').replace(/[^0-9]/g, '');
       const waPhone = cleanPhone.startsWith('0') ? '58' + cleanPhone.slice(1) : cleanPhone;
       const unreadChat = getUnreadChatCount(activeTrip);
       const chatBadge = unreadChat > 0 ? '<span class="px-1.5 rounded-full bg-white text-[#11131a] text-[10px] font-black">' + unreadChat + '</span>' : '';
+      const liveBs = formatUsdToBs(activeTrip.priceUsd);
 
       let primaryActionBtn = '';
       let statusBanner = '';
@@ -2435,17 +2758,17 @@
         primaryActionBtn = '<button type="button" onclick="changeDriverTripStatus(\'' + activeTrip.id + '\', \'in_progress\')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black shadow-lg">▶️ Comenzar Viaje (Hacia destino final)</button>';
       } else if (activeTrip.status === 'in_progress') {
         statusBanner = 'Viaje en curso hacia el destino final';
-        primaryActionBtn = '<button type="button" onclick="completeTripDriver(\'' + activeTrip.id + '\')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black shadow-lg">✓ Finalizar Viaje ($' + activeTrip.priceUsd.toFixed(2) + ')</button>';
+        primaryActionBtn = '<button type="button" onclick="completeTripDriver(\'' + activeTrip.id + '\')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black shadow-lg">✓ Finalizar Viaje ($' + Number(activeTrip.priceUsd).toFixed(2) + ' · Bs. ' + liveBs + ')</button>';
       }
 
       activeBox.innerHTML =
         '<div class="space-y-2.5">' +
-          '<div class="flex items-center justify-between gap-2"><span class="text-[10px] font-extrabold uppercase text-[#00b14f]">' + statusBanner + '</span><span class="text-sm font-black shrink-0">$' + activeTrip.priceUsd.toFixed(2) + '</span></div>' +
+          '<div class="flex items-center justify-between gap-2"><span class="text-[10px] font-extrabold uppercase text-[#00b14f]">' + statusBanner + '</span><div class="text-right shrink-0"><p class="text-sm font-black leading-none">$' + Number(activeTrip.priceUsd).toFixed(2) + '</p><p class="text-[10px] font-extrabold text-[#00b14f]">Bs. ' + liveBs + '</p></div></div>' +
           '<div class="p-3 rounded-2xl bg-gray-100 text-xs space-y-1.5">' +
             '<div class="flex items-center justify-between gap-2"><p class="truncate"><b>Pasajero:</b> ' + activeTrip.passengerName + '</p><div class="flex gap-1.5 shrink-0"><button type="button" onclick="openTripChatModal(\'' + activeTrip.id + '\')" class="px-3 py-1.5 rounded-xl bg-[#00b14f] text-white text-[11px] font-extrabold flex items-center gap-1 shadow">💬 Chat ' + chatBadge + '</button><a href="tel:' + activeTrip.passengerPhone + '" class="px-2.5 py-1.5 rounded-xl bg-[#11131a] text-white text-[11px] font-bold">📞</a><a href="https://wa.me/' + waPhone + '" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl bg-emerald-700 text-white text-[11px] font-bold">WA</a></div></div>' +
             '<p class="text-[11px] text-gray-600">🟢 <b>Recoger:</b> ' + activeTrip.originText + '</p>' +
             '<p class="text-[11px] text-gray-600">🔴 <b>Destino:</b> ' + activeTrip.destinationText + '</p>' +
-            '<p class="text-[11px] text-amber-700 font-bold">💵 Pago: ' + activeTrip.paymentMethod + '</p>' +
+            '<p class="text-[11px] text-amber-700 font-bold">💵 Pago: ' + activeTrip.paymentMethod + ' (BCV Bs. ' + Number(appState.bcvRate).toFixed(2) + ')</p>' +
           '</div>' +
           primaryActionBtn +
           '<button type="button" onclick="openCancelReasonModal(\'' + activeTrip.id + '\', \'driver\')" class="w-full py-2.5 rounded-2xl bg-red-500/15 text-red-600 text-xs font-extrabold">✕ Cancelar Carrera</button>' +
@@ -2462,21 +2785,40 @@
       const allowedServices = activeVeh.type === 'Carro' ? ['Carro Go', 'Envío Express'] : ['Moto Go', 'Envío Express'];
       const pendingReqs = isOnline ? appState.trips.filter(t => t.status === 'searching' && allowedServices.includes(t.service)) : [];
 
+      if (collapsedStatus) {
+        if (!isOnline) {
+          collapsedStatus.textContent = '⚫ Desconectado · Toca para subir';
+        } else if (pendingReqs.length > 0) {
+          collapsedStatus.textContent = '🔔 ¡' + pendingReqs.length + ' solicitud(es) disponible(s)!';
+        } else {
+          collapsedStatus.textContent = '🟢 Conectado (' + activeVeh.type + ' · ' + activeVeh.plate + ')';
+        }
+      }
+
       if (!isOnline) {
         reqList.innerHTML = '<p class="text-center text-xs text-gray-400 font-bold py-1">Estás desconectado</p>';
       } else if (pendingReqs.length === 0) {
         reqList.innerHTML = '<p class="text-center text-xs text-gray-400 font-bold py-1">Esperando solicitudes (' + activeVeh.type + ' · ' + activeVeh.plate + ')...</p>';
       } else {
-        reqList.innerHTML = pendingReqs.map(t =>
-          '<div class="p-3.5 rounded-2xl bg-gray-50 border-2 border-[#00b14f] space-y-2">' +
-            '<div class="flex justify-between items-center"><span class="px-2.5 py-0.5 rounded-full bg-[#00b14f]/15 text-[#00b14f] text-[10px] font-extrabold">' + t.service + ' · ' + t.distanceKm + ' km</span><span class="text-sm font-black">$' + t.priceUsd.toFixed(2) + ' <span class="text-[10px] text-gray-400">(Bs. ' + t.priceBs + ')</span></span></div>' +
+        // Si entra una solicitud nueva y la ventana estaba bajada, subirla automáticamente
+        if (isDriverSheetCollapsed) setDriverSheetCollapsed(false);
+
+        reqList.innerHTML = pendingReqs.map(t => {
+          const reqBs = formatUsdToBs(t.priceUsd);
+          return '<div class="p-3.5 rounded-2xl bg-gray-50 border-2 border-[#00b14f] space-y-2">' +
+            '<div class="flex justify-between items-center"><span class="px-2.5 py-0.5 rounded-full bg-[#00b14f]/15 text-[#00b14f] text-[10px] font-extrabold">' + t.service + ' · ' + t.distanceKm + ' km</span><span class="text-sm font-black">$' + Number(t.priceUsd).toFixed(2) + ' <span class="text-xs font-extrabold text-[#00b14f]">(Bs. ' + reqBs + ')</span></span></div>' +
             '<p class="text-xs font-bold">🧑🏻‍💼 ' + t.passengerName + '</p>' +
             '<p class="text-[11px] text-gray-600 truncate">🟢 ' + t.originText + '</p>' +
             '<p class="text-[11px] text-gray-600 truncate">🔴 ' + t.destinationText + '</p>' +
-            '<button type="button" onclick="acceptTripDriver(\'' + t.id + '\')" class="w-full py-3 rounded-xl bg-[#00b14f] text-white text-xs font-extrabold shadow">✓ Aceptar Carrera</button>' +
-          '</div>'
-        ).join('');
+            '<button type="button" onclick="acceptTripDriver(\'' + t.id + '\')" class="w-full py-3 rounded-xl bg-[#00b14f] text-white text-xs font-extrabold shadow">✓ Aceptar Carrera ($' + Number(t.priceUsd).toFixed(2) + ' · Bs. ' + reqBs + ')</button>' +
+          '</div>';
+        }).join('');
       }
+    }
+
+    // Mantener la posición plegada sincronizada si el contenido cambió de altura
+    if (isDriverSheetCollapsed) {
+      requestAnimationFrame(() => setDriverSheetCollapsed(true));
     }
   }
 
@@ -2509,6 +2851,7 @@
       driverLng: u.lng
     });
     saveLocalOnly();
+    setDriverSheetCollapsed(false);
     renderDriverDashboard();
     showToast('Carrera aceptada');
   }
@@ -2552,15 +2895,38 @@
   function openDriverCommissionModal() {
     const u = getActiveUser();
     const pay = appState.ownerPayment;
+    const debtUsd = Number(u?.debtUsd || 0);
+    const rate = Number(appState.bcvRate) || 45;
+    const debtBs = formatUsdToBs(debtUsd);
+
     document.getElementById('modal-drv-comm')?.remove();
 
     document.body.insertAdjacentHTML('beforeend',
       '<div id="modal-drv-comm" class="fixed inset-0 z-[80] bg-black/75 flex items-center justify-center p-4">' +
         '<div class="bg-white rounded-3xl p-5 max-w-sm w-full space-y-3 shadow-2xl">' +
-          '<div class="flex items-center justify-between"><h3 class="text-sm font-black">Pagar Comisión ' + appState.commissionPct + '%</h3><button type="button" onclick="document.getElementById(\'modal-drv-comm\').remove()" class="w-8 h-8 rounded-full bg-gray-100 text-xs font-bold">✕</button></div>' +
-          '<div class="p-3.5 rounded-2xl bg-gray-100 space-y-1 text-xs"><p class="text-[10px] font-extrabold uppercase text-[#00b14f]">Datos de Pago Móvil del Dueño</p><p><b>Banco:</b> ' + pay.bank + '</p><p><b>Teléfono:</b> ' + pay.phone + '</p><p><b>Cédula / RIF:</b> ' + pay.ci + '</p><p><b>Titular:</b> ' + pay.name + '</p><p class="pt-1 text-red-600 font-extrabold">Deuda acumulada: $' + Number(u?.debtUsd || 0).toFixed(2) + '</p></div>' +
+          '<div class="flex items-center justify-between">' +
+            '<h3 class="text-sm font-black">Pagar Comisión ' + appState.commissionPct + '%</h3>' +
+            '<button type="button" onclick="document.getElementById(\'modal-drv-comm\').remove()" class="w-8 h-8 rounded-full bg-gray-100 text-xs font-bold">✕</button>' +
+          '</div>' +
+          '<div class="p-3.5 rounded-2xl bg-gray-100 space-y-1.5 text-xs">' +
+            '<div class="flex items-center justify-between gap-2 pb-1">' +
+              '<p class="text-[10px] font-extrabold uppercase text-[#00b14f]">Datos de Pago Móvil del Dueño</p>' +
+              '<button type="button" onclick="copyOwnerPagoMovilData()" class="px-3 py-1.5 rounded-xl bg-[#11131a] text-white text-[10px] font-extrabold shadow active:scale-95 transition flex items-center gap-1">📋 Copiar datos</button>' +
+            '</div>' +
+            '<p><b>Banco:</b> ' + pay.bank + '</p>' +
+            '<p><b>Teléfono:</b> ' + pay.phone + '</p>' +
+            '<p><b>Cédula / RIF:</b> ' + pay.ci + '</p>' +
+            '<p><b>Titular:</b> ' + pay.name + '</p>' +
+            '<div class="mt-2 pt-2 border-t border-gray-200 flex items-center justify-between gap-2">' +
+              '<div>' +
+                '<p class="text-[10px] font-bold text-gray-500">Monto a transferir (BCV Bs. ' + rate.toFixed(2) + '):</p>' +
+                '<p class="text-sm font-black text-red-600">$' + debtUsd.toFixed(2) + ' · <span class="text-[#11131a]">Bs. ' + debtBs + '</span></p>' +
+              '</div>' +
+              '<button type="button" onclick="copyTextToClipboard(\'' + debtBs + '\', \'Monto Bs. ' + debtBs + ' copiado ✓\')" class="px-2.5 py-1.5 rounded-xl bg-white border border-gray-300 text-[#11131a] text-[10px] font-extrabold shadow-sm active:scale-95">Copiar Bs.</button>' +
+            '</div>' +
+          '</div>' +
           '<input type="text" id="comm-ref-input" placeholder="Número de referencia del pago" class="w-full px-3.5 py-3 rounded-2xl border border-gray-200 text-xs" />' +
-          '<button type="button" onclick="sendDriverCommissionReport()" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold">Enviar Reporte de Pago</button>' +
+          '<button type="button" onclick="sendDriverCommissionReport()" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow">Enviar Reporte de Pago</button>' +
         '</div>' +
       '</div>'
     );
@@ -2570,11 +2936,14 @@
     const ref = document.getElementById('comm-ref-input').value.trim();
     if (!ref) { showToast('Ingresa la referencia'); return; }
     const u = getActiveUser();
+    const debtUsd = Number(u.debtUsd || 0);
     const rep = {
       id: 'rep-' + Date.now(),
       driverId: u.id,
       driverName: u.name,
-      amountUsd: u.debtUsd || 0,
+      amountUsd: debtUsd,
+      amountBs: formatUsdToBs(debtUsd),
+      bcvRate: Number(appState.bcvRate) || 45,
       reference: ref,
       status: 'pending',
       date: new Date().toLocaleString()
@@ -2592,7 +2961,7 @@
     document.getElementById('modal-history')?.remove();
     const itemsHtml = myTrips.length === 0
       ? '<p class="py-6 text-center text-xs text-gray-400 font-bold">Aún tienes 0 viajes completados.</p>'
-      : myTrips.map(t => '<div class="p-3 rounded-2xl bg-gray-100 flex justify-between items-center text-xs"><div><p class="font-extrabold">' + t.destinationText + '</p><p class="text-[10px] text-gray-500">' + t.createdAt + '</p></div><span class="font-black text-[#00b14f]">$' + t.priceUsd.toFixed(2) + '</span></div>').join('');
+      : myTrips.map(t => '<div class="p-3 rounded-2xl bg-gray-100 flex justify-between items-center text-xs"><div><p class="font-extrabold">' + t.destinationText + '</p><p class="text-[10px] text-gray-500">' + t.createdAt + '</p></div><div class="text-right"><p class="font-black text-[#11131a]">$' + Number(t.priceUsd).toFixed(2) + '</p><p class="text-[10px] font-bold text-[#00b14f]">Bs. ' + formatUsdToBs(t.priceUsd) + '</p></div></div>').join('');
 
     document.body.insertAdjacentHTML('beforeend',
       '<div id="modal-history" class="fixed inset-0 z-[80] bg-black/75 flex items-center justify-center p-4">' +
