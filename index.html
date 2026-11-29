@@ -261,17 +261,20 @@
       <div id="drv-map-route-badge" class="hidden px-3 py-2 rounded-xl bg-[#11131a] text-white text-[11px] font-bold truncate text-center"></div>
       <div id="drv-active-trip-box" class="hidden"></div>
 
-      <!-- TARJETA DE OFERTA ENTRANTE (IGUAL A LA IMAGEN CON TEMPORIZADOR DE 8 SEGUNDOS) -->
+      <!-- TARJETA DE OFERTA ENTRANTE -->
       <div id="drv-incoming-offer-box" class="hidden"></div>
 
       <div id="drv-standby-box" class="space-y-3">
-        <button type="button" id="drv-online-toggle" onclick="toggleDriverOnline()" class="w-full py-4 rounded-2xl bg-[#11131a] text-white text-sm font-black flex items-center justify-center gap-2 shadow-lg active:scale-[0.99] transition">
-          🏍️ Desconectarme
-        </button>
+        <!-- BOTÓN COMPACTO CONECTADO / DESCONECTADO -->
+        <div class="flex justify-center">
+          <button type="button" id="drv-online-toggle" onclick="toggleDriverOnline()" class="px-5 py-2 rounded-full bg-[#00b14f] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow active:scale-95 transition">
+            🟢 Conectado
+          </button>
+        </div>
 
         <div id="drv-requests-list" class="space-y-2"></div>
 
-        <div id="drv-expanded-footer" class="pt-2 border-t border-gray-100 space-y-2">
+        <div id="drv-expanded-footer" class="pt-2 border-t border-gray-100">
           <div class="grid grid-cols-3 gap-2 text-center">
             <div class="p-2.5 rounded-2xl bg-gray-50 border border-gray-100">
               <p class="text-[10px] font-bold text-gray-400">Viajes</p>
@@ -285,15 +288,6 @@
               <p class="text-[10px] font-bold text-gray-400">Comisión</p>
               <p id="drv-stat-debt" class="text-sm font-black text-red-600">$0.00</p>
             </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="openDriverCommissionModal()" class="py-2.5 px-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-[#11131a] text-[11px] font-extrabold flex items-center justify-center gap-1.5">
-              💳 Pagar Comisión
-            </button>
-            <button type="button" onclick="openAccountSubView('vehiculos');document.getElementById('account-submodal').classList.remove('hidden');" class="py-2.5 px-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-[#11131a] text-[11px] font-extrabold flex items-center justify-center gap-1.5">
-              🚘 Mi Vehículo
-            </button>
           </div>
         </div>
       </div>
@@ -2893,13 +2887,14 @@
       '</div>';
   }
 
-  // MAPA Y RUTA EN LÍNEA DEL CONDUCTOR
+  // MAPA Y RUTA POR CALLES DEL CONDUCTOR
   let drvMap = null;
   let drvSelfMarker = null;
   let drvTripMarkers = [];
   let drvPickupRouteLine = null;
   let drvTripRouteLine = null;
-  let lastDrvRouteKey = '';
+  let lastDrvTripRouteId = '';
+  let lastDrvPickupRouteKey = '';
   let drvGpsWatchId = null;
 
   function initDriverOwnMap() {
@@ -2920,65 +2915,75 @@
   function clearDriverRouteLines() {
     if (drvPickupRouteLine) { drvPickupRouteLine.remove(); drvPickupRouteLine = null; }
     if (drvTripRouteLine) { drvTripRouteLine.remove(); drvTripRouteLine = null; }
-    lastDrvRouteKey = '';
+    lastDrvTripRouteId = '';
+    lastDrvPickupRouteKey = '';
   }
 
   async function drawDriverRouteLines(trip, driverCoords) {
     if (!drvMap || !trip || !trip.originCoords || !trip.destCoords) return;
 
+    const orig = [Number(trip.originCoords[0]), Number(trip.originCoords[1])];
+    const dest = [Number(trip.destCoords[0]), Number(trip.destCoords[1])];
     const hasDriverGps = Array.isArray(driverCoords) && driverCoords[0] && driverCoords[1];
-    const routeKey = trip.id + '|' + trip.status + '|' + (hasDriverGps ? driverCoords[0].toFixed(3) + ',' + driverCoords[1].toFixed(3) : 'nogps');
-    if (lastDrvRouteKey === routeKey && (drvTripRouteLine || drvPickupRouteLine)) return;
-    lastDrvRouteKey = routeKey;
 
-    clearDriverRouteLines();
-    lastDrvRouteKey = routeKey;
-
-    const boundsPoints = [trip.originCoords, trip.destCoords];
-    if (hasDriverGps) boundsPoints.push(driverCoords);
-
-    // 1. Tramo desde conductor hasta punto de recogida (si aún no ha iniciado el viaje)
-    if (hasDriverGps && trip.status !== 'in_progress') {
-      drvPickupRouteLine = L.polyline([driverCoords, trip.originCoords], {
-        color: '#2563eb',
-        weight: 5,
-        dashArray: '8, 8'
-      }).addTo(drvMap);
+    // 1. Ruta principal del viaje (Origen -> Destino) trazada por calles con OSRM
+    if (lastDrvTripRouteId !== trip.id || !drvTripRouteLine) {
+      lastDrvTripRouteId = trip.id;
+      if (drvTripRouteLine) { drvTripRouteLine.remove(); drvTripRouteLine = null; }
 
       try {
-        const u1 = 'https://router.project-osrm.org/route/v1/driving/' + driverCoords[1] + ',' + driverCoords[0] + ';' + trip.originCoords[1] + ',' + trip.originCoords[0] + '?overview=full&geometries=geojson';
-        const r1 = await fetch(u1);
-        const d1 = await r1.json();
-        if (d1 && d1.routes && d1.routes[0] && d1.routes[0].geometry && drvMap) {
-          if (drvPickupRouteLine) drvPickupRouteLine.remove();
-          drvPickupRouteLine = L.geoJSON(d1.routes[0].geometry, {
-            style: { color: '#2563eb', weight: 5, dashArray: '8, 8' }
+        const u2 = 'https://router.project-osrm.org/route/v1/driving/' + orig[1] + ',' + orig[0] + ';' + dest[1] + ',' + dest[0] + '?overview=full&geometries=geojson';
+        const r2 = await fetch(u2);
+        const d2 = await r2.json();
+        if (d2 && d2.routes && d2.routes[0] && d2.routes[0].geometry && drvMap) {
+          if (drvTripRouteLine) drvTripRouteLine.remove();
+          drvTripRouteLine = L.geoJSON(d2.routes[0].geometry, {
+            style: { color: '#00b14f', weight: 6, opacity: 0.95 }
           }).addTo(drvMap);
+        } else if (drvMap) {
+          drvTripRouteLine = L.polyline([orig, dest], { color: '#00b14f', weight: 6 }).addTo(drvMap);
         }
+      } catch (e) {
+        if (drvMap && !drvTripRouteLine) {
+          drvTripRouteLine = L.polyline([orig, dest], { color: '#00b14f', weight: 6 }).addTo(drvMap);
+        }
+      }
+
+      try {
+        const boundsPoints = [orig, dest];
+        if (hasDriverGps) boundsPoints.push([Number(driverCoords[0]), Number(driverCoords[1])]);
+        drvMap.fitBounds(boundsPoints, { padding: [60, 220] });
       } catch (e) {}
     }
 
-    // 2. Tramo principal desde origen (recogida) hasta destino final
-    drvTripRouteLine = L.polyline([trip.originCoords, trip.destCoords], {
-      color: '#00b14f',
-      weight: 6
-    }).addTo(drvMap);
-
-    try {
-      const u2 = 'https://router.project-osrm.org/route/v1/driving/' + trip.originCoords[1] + ',' + trip.originCoords[0] + ';' + trip.destCoords[1] + ',' + trip.destCoords[0] + '?overview=full&geometries=geojson';
-      const r2 = await fetch(u2);
-      const d2 = await r2.json();
-      if (d2 && d2.routes && d2.routes[0] && d2.routes[0].geometry && drvMap) {
-        if (drvTripRouteLine) drvTripRouteLine.remove();
-        drvTripRouteLine = L.geoJSON(d2.routes[0].geometry, {
-          style: { color: '#00b14f', weight: 6 }
-        }).addTo(drvMap);
+    // 2. Ruta de recogida (Conductor -> Origen) mientras va a buscar al pasajero
+    if (trip.status === 'in_progress') {
+      if (drvPickupRouteLine) { drvPickupRouteLine.remove(); drvPickupRouteLine = null; }
+      lastDrvPickupRouteKey = '';
+    } else if (hasDriverGps) {
+      const drvPt = [Number(driverCoords[0]), Number(driverCoords[1])];
+      const pickupKey = trip.id + '|' + drvPt[0].toFixed(3) + ',' + drvPt[1].toFixed(3);
+      if (lastDrvPickupRouteKey !== pickupKey || !drvPickupRouteLine) {
+        lastDrvPickupRouteKey = pickupKey;
+        try {
+          const u1 = 'https://router.project-osrm.org/route/v1/driving/' + drvPt[1] + ',' + drvPt[0] + ';' + orig[1] + ',' + orig[0] + '?overview=full&geometries=geojson';
+          const r1 = await fetch(u1);
+          const d1 = await r1.json();
+          if (d1 && d1.routes && d1.routes[0] && d1.routes[0].geometry && drvMap) {
+            if (drvPickupRouteLine) drvPickupRouteLine.remove();
+            drvPickupRouteLine = L.geoJSON(d1.routes[0].geometry, {
+              style: { color: '#2563eb', weight: 5, dashArray: '8, 8' }
+            }).addTo(drvMap);
+          } else if (drvMap && !drvPickupRouteLine) {
+            drvPickupRouteLine = L.polyline([drvPt, orig], { color: '#2563eb', weight: 5, dashArray: '8, 8' }).addTo(drvMap);
+          }
+        } catch (e) {
+          if (drvMap && !drvPickupRouteLine) {
+            drvPickupRouteLine = L.polyline([drvPt, orig], { color: '#2563eb', weight: 5, dashArray: '8, 8' }).addTo(drvMap);
+          }
+        }
       }
-    } catch (e) {}
-
-    try {
-      drvMap.fitBounds(boundsPoints, { padding: [55, 220] });
-    } catch (e) {}
+    }
   }
 
   function startDriverGpsBroadcast() {
@@ -3037,7 +3042,6 @@
     currentOfferTripId = tripId;
     offerSecondsLeft = 8;
 
-    // Subir automáticamente la ventana inferior para mostrar la oferta completa
     setDriverSheetCollapsed(false);
 
     offerCountdownInterval = setInterval(() => {
@@ -3079,11 +3083,9 @@
     const toggleBtn = document.getElementById('drv-online-toggle');
     if (toggleBtn) {
       toggleBtn.className = isOnline
-        ? 'w-full py-4 rounded-2xl bg-[#11131a] text-white text-sm font-black flex items-center justify-center gap-2 shadow-lg'
-        : 'w-full py-4 rounded-2xl bg-[#00b14f] text-white text-sm font-black flex items-center justify-center gap-2 shadow-lg';
-      toggleBtn.innerHTML = isOnline
-        ? '🟢 Conectado (' + activeVeh.type + ' · ' + activeVeh.plate + ') · Toca para desconectar'
-        : '🔴 Desconectado · Toca para conectarte';
+        ? 'px-5 py-2 rounded-full bg-[#00b14f] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow active:scale-95 transition'
+        : 'px-5 py-2 rounded-full bg-gray-200 text-gray-700 text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm active:scale-95 transition';
+      toggleBtn.innerHTML = isOnline ? '🟢 Conectado' : '🔴 Desconectado';
     }
 
     const pillStatus = document.getElementById('drv-collapsed-status');
@@ -3156,7 +3158,7 @@
       ? appState.trips.filter(t => t.status === 'searching' && allowedServices.includes(t.service) && !declinedTripIds[t.id])
       : [];
 
-    // 2. SI ENTRA UNA CARRERA NUEVA: MOSTRAR PANTALLA IGUAL A LA CAPTURA CON TEMPORIZADOR DE 8 SEGUNDOS
+    // 2. SI ENTRA UNA CARRERA NUEVA
     if (pendingTrips.length > 0) {
       const offer = pendingTrips[0];
       startOfferCountdown(offer.id);
@@ -3176,7 +3178,6 @@
       const tripKm = Number(offer.distanceKm || 1.0);
       const tripMin = Number(offer.durationMin || Math.max(2, Math.round(tripKm * 2.3)));
 
-      // También previsualizamos la línea de ruta en el mapa de fondo mientras decide
       if (drvMap && offer.originCoords && offer.destCoords) {
         drvTripMarkers.push(L.marker(offer.originCoords).addTo(drvMap));
         drvTripMarkers.push(L.marker(offer.destCoords).addTo(drvMap));
@@ -3279,7 +3280,8 @@
 
     saveLocalOnly();
     setDriverSheetCollapsed(false);
-    lastDrvRouteKey = '';
+    lastDrvTripRouteId = '';
+    lastDrvPickupRouteKey = '';
     renderDriverDashboard();
     showToast('¡Carrera aceptada! Ruta marcada en el mapa');
   }
@@ -3288,7 +3290,7 @@
     const trip = appState.trips.find(t => t.id === tripId);
     if (!trip) return;
     trip.status = nextStatus;
-    lastDrvRouteKey = '';
+    lastDrvPickupRouteKey = '';
     await cloudPatch('trips/' + tripId, { status: nextStatus });
     saveLocalOnly();
     renderDriverDashboard();
