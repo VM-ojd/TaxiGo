@@ -247,7 +247,7 @@
 
   <div id="map-driver" class="w-full h-full"></div>
 
-  <!-- VENTANA PLEGABLE DEL CONDUCTOR (DESLIZABLE ARRIBA / ABAJO) -->
+  <!-- VENTANA PLEGABLE DEL CONDUCTOR -->
   <div id="drv-bottom-sheet" class="fixed bottom-0 left-0 right-0 z-30 bg-white rounded-t-3xl shadow-2xl border-t border-gray-200 flex flex-col max-h-[78vh]">
     <div id="drv-sheet-handle" class="pt-3 pb-2.5 px-4 cursor-pointer touch-none select-none shrink-0">
       <div class="w-11 h-1.5 bg-gray-300 rounded-full mx-auto"></div>
@@ -358,7 +358,7 @@
   </div>
 </div>
 
-<!-- MODAL DE CHAT DE SOPORTE (PASAJERO / CONDUCTOR <-> DUEÑO) -->
+<!-- MODAL DE CHAT DE SOPORTE -->
 <div id="support-chat-modal" class="hidden fixed inset-0 z-[72] bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4">
   <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md h-[82vh] sm:h-[75vh] flex flex-col shadow-2xl overflow-hidden">
     <div class="px-4 py-3.5 bg-[#11131a] text-white flex items-center justify-between gap-2">
@@ -500,33 +500,20 @@
   let pendingCancelTripId = null;
   let pendingCancelByRole = null;
 
-  // SOPORTE EN VIVO
   let activeSupportThreadUserId = null;
   let lastRenderedSupportCount = -1;
   let alertedSupportMsgIds = {};
   let alertedTripIds = {};
 
-  // RECARGO HORARIO DINÁMICO
-  // 07:00 PM - 08:59 PM (19-20): +25%
-  // 09:00 PM - 11:59 PM (21-23): +50%
-  // 12:00 AM - 05:59 AM (00-05): +75%
-  // 06:00 AM - 06:59 PM (06-18): 0% (precio diurno)
   function getScheduleSurchargeInfo(dateObj) {
     const d = dateObj instanceof Date ? dateObj : new Date();
     const h = d.getHours();
-    if (h >= 19 && h <= 20) {
-      return { pct: 25, mult: 1.25, label: 'Recargo +25% (7pm - 9pm)' };
-    }
-    if (h >= 21 && h <= 23) {
-      return { pct: 50, mult: 1.50, label: 'Recargo +50% (9pm - 12am)' };
-    }
-    if (h >= 0 && h <= 5) {
-      return { pct: 75, mult: 1.75, label: 'Recargo +75% (12am - 6am)' };
-    }
+    if (h >= 19 && h <= 20) return { pct: 25, mult: 1.25, label: 'Recargo +25% (7pm - 9pm)' };
+    if (h >= 21 && h <= 23) return { pct: 50, mult: 1.50, label: 'Recargo +50% (9pm - 12am)' };
+    if (h >= 0 && h <= 5) return { pct: 75, mult: 1.75, label: 'Recargo +75% (12am - 6am)' };
     return { pct: 0, mult: 1.00, label: 'Tarifa Diurna' };
   }
 
-  // ALERTA SONORA Y VIBRACIÓN
   function triggerAlertTone(kind) {
     try {
       if (navigator.vibrate) {
@@ -564,7 +551,6 @@
     showToast(msg);
   }
 
-  // VENTANA PLEGABLE DEL CONDUCTOR
   let isDriverSheetCollapsed = false;
 
   function setDriverSheetCollapsed(collapsed) {
@@ -632,13 +618,9 @@
       }
       const endY = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : startY;
       const deltaY = endY - startY;
-      if (deltaY > 35) {
-        setDriverSheetCollapsed(true);
-      } else if (deltaY < -35) {
-        setDriverSheetCollapsed(false);
-      } else {
-        setDriverSheetCollapsed(isDriverSheetCollapsed);
-      }
+      if (deltaY > 35) setDriverSheetCollapsed(true);
+      else if (deltaY < -35) setDriverSheetCollapsed(false);
+      else setDriverSheetCollapsed(isDriverSheetCollapsed);
     });
 
     handle.addEventListener('click', () => {
@@ -646,7 +628,7 @@
     });
   }
 
-  // SOPORTE: CHAT Y BANDEJA DEL DUEÑO
+  // SOPORTE EN VIVO
   function getThreadMessagesArray(thread) {
     if (!thread || !thread.messages) return [];
     if (Array.isArray(thread.messages)) return thread.messages.filter(Boolean);
@@ -674,13 +656,9 @@
     const u = getActiveUser();
     if (!u) return;
 
-    if (u.role === 'owner' && targetUserId) {
-      activeSupportThreadUserId = targetUserId;
-    } else {
-      activeSupportThreadUserId = u.id;
-    }
-
+    activeSupportThreadUserId = (u.role === 'owner' && targetUserId) ? targetUserId : u.id;
     lastRenderedSupportCount = -1;
+
     const thread = appState.supportThreads[activeSupportThreadUserId];
     const partner = appState.users.find(x => x.id === activeSupportThreadUserId) || thread?.userInfo || u;
 
@@ -871,8 +849,7 @@
 
   function formatUsdToBs(usdAmount) {
     const rate = Number(appState.bcvRate) || 45;
-    const val = Number(usdAmount || 0) * rate;
-    return val.toFixed(2);
+    return (Number(usdAmount || 0) * rate).toFixed(2);
   }
 
   function copyTextToClipboard(text, successMsg) {
@@ -952,11 +929,7 @@
   function getDriverActiveVehicle(u) {
     const list = getDriverVehiclesList(u).filter(v => v.approved);
     if (list.length === 0) {
-      return {
-        type: u.vehicleType || 'Moto',
-        model: u.vehicleModel || '',
-        plate: u.plate || ''
-      };
+      return { type: u.vehicleType || 'Moto', model: u.vehicleModel || '', plate: u.plate || '' };
     }
     if (u.activeVehicleType) {
       const found = list.find(v => v.type === u.activeVehicleType);
@@ -966,9 +939,7 @@
   }
 
   function getVehicleEmojiForTrip(trip, drv) {
-    if (trip && trip.driverVehicleType) {
-      return trip.driverVehicleType === 'Carro' ? '🚗' : '🏍️';
-    }
+    if (trip && trip.driverVehicleType) return trip.driverVehicleType === 'Carro' ? '🚗' : '🏍️';
     if (trip && trip.service === 'Carro Go') return '🚗';
     if (drv && drv.id) {
       const activeVeh = getDriverActiveVehicle(drv);
@@ -1030,6 +1001,7 @@
     openExternalGoogleMaps('https://www.google.com/maps/dir/?api=1&destination=' + targetCoords[0] + ',' + targetCoords[1] + '&travelmode=driving');
   }
 
+  // FIREBASE REST API
   async function cloudPut(path, data) {
     try {
       const res = await fetch(DB_BASE_URL + '/' + path + '.json', {
@@ -1082,16 +1054,12 @@
 
   function saveLocalOnly() {
     try {
-      if (appState.activeUserId) {
-        localStorage.setItem(STORAGE_KEY + '_activeId', appState.activeUserId);
-      } else {
-        localStorage.removeItem(STORAGE_KEY + '_activeId');
-      }
-      if (appState.viewModeOverride) {
-        localStorage.setItem(STORAGE_KEY + '_viewMode', appState.viewModeOverride);
-      } else {
-        localStorage.removeItem(STORAGE_KEY + '_viewMode');
-      }
+      if (appState.activeUserId) localStorage.setItem(STORAGE_KEY + '_activeId', appState.activeUserId);
+      else localStorage.removeItem(STORAGE_KEY + '_activeId');
+
+      if (appState.viewModeOverride) localStorage.setItem(STORAGE_KEY + '_viewMode', appState.viewModeOverride);
+      else localStorage.removeItem(STORAGE_KEY + '_viewMode');
+
       const copy = Object.assign({}, appState);
       delete copy.activeUserId;
       delete copy.viewModeOverride;
@@ -1223,7 +1191,7 @@
     return appState.users.find(u => u.id === appState.activeUserId) || null;
   }
 
-  // MOTIVO OBLIGATORIO DE CANCELACIÓN
+  // CANCELACIÓN CON MOTIVO OBLIGATORIO
   function openCancelReasonModal(tripId, role) {
     pendingCancelTripId = tripId;
     pendingCancelByRole = role;
@@ -1437,10 +1405,7 @@
 
     showToast('Subiendo nueva foto...');
     const compressed = await fileToCompressedDataUrl(file);
-    if (!compressed) {
-      showToast('No se pudo procesar la imagen');
-      return;
-    }
+    if (!compressed) return showToast('No se pudo procesar la imagen');
 
     u.selfieImg = compressed;
     await cloudPatch('users/' + u.id, { selfieImg: compressed });
@@ -1450,7 +1415,7 @@
     showToast('Foto de perfil actualizada ✓');
   }
 
-  // CHAT INTERNO EN TIEMPO REAL
+  // CHAT INTERNO DEL VIAJE
   function getTripMessagesArray(trip) {
     if (!trip || !trip.messages) return [];
     if (Array.isArray(trip.messages)) return trip.messages.filter(Boolean);
@@ -2381,23 +2346,6 @@
       patchData.plate = u.plate;
       patchData.vehicleModel = u.vehicleModel;
     }
-  async function saveEditedUser(userId) {
-    if (!requirePin('guardar los cambios de este usuario')) return;
-    const u = appState.users.find(x => x.id === userId);
-    if (!u) return;
-
-    u.name = document.getElementById('edit-u-name').value.trim();
-    u.cedula = document.getElementById('edit-u-cedula').value.trim().toUpperCase();
-    u.phone = document.getElementById('edit-u-phone').value.trim();
-    u.pass = document.getElementById('edit-u-pass').value.trim();
-
-    const patchData = { name: u.name, cedula: u.cedula, phone: u.phone, pass: u.pass };
-    if (u.role === 'driver') {
-      u.plate = document.getElementById('edit-u-plate').value.trim().toUpperCase();
-      u.vehicleModel = document.getElementById('edit-u-model').value.trim();
-      patchData.plate = u.plate;
-      patchData.vehicleModel = u.vehicleModel;
-    }
 
     await cloudPatch('users/' + userId, patchData);
     saveLocalOnly();
@@ -3156,7 +3104,7 @@
 
     saveLocalOnly();
     renderDriverDashboard();
-    showToast('¡Viaje completado! +' + '$' + price.toFixed(2));
+    showToast('¡Viaje completado! +$' + price.toFixed(2));
   }
 
   // PAGO DE COMISIÓN CONDUCTOR
@@ -3239,4 +3187,3 @@
 </script>
 </body>
 </html>
-
