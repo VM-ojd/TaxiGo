@@ -248,8 +248,8 @@
   <div id="map-driver" class="w-full h-full"></div>
 
   <!-- VENTANA PLEGABLE DEL CONDUCTOR -->
-  <div id="drv-bottom-sheet" class="fixed bottom-0 left-0 right-0 z-30 bg-white rounded-t-3xl shadow-2xl border-t border-gray-200 flex flex-col max-h-[78vh]">
-    <div id="drv-sheet-handle" class="pt-3 pb-2.5 px-4 cursor-pointer touch-none select-none shrink-0">
+  <div id="drv-bottom-sheet" class="fixed bottom-0 left-0 right-0 z-30 bg-white rounded-t-3xl shadow-2xl border-t border-gray-200 flex flex-col max-h-[85vh]">
+    <div id="drv-sheet-handle" class="pt-3 pb-2 px-4 cursor-pointer touch-none select-none shrink-0">
       <div class="w-11 h-1.5 bg-gray-300 rounded-full mx-auto"></div>
       <div id="drv-collapsed-pill" class="hidden mt-2 flex items-center justify-between text-xs font-extrabold">
         <span id="drv-collapsed-status" class="text-[#11131a] truncate">🟢 Conectado · Toca o desliza arriba</span>
@@ -260,6 +260,9 @@
     <div id="drv-sheet-content" class="px-4 pb-5 overflow-y-auto space-y-3">
       <div id="drv-map-route-badge" class="hidden px-3 py-2 rounded-xl bg-[#11131a] text-white text-[11px] font-bold truncate text-center"></div>
       <div id="drv-active-trip-box" class="hidden"></div>
+
+      <!-- TARJETA DE OFERTA ENTRANTE (IGUAL A LA IMAGEN CON TEMPORIZADOR DE 8 SEGUNDOS) -->
+      <div id="drv-incoming-offer-box" class="hidden"></div>
 
       <div id="drv-standby-box" class="space-y-3">
         <button type="button" id="drv-online-toggle" onclick="toggleDriverOnline()" class="w-full py-4 rounded-2xl bg-[#11131a] text-white text-sm font-black flex items-center justify-center gap-2 shadow-lg active:scale-[0.99] transition">
@@ -504,6 +507,12 @@
   let lastRenderedSupportCount = -1;
   let alertedSupportMsgIds = {};
   let alertedTripIds = {};
+
+  // TEMPORIZADOR DE 8 SEGUNDOS Y OFERTAS DECLINADAS
+  let currentOfferTripId = null;
+  let offerSecondsLeft = 8;
+  let offerCountdownInterval = null;
+  let declinedTripIds = {};
 
   function getScheduleSurchargeInfo(dateObj) {
     const d = dateObj instanceof Date ? dateObj : new Date();
@@ -1149,9 +1158,10 @@
         const isOnline = u.online !== false && !driverManualOffline;
         if (isOnline) {
           appState.trips
-            .filter(t => t.status === 'searching' && allowedServices.includes(t.service) && !alertedTripIds[t.id])
+            .filter(t => t.status === 'searching' && allowedServices.includes(t.service) && !declinedTripIds[t.id] && !alertedTripIds[t.id])
             .forEach(t => {
               alertedTripIds[t.id] = true;
+              setDriverSheetCollapsed(false);
               notifyUserEvent('🔔 ¡Nueva carrera! ' + t.service + ' · $' + Number(t.priceUsd).toFixed(2) + ' (Bs. ' + formatUsdToBs(t.priceUsd) + ')', 'ride');
             });
         }
@@ -1263,6 +1273,7 @@
     closeCancelReasonModal();
 
     if (role === 'driver') {
+      clearDriverRouteLines();
       renderDriverDashboard();
     } else {
       syncPassengerTripUI();
@@ -1775,6 +1786,7 @@
     appState.activeUserId = null;
     appState.viewModeOverride = null;
     driverManualOffline = false;
+    stopOfferCountdown();
     closeOwnerModal();
     closeAccountDrawer();
     closeTripChatModal();
@@ -2881,10 +2893,13 @@
       '</div>';
   }
 
-  // MAPA Y LÓGICA DEL CONDUCTOR
+  // MAPA Y RUTA EN LÍNEA DEL CONDUCTOR
   let drvMap = null;
   let drvSelfMarker = null;
   let drvTripMarkers = [];
+  let drvPickupRouteLine = null;
+  let drvTripRouteLine = null;
+  let lastDrvRouteKey = '';
   let drvGpsWatchId = null;
 
   function initDriverOwnMap() {
@@ -2900,6 +2915,70 @@
     if (drvMap && u && u.lat && u.lng) {
       drvMap.setView([u.lat, u.lng], 16);
     }
+  }
+
+  function clearDriverRouteLines() {
+    if (drvPickupRouteLine) { drvPickupRouteLine.remove(); drvPickupRouteLine = null; }
+    if (drvTripRouteLine) { drvTripRouteLine.remove(); drvTripRouteLine = null; }
+    lastDrvRouteKey = '';
+  }
+
+  async function drawDriverRouteLines(trip, driverCoords) {
+    if (!drvMap || !trip || !trip.originCoords || !trip.destCoords) return;
+
+    const hasDriverGps = Array.isArray(driverCoords) && driverCoords[0] && driverCoords[1];
+    const routeKey = trip.id + '|' + trip.status + '|' + (hasDriverGps ? driverCoords[0].toFixed(3) + ',' + driverCoords[1].toFixed(3) : 'nogps');
+    if (lastDrvRouteKey === routeKey && (drvTripRouteLine || drvPickupRouteLine)) return;
+    lastDrvRouteKey = routeKey;
+
+    clearDriverRouteLines();
+    lastDrvRouteKey = routeKey;
+
+    const boundsPoints = [trip.originCoords, trip.destCoords];
+    if (hasDriverGps) boundsPoints.push(driverCoords);
+
+    // 1. Tramo desde conductor hasta punto de recogida (si aún no ha iniciado el viaje)
+    if (hasDriverGps && trip.status !== 'in_progress') {
+      drvPickupRouteLine = L.polyline([driverCoords, trip.originCoords], {
+        color: '#2563eb',
+        weight: 5,
+        dashArray: '8, 8'
+      }).addTo(drvMap);
+
+      try {
+        const u1 = 'https://router.project-osrm.org/route/v1/driving/' + driverCoords[1] + ',' + driverCoords[0] + ';' + trip.originCoords[1] + ',' + trip.originCoords[0] + '?overview=full&geometries=geojson';
+        const r1 = await fetch(u1);
+        const d1 = await r1.json();
+        if (d1 && d1.routes && d1.routes[0] && d1.routes[0].geometry && drvMap) {
+          if (drvPickupRouteLine) drvPickupRouteLine.remove();
+          drvPickupRouteLine = L.geoJSON(d1.routes[0].geometry, {
+            style: { color: '#2563eb', weight: 5, dashArray: '8, 8' }
+          }).addTo(drvMap);
+        }
+      } catch (e) {}
+    }
+
+    // 2. Tramo principal desde origen (recogida) hasta destino final
+    drvTripRouteLine = L.polyline([trip.originCoords, trip.destCoords], {
+      color: '#00b14f',
+      weight: 6
+    }).addTo(drvMap);
+
+    try {
+      const u2 = 'https://router.project-osrm.org/route/v1/driving/' + trip.originCoords[1] + ',' + trip.originCoords[0] + ';' + trip.destCoords[1] + ',' + trip.destCoords[0] + '?overview=full&geometries=geojson';
+      const r2 = await fetch(u2);
+      const d2 = await r2.json();
+      if (d2 && d2.routes && d2.routes[0] && d2.routes[0].geometry && drvMap) {
+        if (drvTripRouteLine) drvTripRouteLine.remove();
+        drvTripRouteLine = L.geoJSON(d2.routes[0].geometry, {
+          style: { color: '#00b14f', weight: 6 }
+        }).addTo(drvMap);
+      }
+    } catch (e) {}
+
+    try {
+      drvMap.fitBounds(boundsPoints, { padding: [55, 220] });
+    } catch (e) {}
   }
 
   function startDriverGpsBroadcast() {
@@ -2935,10 +3014,56 @@
     const nextOnline = !(u.online !== false && !driverManualOffline);
     driverManualOffline = !nextOnline;
     u.online = nextOnline;
+    if (!nextOnline) stopOfferCountdown();
     await cloudPatch('users/' + u.id, { online: nextOnline });
     saveLocalOnly();
     renderDriverDashboard();
     showToast(nextOnline ? '🟢 Conectado y listo para recibir viajes' : '🔴 Desconectado');
+  }
+
+  // TEMPORIZADOR DE 8 SEGUNDOS PARA NUEVA CARRERA
+  function stopOfferCountdown() {
+    if (offerCountdownInterval) {
+      clearInterval(offerCountdownInterval);
+      offerCountdownInterval = null;
+    }
+    currentOfferTripId = null;
+    offerSecondsLeft = 8;
+  }
+
+  function startOfferCountdown(tripId) {
+    if (currentOfferTripId === tripId && offerCountdownInterval) return;
+    stopOfferCountdown();
+    currentOfferTripId = tripId;
+    offerSecondsLeft = 8;
+
+    // Subir automáticamente la ventana inferior para mostrar la oferta completa
+    setDriverSheetCollapsed(false);
+
+    offerCountdownInterval = setInterval(() => {
+      offerSecondsLeft--;
+      const secEl = document.getElementById('offer-timer-seconds');
+      if (secEl) secEl.textContent = Math.max(0, offerSecondsLeft);
+
+      if (offerSecondsLeft <= 0) {
+        const expiredId = currentOfferTripId;
+        stopOfferCountdown();
+        if (expiredId) {
+          declinedTripIds[expiredId] = true;
+          clearDriverRouteLines();
+          renderDriverDashboard();
+          showToast('⏱️ Tiempo agotado para aceptar la carrera');
+        }
+      }
+    }, 1000);
+  }
+
+  function driverDeclineOffer(tripId) {
+    declinedTripIds[tripId] = true;
+    stopOfferCountdown();
+    clearDriverRouteLines();
+    renderDriverDashboard();
+    showToast('Solicitud declinada');
   }
 
   function renderDriverDashboard() {
@@ -2973,13 +3098,17 @@
     document.getElementById('drv-stat-debt').textContent = '$' + Number(u.debtUsd || 0).toFixed(2);
 
     const activeBox = document.getElementById('drv-active-trip-box');
+    const offerBox = document.getElementById('drv-incoming-offer-box');
     const standbyBox = document.getElementById('drv-standby-box');
     const routeBadge = document.getElementById('drv-map-route-badge');
 
     drvTripMarkers.forEach(m => m.remove());
     drvTripMarkers = [];
 
+    // 1. SI HAY UN VIAJE ACTIVO EN CURSO
     if (activeTrip) {
+      stopOfferCountdown();
+      offerBox.classList.add('hidden');
       standbyBox.classList.add('hidden');
       activeBox.classList.remove('hidden');
       routeBadge.classList.remove('hidden');
@@ -2992,6 +3121,8 @@
       if (drvMap && activeTrip.originCoords && activeTrip.destCoords) {
         drvTripMarkers.push(L.marker(activeTrip.originCoords).addTo(drvMap).bindPopup('Origen: ' + activeTrip.originText));
         drvTripMarkers.push(L.marker(activeTrip.destCoords).addTo(drvMap).bindPopup('Destino: ' + activeTrip.destinationText));
+        const drvCoords = (u.lat && u.lng) ? [u.lat, u.lng] : null;
+        drawDriverRouteLines(activeTrip, drvCoords);
       }
 
       let nextStepBtn = '';
@@ -3019,36 +3150,113 @@
 
     activeBox.classList.add('hidden');
     routeBadge.classList.add('hidden');
+
+    const allowedServices = activeVeh.type === 'Carro' ? ['Carro Go', 'Envío Express'] : ['Moto Go', 'Envío Express'];
+    const pendingTrips = isOnline
+      ? appState.trips.filter(t => t.status === 'searching' && allowedServices.includes(t.service) && !declinedTripIds[t.id])
+      : [];
+
+    // 2. SI ENTRA UNA CARRERA NUEVA: MOSTRAR PANTALLA IGUAL A LA CAPTURA CON TEMPORIZADOR DE 8 SEGUNDOS
+    if (pendingTrips.length > 0) {
+      const offer = pendingTrips[0];
+      startOfferCountdown(offer.id);
+
+      standbyBox.classList.add('hidden');
+      offerBox.classList.remove('hidden');
+
+      const passUser = appState.users.find(x => x.id === offer.passengerId) || {};
+      const passAvatar = passUser.selfieImg
+        ? '<img src="' + passUser.selfieImg + '" class="w-20 h-20 rounded-full object-cover border-2 border-gray-200 mx-auto shadow-sm" />'
+        : '<div class="w-20 h-20 rounded-full bg-[#11131a] text-white text-2xl font-black flex items-center justify-center mx-auto shadow-sm">' + (offer.passengerName || 'P')[0] + '</div>';
+
+      const pickupKm = (u.lat && u.lng && offer.originCoords)
+        ? Math.max(0.2, haversineKm([u.lat, u.lng], offer.originCoords) * 1.25)
+        : 0.8;
+      const pickupMin = Math.max(1, Math.round(pickupKm * 2.3));
+      const tripKm = Number(offer.distanceKm || 1.0);
+      const tripMin = Number(offer.durationMin || Math.max(2, Math.round(tripKm * 2.3)));
+
+      // También previsualizamos la línea de ruta en el mapa de fondo mientras decide
+      if (drvMap && offer.originCoords && offer.destCoords) {
+        drvTripMarkers.push(L.marker(offer.originCoords).addTo(drvMap));
+        drvTripMarkers.push(L.marker(offer.destCoords).addTo(drvMap));
+        const drvCoords = (u.lat && u.lng) ? [u.lat, u.lng] : null;
+        drawDriverRouteLines(offer, drvCoords);
+      }
+
+      offerBox.innerHTML =
+        '<div class="space-y-3 pt-1">' +
+          '<div class="text-center space-y-1">' +
+            passAvatar +
+            '<p class="text-xs font-extrabold text-gray-700 pt-1">⭐ 5,0</p>' +
+            '<h3 class="text-base font-black text-[#11131a]">' + (offer.passengerName || 'Pasajero') + '</h3>' +
+          '</div>' +
+
+          '<div class="p-4 rounded-2xl bg-gray-50 border border-gray-200 text-center space-y-1.5">' +
+            '<p class="text-sm font-black text-[#11131a]">' + (offer.paymentMethod || 'Efectivo USD') + '</p>' +
+            '<p class="text-3xl font-black text-[#11131a] tracking-tight">$' + Number(offer.priceUsd).toFixed(2).replace('.', ',') + '</p>' +
+            '<p class="text-[11px] font-bold text-[#00b14f]">Bs. ' + formatUsdToBs(offer.priceUsd) + ' · ' + offer.service + '</p>' +
+            '<p class="text-[11px] text-gray-500 font-semibold pt-1">Tiempo para aceptar</p>' +
+            '<div class="w-16 h-16 rounded-full border-2 border-[#00b14f] bg-white flex flex-col items-center justify-center mx-auto shadow-sm">' +
+              '<span id="offer-timer-seconds" class="text-lg font-black text-[#11131a] leading-none">' + Math.max(0, offerSecondsLeft) + '</span>' +
+              '<span class="text-[10px] font-bold text-gray-400">seg</span>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="p-3 rounded-2xl bg-blue-50/70 border border-blue-100 text-center space-y-0.5">' +
+            '<p class="text-xs font-extrabold text-[#11131a]">Buscar a ~' + pickupKm.toFixed(1).replace('.', ',') + ' km <span class="font-semibold text-gray-500">(' + pickupMin + ' min)</span></p>' +
+            '<p class="text-xs font-bold text-gray-600">Luego llevar a ' + tripKm.toFixed(1).replace('.', ',') + ' km <span class="font-normal text-gray-500">(' + tripMin + ' min)</span></p>' +
+          '</div>' +
+
+          '<div class="border-t border-dashed border-gray-300 pt-2.5 space-y-2.5">' +
+            '<div class="flex items-start gap-2.5">' +
+              '<span class="w-3 h-3 rounded-full bg-[#00b14f] mt-1 shrink-0"></span>' +
+              '<div class="min-w-0">' +
+                '<p class="text-[10px] font-bold text-gray-400">Desde</p>' +
+                '<p class="text-xs font-extrabold text-[#11131a] leading-snug">' + offer.originText + '</p>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex items-start gap-2.5">' +
+              '<span class="text-sm leading-none mt-0.5 shrink-0">📍</span>' +
+              '<div class="min-w-0">' +
+                '<p class="text-[10px] font-bold text-gray-400">Hasta</p>' +
+                '<p class="text-xs font-extrabold text-[#11131a] leading-snug">' + offer.destinationText + '</p>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="grid grid-cols-2 gap-2.5 pt-1">' +
+            '<button type="button" onclick="driverDeclineOffer(\'' + offer.id + '\')" class="py-3.5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-[#11131a] text-sm font-black transition">Declinar</button>' +
+            '<button type="button" onclick="driverAcceptTrip(\'' + offer.id + '\')" class="py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg active:scale-95 transition">Aceptar</button>' +
+          '</div>' +
+        '</div>';
+      return;
+    }
+
+    // 3. MODO ESPERA NORMAL
+    stopOfferCountdown();
+    clearDriverRouteLines();
+    offerBox.classList.add('hidden');
     standbyBox.classList.remove('hidden');
 
     const reqList = document.getElementById('drv-requests-list');
     if (!isOnline) {
       reqList.innerHTML = '<p class="py-4 text-center text-xs text-gray-400 font-bold">Conéctate para ver solicitudes cercanas</p>';
-      return;
-    }
-
-    const allowedServices = activeVeh.type === 'Carro' ? ['Carro Go', 'Envío Express'] : ['Moto Go', 'Envío Express'];
-    const pendingTrips = appState.trips.filter(t => t.status === 'searching' && allowedServices.includes(t.service));
-
-    if (pendingTrips.length === 0) {
+    } else {
       reqList.innerHTML = '<p class="py-4 text-center text-xs text-gray-400 font-bold">Esperando nuevas solicitudes en Ciudad Ojeda...</p>';
-      return;
     }
-
-    reqList.innerHTML = pendingTrips.map(t =>
-      '<div class="p-3.5 rounded-2xl bg-gray-50 border-2 border-[#00b14f] space-y-2">' +
-        '<div class="flex items-center justify-between"><span class="px-2.5 py-0.5 rounded-full bg-[#11131a] text-white text-[10px] font-extrabold">' + t.service + ' · ' + t.distanceKm + ' km</span><div class="text-right"><span class="text-sm font-black text-[#00b14f]">$' + Number(t.priceUsd).toFixed(2) + '</span> <span class="text-[10px] font-bold text-gray-500">(Bs. ' + formatUsdToBs(t.priceUsd) + ')</span></div></div>' +
-        '<p class="text-xs font-black">' + t.passengerName + ' <span class="font-normal text-gray-500">(' + t.paymentMethod + ')</span></p>' +
-        '<div class="text-[11px] text-gray-700 space-y-0.5"><p class="truncate">🟢 ' + t.originText + '</p><p class="truncate">🔴 ' + t.destinationText + '</p></div>' +
-        '<button type="button" onclick="driverAcceptTrip(\'' + t.id + '\')" class="w-full py-3 rounded-xl bg-[#00b14f] text-white text-xs font-black shadow">✓ Aceptar Carrera</button>' +
-      '</div>'
-    ).join('');
   }
 
   async function driverAcceptTrip(tripId) {
     const u = getActiveUser();
     const trip = appState.trips.find(t => t.id === tripId);
-    if (!u || !trip || trip.status !== 'searching') return showToast('Esta carrera ya fue tomada');
+    if (!u || !trip || trip.status !== 'searching') {
+      stopOfferCountdown();
+      renderDriverDashboard();
+      return showToast('Esta carrera ya fue tomada');
+    }
+
+    stopOfferCountdown();
 
     const veh = getDriverActiveVehicle(u);
     trip.status = 'accepted';
@@ -3071,14 +3279,16 @@
 
     saveLocalOnly();
     setDriverSheetCollapsed(false);
+    lastDrvRouteKey = '';
     renderDriverDashboard();
-    showToast('¡Carrera aceptada! Dirígete al pasajero');
+    showToast('¡Carrera aceptada! Ruta marcada en el mapa');
   }
 
   async function driverAdvanceTripStatus(tripId, nextStatus) {
     const trip = appState.trips.find(t => t.id === tripId);
     if (!trip) return;
     trip.status = nextStatus;
+    lastDrvRouteKey = '';
     await cloudPatch('trips/' + tripId, { status: nextStatus });
     saveLocalOnly();
     renderDriverDashboard();
@@ -3102,6 +3312,7 @@
     await cloudPatch('trips/' + tripId, { status: 'completed', completedAt: trip.completedAt });
     await cloudPatch('users/' + u.id, { tripsCount: u.tripsCount, earnedUsd: u.earnedUsd, debtUsd: u.debtUsd });
 
+    clearDriverRouteLines();
     saveLocalOnly();
     renderDriverDashboard();
     showToast('¡Viaje completado! +$' + price.toFixed(2));
