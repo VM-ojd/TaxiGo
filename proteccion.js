@@ -1,5 +1,14 @@
 (function () {
   // =========================================================================
+  // 0. DESTRABAR CACHÉ VIEJO AUTOMÁTICAMENTE
+  // =========================================================================
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then((regs) => {
+      regs.forEach((r) => r.update());
+    });
+  }
+
+  // =========================================================================
   // 1. BLOQUEO ANTI-DUPLICADOS (CANCELAR Y COMPROBANTES CON INTERNET LENTO)
   // =========================================================================
   const tiemposBloqueo = new WeakMap();
@@ -39,12 +48,85 @@
   }, true);
 
   // =========================================================================
-  // 2. OBTENER DATOS DEL VIAJE ACTIVO (CONDUCTOR Y PASAJERO)
+  // 2. LEER DATOS REALES DESDE FIREBASE / ESTADO DE LA APP
   // =========================================================================
-  const STORAGE_KEY_PM = 'taxigo_datos_pagomovil_conductor';
+  let cacheFirebaseConductor = null;
 
-  function obtenerDatosViajeActivo() {
+  function extraerCamposPM(obj) {
+    if (!obj || typeof obj !== 'object') return null;
+    const pm = obj.pagoMovil || obj.pago_movil || obj.datosPagoMovil || obj.driverPagoMovil || obj;
+    const banco = pm.banco || pm.bank || obj.banco || obj.bank || '';
+    const cedula = pm.cedula || pm.ci || pm.dni || obj.cedula || obj.ci || '';
+    const telefono = pm.telefono || pm.phone || pm.celular || obj.telefono || obj.phone || '';
+    const nombre = obj.nombre || obj.name || obj.driverName || obj.conductorNombre || '';
+    if (banco || cedula || telefono) {
+      return { nombre, banco, cedula, telefono };
+    }
+    return null;
+  }
+
+  async function buscarConductorEnFirebase(driverId, driverName) {
+    try {
+      // 1. Revisa si appState o variables globales ya tienen la lista de usuarios/conductores
+      const listas = [
+        window.appState && window.appState.users,
+        window.appState && window.appState.drivers,
+        window.users,
+        window.drivers
+      ].filter(Boolean);
+
+      for (const lista of listas) {
+        const arr = Array.isArray(lista) ? lista : Object.values(lista);
+        const encontrado = arr.find(
+          (u) =>
+            (driverId && (u.id === driverId || u.uid === driverId)) ||
+            (driverName && (u.nombre || u.name || '').toLowerCase() === driverName.toLowerCase())
+        );
+        const datos = extraerCamposPM(encontrado);
+        if (datos) {
+          cacheFirebaseConductor = datos;
+          return datos;
+        }
+      }
+
+      // 2. Consulta directa a Firebase Realtime Database si está inicializado
+      if (window.firebase && typeof window.firebase.database === 'function') {
+        const db = window.firebase.database();
+        const rutas = ['users', 'drivers', 'conductores', 'usuarios'];
+        for (const ruta of rutas) {
+          if (driverId) {
+            const snap = await db.ref(ruta + '/' + driverId).once('value');
+            const val = snap.val();
+            const datos = extraerCamposPM(val);
+            if (datos) {
+              cacheFirebaseConductor = datos;
+              return datos;
+            }
+          }
+          const snapTodos = await db.ref(ruta).once('value');
+          const todos = snapTodos.val();
+          if (todos) {
+            const arr = Object.values(todos);
+            const match = arr.find(
+              (u) =>
+                (driverId && (u.id === driverId || u.uid === driverId)) ||
+                (driverName && (u.nombre || u.name || '').toLowerCase() === driverName.toLowerCase())
+            );
+            const datos = extraerCamposPM(match);
+            if (datos) {
+              cacheFirebaseConductor = datos;
+              return datos;
+            }
+          }
+        }
+      }
+    } catch (_) {}
+    return cacheFirebaseConductor;
+  }
+
+  function obtenerDatosViajeActual() {
     let info = {
+      driverId: '',
       nombreConductor: '',
       telConductor: '',
       telPasajero: '',
@@ -58,33 +140,53 @@
     const matchBs = texto.match(/Bs\.\s*[\d.,]+/i);
     if (matchBs) info.montoBs = matchBs[0];
 
+    // Extrae el nombre visible en la tarjeta del viaje (ej. "Willy antonio")
+    const elPlaca = Array.from(document.querySelectorAll('div, p, span')).find((el) =>
+      /·\s*[A-Z0-9]{5,8}/.test(el.textContent || '')
+    );
+    if (elPlaca && elPlaca.previousElementSibling) {
+      info.nombreConductor = (elPlaca.previousElementSibling.textContent || '').trim();
+    }
+
     try {
-      if (window.appState && Array.isArray(window.appState.trips)) {
-        const activo = window.appState.trips.find(
-          (t) => t.status && !['completed', 'cancelled', 'finalizado', 'cancelado'].includes(String(t.status).toLowerCase())
+      const listasViajes = [
+        window.appState && window.appState.trips,
+        window.appState && window.appState.activeTrip ? [window.appState.activeTrip] : null,
+        window.trips,
+        window.currentTrip ? [window.currentTrip] : null
+      ].filter(Boolean);
+
+      for (const lista of listasViajes) {
+        const arr = Array.isArray(lista) ? lista : Object.values(lista);
+        const activo = arr.find(
+          (t) =>
+            t &&
+            t.status &&
+            !['completed', 'cancelled', 'finalizado', 'cancelado'].includes(String(t.status).toLowerCase())
         );
         if (activo) {
-          info.nombreConductor = activo.driverName || activo.conductorNombre || '';
+          info.driverId = activo.driverId || activo.conductorId || activo.driverUid || '';
+          info.nombreConductor = activo.driverName || activo.conductorNombre || info.nombreConductor;
           info.telConductor = activo.driverPhone || activo.conductorTelefono || activo.driverTel || '';
           info.telPasajero = activo.passengerPhone || activo.pasajeroTelefono || activo.userPhone || activo.phone || '';
 
-          const pm = activo.driverPagoMovil || activo.pagoMovilConductor;
+          const pm = extraerCamposPM(activo);
           if (pm) {
-            info.banco = pm.banco || '';
-            info.cedula = pm.cedula || '';
-            info.telefonoPM = pm.telefono || '';
+            info.banco = pm.banco;
+            info.cedula = pm.cedula;
+            info.telefonoPM = pm.telefono;
           }
+          break;
         }
       }
-
-      const guardados = JSON.parse(localStorage.getItem(STORAGE_KEY_PM) || 'null');
-      if (guardados) {
-        info.banco = info.banco || guardados.banco || '';
-        info.cedula = info.cedula || guardados.cedula || '';
-        info.telefonoPM = info.telefonoPM || guardados.telefono || '';
-        info.telConductor = info.telConductor || guardados.telefono || '';
-      }
     } catch (_) {}
+
+    if (cacheFirebaseConductor) {
+      info.banco = info.banco || cacheFirebaseConductor.banco;
+      info.cedula = info.cedula || cacheFirebaseConductor.cedula;
+      info.telefonoPM = info.telefonoPM || cacheFirebaseConductor.telefono;
+      info.telConductor = info.telConductor || cacheFirebaseConductor.telefono;
+    }
 
     return info;
   }
@@ -92,98 +194,72 @@
   function realizarLlamada(telefono, rolDestino) {
     const limpio = String(telefono || '').replace(/[^\d+]/g, '');
     if (!limpio) {
-      alert('El teléfono del ' + rolDestino + ' aún no está disponible en esta carrera. Puedes escribirle por el Chat.');
+      alert('No se encontró el número de teléfono del ' + rolDestino + '. Puedes contactarlo por el Chat.');
       return;
     }
     window.location.href = 'tel:' + limpio;
   }
 
   // =========================================================================
-  // 3. MODAL DE PAGO MÓVIL (CONFIGURAR CONDUCTOR / VER PASAJERO)
+  // 3. MODAL DE PAGO MÓVIL (LEE FIREBASE EN TIEMPO REAL)
   // =========================================================================
-  function abrirModalDatosPM(modo) {
+  async function abrirModalPagoMovilPasajero() {
     const existente = document.getElementById('taxigo-modal-pm');
     if (existente) existente.remove();
 
-    const datos = obtenerDatosViajeActivo();
+    let datos = obtenerDatosViajeActual();
+
     const overlay = document.createElement('div');
     overlay.id = 'taxigo-modal-pm';
     overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;';
 
     const caja = document.createElement('div');
     caja.style.cssText = 'background:#fff;border-radius:20px;padding:20px;width:100%;max-width:380px;font-family:sans-serif;box-shadow:0 20px 25px -5px rgba(0,0,0,0.2);';
+    caja.innerHTML =
+      '<h3 style="margin:0 0 6px;font-size:18px;color:#0f172a;">📲 Pago Móvil del Conductor</h3>' +
+      '<p style="margin:0 0 12px;font-size:12px;color:#64748b;">Cargando datos desde Firebase...</p>';
 
-    if (modo === 'conductor') {
-      caja.innerHTML =
-        '<h3 style="margin:0 0 6px;font-size:18px;color:#0f172a;">📲 Mis Datos de Pago Móvil</h3>' +
-        '<p style="margin:0 0 14px;font-size:12px;color:#64748b;">Datos para cobrar carreras por Pago Móvil.</p>' +
-        '<input id="pm-inp-banco" type="text" placeholder="Banco (Ej: Venezuela 0102)" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;margin-bottom:10px;box-sizing:border-box;">' +
-        '<input id="pm-inp-cedula" type="text" placeholder="Cédula o RIF (Ej: V-12345678)" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;margin-bottom:10px;box-sizing:border-box;">' +
-        '<input id="pm-inp-telefono" type="tel" placeholder="Teléfono (Ej: 04141234567)" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;margin-bottom:16px;box-sizing:border-box;">' +
-        '<div style="display:flex;gap:8px;">' +
-        '<button id="pm-btn-cerrar" type="button" style="flex:1;padding:11px;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc;font-weight:700;">Cerrar</button>' +
-        '<button id="pm-btn-guardar" type="button" style="flex:1;padding:11px;border-radius:12px;border:none;background:#16a34a;color:#fff;font-weight:700;">Guardar</button>' +
-        '</div>';
+    overlay.appendChild(caja);
+    document.body.appendChild(overlay);
 
-      overlay.appendChild(caja);
-      document.body.appendChild(overlay);
-
-      caja.querySelector('#pm-inp-banco').value = datos.banco;
-      caja.querySelector('#pm-inp-cedula').value = datos.cedula;
-      caja.querySelector('#pm-inp-telefono').value = datos.telefonoPM;
-
-      caja.querySelector('#pm-btn-cerrar').onclick = () => overlay.remove();
-      caja.querySelector('#pm-btn-guardar').onclick = () => {
-        const nuevos = {
-          banco: caja.querySelector('#pm-inp-banco').value.trim(),
-          cedula: caja.querySelector('#pm-inp-cedula').value.trim(),
-          telefono: caja.querySelector('#pm-inp-telefono').value.trim()
-        };
-        if (!nuevos.banco || !nuevos.cedula || !nuevos.telefono) {
-          alert('Completa Banco, Cédula y Teléfono.');
-          return;
-        }
-        localStorage.setItem(STORAGE_KEY_PM, JSON.stringify(nuevos));
-        if (window.appState && window.appState.currentUser) {
-          window.appState.currentUser.pagoMovil = nuevos;
-        }
-        alert('Datos guardados.');
-        overlay.remove();
-      };
-    } else {
-      const telMostrar = datos.telefonoPM || datos.telConductor || 'Pendiente por registrar';
-      const textoCopiar =
-        'Banco: ' + (datos.banco || 'Consultar por chat') + '\n' +
-        'Cédula: ' + (datos.cedula || 'Consultar por chat') + '\n' +
-        'Teléfono: ' + telMostrar +
-        (datos.montoBs ? '\nMonto: ' + datos.montoBs : '');
-
-      caja.innerHTML =
-        '<h3 style="margin:0 0 6px;font-size:18px;color:#0f172a;">📲 Pago Móvil del Conductor</h3>' +
-        '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin:12px 0;font-size:14px;line-height:1.7;">' +
-        (datos.nombreConductor ? '<div><strong>Conductor:</strong> ' + datos.nombreConductor + '</div>' : '') +
-        '<div><strong>Banco:</strong> ' + (datos.banco || 'Pendiente por registrar') + '</div>' +
-        '<div><strong>Cédula:</strong> ' + (datos.cedula || 'Pendiente por registrar') + '</div>' +
-        '<div><strong>Teléfono:</strong> ' + telMostrar + '</div>' +
-        (datos.montoBs ? '<div><strong>Monto:</strong> <span style="color:#16a34a;font-weight:700;">' + datos.montoBs + '</span></div>' : '') +
-        '</div>' +
-        '<div style="display:flex;gap:8px;">' +
-        '<button id="pm-btn-cerrar" type="button" style="flex:1;padding:11px;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc;font-weight:700;">Cerrar</button>' +
-        '<button id="pm-btn-copiar" type="button" style="flex:1;padding:11px;border-radius:12px;border:none;background:#16a34a;color:#fff;font-weight:700;">📋 Copiar datos</button>' +
-        '</div>';
-
-      overlay.appendChild(caja);
-      document.body.appendChild(overlay);
-
-      caja.querySelector('#pm-btn-cerrar').onclick = () => overlay.remove();
-      caja.querySelector('#pm-btn-copiar').onclick = () => {
-        navigator.clipboard.writeText(textoCopiar).then(() => alert('Datos copiados.'));
-      };
+    // Busca en Firebase los datos del conductor que agarró la carrera
+    const desdeFB = await buscarConductorEnFirebase(datos.driverId, datos.nombreConductor);
+    if (desdeFB) {
+      datos.banco = datos.banco || desdeFB.banco;
+      datos.cedula = datos.cedula || desdeFB.cedula;
+      datos.telefonoPM = datos.telefonoPM || desdeFB.telefono;
     }
+
+    const telMostrar = datos.telefonoPM || datos.telConductor || 'No registrado';
+    const textoCopiar =
+      'Banco: ' + (datos.banco || 'No registrado') + '\n' +
+      'Cédula: ' + (datos.cedula || 'No registrada') + '\n' +
+      'Teléfono: ' + telMostrar +
+      (datos.montoBs ? '\nMonto: ' + datos.montoBs : '');
+
+    caja.innerHTML =
+      '<h3 style="margin:0 0 6px;font-size:18px;color:#0f172a;">📲 Pago Móvil del Conductor</h3>' +
+      '<p style="margin:0 0 12px;font-size:12px;color:#64748b;">Realiza el pago y envía el capture por el chat o sube el comprobante.</p>' +
+      '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:14px;font-size:14px;line-height:1.7;">' +
+      (datos.nombreConductor ? '<div><strong>Conductor:</strong> ' + datos.nombreConductor + '</div>' : '') +
+      '<div><strong>Banco:</strong> ' + (datos.banco || 'No registrado en perfil') + '</div>' +
+      '<div><strong>Cédula:</strong> ' + (datos.cedula || 'No registrada en perfil') + '</div>' +
+      '<div><strong>Teléfono:</strong> ' + telMostrar + '</div>' +
+      (datos.montoBs ? '<div><strong>Monto:</strong> <span style="color:#16a34a;font-weight:700;">' + datos.montoBs + '</span></div>' : '') +
+      '</div>' +
+      '<div style="display:flex;gap:8px;">' +
+      '<button id="pm-btn-cerrar" type="button" style="flex:1;padding:11px;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc;font-weight:700;">Cerrar</button>' +
+      '<button id="pm-btn-copiar" type="button" style="flex:1;padding:11px;border-radius:12px;border:none;background:#16a34a;color:#fff;font-weight:700;">📋 Copiar datos</button>' +
+      '</div>';
+
+    caja.querySelector('#pm-btn-cerrar').onclick = () => overlay.remove();
+    caja.querySelector('#pm-btn-copiar').onclick = () => {
+      navigator.clipboard.writeText(textoCopiar).then(() => alert('Datos copiados.'));
+    };
   }
 
   // =========================================================================
-  // 4. ACTUALIZACIÓN INTELIGENTE DE BOTONES (SIN BUCLE PESADO)
+  // 4. INYECCIÓN LIVIANA DE BOTONES (PAGO MÓVIL, LLAMAR, MÉTODO DE PAGO)
   // =========================================================================
   let metodoElegidoUsuario = sessionStorage.getItem('taxigo_metodo_pago') || '';
   let temporizadorDebounce = null;
@@ -191,6 +267,12 @@
   function actualizarUI() {
     const texto = document.body.textContent || '';
     const botones = Array.from(document.querySelectorAll('button'));
+
+    // Elimina cualquier botón viejo mal ubicado en "Tu cuenta"
+    const filaCuentaVieja = document.getElementById('taxigo-fila-pm-cuenta');
+    if (filaCuentaVieja) filaCuentaVieja.remove();
+    const btnViejoPM = document.getElementById('taxigo-btn-ver-pm');
+    if (btnViejoPM) btnViejoPM.remove();
 
     // A) Selector visible de Efectivo / Pago Móvil al pedir carrera
     const btnSolicitar = botones.find((b) => {
@@ -246,6 +328,12 @@
         texto.includes('En ruta hacia tu destino') ||
         texto.includes('Conductor ha llegado');
 
+      // Precarga datos del conductor desde Firebase apenas aparece la tarjeta del viaje
+      const datosIniciales = obtenerDatosViajeActual();
+      if (esVistaPasajero) {
+        buscarConductorEnFirebase(datosIniciales.driverId, datosIniciales.nombreConductor);
+      }
+
       const barraExtra = document.createElement('div');
       barraExtra.id = 'taxigo-acciones-extra';
       barraExtra.style.cssText =
@@ -256,7 +344,7 @@
         btnPM.type = 'button';
         btnPM.innerHTML = '📲 Pago Móvil';
         btnPM.style.cssText = 'padding:11px 8px;border-radius:14px;border:none;background:#16a34a;color:#fff;font-weight:700;font-size:13px;cursor:pointer;';
-        btnPM.onclick = () => abrirModalDatosPM('pasajero');
+        btnPM.onclick = () => abrirModalPagoMovilPasajero();
         barraExtra.appendChild(btnPM);
       }
 
@@ -264,12 +352,16 @@
       btnLlamar.type = 'button';
       btnLlamar.innerHTML = '📞 Llamar';
       btnLlamar.style.cssText = 'padding:11px 8px;border-radius:14px;border:none;background:#0f172a;color:#ffffff;font-weight:700;font-size:13px;cursor:pointer;';
-      btnLlamar.onclick = () => {
-        const datos = obtenerDatosViajeActivo();
+      btnLlamar.onclick = async () => {
+        let d = obtenerDatosViajeActual();
+        if (esVistaPasajero && !d.telConductor && !d.telefonoPM) {
+          const fb = await buscarConductorEnFirebase(d.driverId, d.nombreConductor);
+          if (fb) d.telConductor = fb.telefono;
+        }
         if (esVistaPasajero) {
-          realizarLlamada(datos.telConductor || datos.telefonoPM, 'conductor');
+          realizarLlamada(d.telConductor || d.telefonoPM, 'conductor');
         } else {
-          realizarLlamada(datos.telPasajero, 'pasajero');
+          realizarLlamada(d.telPasajero, 'pasajero');
         }
       };
       barraExtra.appendChild(btnLlamar);
@@ -292,34 +384,6 @@
         }
         btnConfirmarCancel.dataset.autoCancelado = '1';
         btnConfirmarCancel.click();
-      }
-    }
-
-    // D) Fila de Pago Móvil SOLO en "Tu cuenta" del Conductor
-    const esCuentaConductor = texto.includes('Tu cuenta') && texto.includes('(Conductor)') && !texto.includes('(Pasajero)');
-    const filaVieja = document.getElementById('taxigo-fila-pm-cuenta');
-
-    if (!esCuentaConductor && filaVieja) {
-      filaVieja.remove();
-    } else if (esCuentaConductor && !filaVieja) {
-      const elPerfil = Array.from(document.querySelectorAll('div, button')).find(
-        (el) => (el.textContent || '').includes('Perfil y datos personales') && el.children.length > 0 && el.offsetHeight < 110
-      );
-      if (elPerfil && elPerfil.parentElement) {
-        const filaPM = document.createElement('div');
-        filaPM.id = 'taxigo-fila-pm-cuenta';
-        filaPM.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-top:1px solid #f1f5f9;cursor:pointer;';
-        filaPM.innerHTML =
-          '<div style="display:flex;align-items:center;gap:12px;">' +
-          '<span style="font-size:20px;">📲</span>' +
-          '<div><div style="font-weight:700;font-size:14px;color:#0f172a;">Mis datos de Pago Móvil</div>' +
-          '<div style="font-size:12px;color:#64748b;">Banco, cédula y teléfono para cobrar carreras</div></div></div>' +
-          '<span style="color:#94a3b8;font-weight:700;">›</span>';
-        filaPM.onclick = (e) => {
-          e.stopPropagation();
-          abrirModalDatosPM('conductor');
-        };
-        elPerfil.parentElement.insertBefore(filaPM, elPerfil.nextSibling);
       }
     }
   }
