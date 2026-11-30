@@ -217,7 +217,7 @@
     </div>
     <div id="vehicle-options-list" class="space-y-2 max-h-44 overflow-y-auto no-scrollbar"></div>
 
-    <!-- BOTONES OBLIGATORIOS DE MÉTODO DE PAGO (NINGUNO MARCADO POR DEFECTO) -->
+    <!-- BOTONES OBLIGATORIOS DE MÉTODO DE PAGO -->
     <div class="space-y-1.5 pt-1">
       <p class="text-[10px] font-extrabold uppercase text-gray-500">Selecciona método de pago *</p>
       <input type="hidden" id="pass-payment-method" value="" />
@@ -276,7 +276,6 @@
       <div id="drv-incoming-offer-box" class="hidden"></div>
 
       <div id="drv-standby-box" class="space-y-3">
-        <!-- BOTÓN COMPACTO CONECTADO / DESCONECTADO -->
         <div class="flex justify-center">
           <button type="button" id="drv-online-toggle" onclick="toggleDriverOnline()" class="px-5 py-2 rounded-full bg-[#00b14f] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow active:scale-95 transition">
             🟢 Conectado
@@ -374,6 +373,48 @@
       <button type="button" onclick="closeDriverPmCardModal()" class="w-8 h-8 rounded-full bg-gray-100 text-xs font-bold">✕</button>
     </div>
     <div id="driver-pm-card-body" class="space-y-2.5 text-xs"></div>
+  </div>
+</div>
+
+<!-- MODAL PARA QUE EL PASAJERO SUBA REFERENCIA Y CAPTURE ("YA PAGUÉ") -->
+<div id="passenger-upload-payment-modal" class="hidden fixed inset-0 z-[92] bg-black/85 flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <form onsubmit="submitPassengerPaymentProof(event)" class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md p-5 space-y-3.5 shadow-2xl max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between">
+      <h3 class="text-sm font-black text-[#11131a]">✅ Reportar Pago Móvil</h3>
+      <button type="button" onclick="closePassengerUploadPaymentModal()" class="w-8 h-8 rounded-full bg-gray-100 text-xs font-bold">✕</button>
+    </div>
+    <input type="hidden" id="upload-pay-trip-id" value="" />
+    <div id="upload-pay-amount-banner" class="p-3 rounded-2xl bg-[#00b14f]/10 border border-[#00b14f]/30 text-center"></div>
+    <div>
+      <label class="text-[11px] font-extrabold text-gray-700">Número de Referencia *</label>
+      <input type="text" id="upload-pay-ref" required placeholder="Ej: 482910" class="mt-1 w-full px-3.5 py-3 rounded-2xl border border-gray-300 text-sm font-black tracking-wide focus:outline-none focus:border-[#00b14f]" />
+    </div>
+    <div>
+      <label class="text-[11px] font-extrabold text-gray-700">Subir Capture del Pago *</label>
+      <input type="file" id="upload-pay-file" accept="image/*" required onchange="previewPassengerCapture(event)" class="mt-1 block w-full text-xs text-gray-600 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:bg-[#11131a] file:text-white file:font-extrabold" />
+    </div>
+    <div id="upload-pay-preview-box" class="hidden">
+      <p class="text-[10px] font-bold text-gray-400 mb-1">Vista previa del comprobante:</p>
+      <img id="upload-pay-preview-img" src="" class="w-full max-h-48 object-contain rounded-2xl border border-gray-200 bg-gray-50" />
+    </div>
+    <div class="grid grid-cols-2 gap-2 pt-1">
+      <button type="button" onclick="closePassengerUploadPaymentModal()" class="py-3.5 rounded-2xl bg-gray-100 text-xs font-extrabold">Cancelar</button>
+      <button type="submit" id="btn-send-payment-proof" class="py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow-lg">Enviar al Conductor</button>
+    </div>
+  </form>
+</div>
+
+<!-- MODAL QUE LE SALTA AL CONDUCTOR CON EL CAPTURE Y BOTÓN ACEPTAR -->
+<div id="driver-verify-payment-modal" class="hidden fixed inset-0 z-[95] bg-black/85 flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md p-5 space-y-3.5 shadow-2xl max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="w-3 h-3 rounded-full bg-[#00b14f] animate-ping"></span>
+        <h3 class="text-sm font-black text-[#11131a]">💰 Pago Móvil Recibido</h3>
+      </div>
+      <span class="px-2.5 py-1 rounded-full bg-[#00b14f]/15 text-[#00b14f] text-[10px] font-black">Verificar</span>
+    </div>
+    <div id="driver-verify-payment-body" class="space-y-3 text-xs"></div>
   </div>
 </div>
 
@@ -523,6 +564,8 @@
   let lastRenderedSupportCount = -1;
   let alertedSupportMsgIds = {};
   let alertedTripIds = {};
+  let alertedPaymentProofIds = {};
+  let currentVerifiedPaymentTripId = null;
 
   // TEMPORIZADOR DE 8 SEGUNDOS Y OFERTAS DECLINADAS
   let currentOfferTripId = null;
@@ -929,7 +972,7 @@
     copyTextToClipboard(textToCopy, '📋 Datos de Pago Móvil copiados ✓');
   }
 
-  // TARJETA DE PAGO MÓVIL DEL CONDUCTOR PARA EL PASAJERO
+  // TARJETA DE PAGO MÓVIL DEL CONDUCTOR PARA EL PASAJERO (CON BOTÓN "✅ YA PAGUÉ")
   function openDriverPmCardModal(tripId) {
     const trip = appState.trips.find(t => t.id === tripId);
     if (!trip) return;
@@ -941,8 +984,17 @@
     const ci = pm.ci || drv.cedula || 'No registrada';
     const bsAmount = formatUsdToBs(trip.priceUsd);
 
+    const proof = trip.paymentProof || null;
+    let statusBanner = '';
+    if (proof && proof.status === 'verified') {
+      statusBanner = '<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-extrabold text-center">✓ Pago verificado y aceptado por el conductor (Ref: ' + proof.reference + ')</div>';
+    } else if (proof && proof.status === 'pending_review') {
+      statusBanner = '<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-extrabold text-center">⏳ Comprobante enviado (Ref: ' + proof.reference + '). Esperando que el conductor acepte...</div>';
+    }
+
     const body = document.getElementById('driver-pm-card-body');
     body.innerHTML =
+      statusBanner +
       '<div class="p-4 rounded-2xl bg-gray-50 border border-gray-200 space-y-2">' +
         '<div class="flex items-center justify-between border-b border-gray-200 pb-2">' +
           '<span class="text-gray-500 font-bold">Conductor:</span>' +
@@ -971,13 +1023,171 @@
       '<div class="grid grid-cols-2 gap-2 pt-1">' +
         '<button type="button" onclick="copyDriverPagoMovilTrip(\'' + trip.id + '\')" class="py-3 rounded-2xl bg-[#11131a] text-white font-extrabold shadow">📋 Copiar Datos</button>' +
         '<button type="button" onclick="copyTextToClipboard(\'' + bsAmount + '\', \'Monto Bs. ' + bsAmount + ' copiado ✓\')" class="py-3 rounded-2xl bg-[#00b14f] text-white font-extrabold shadow">💵 Copiar Bs.</button>' +
-      '</div>';
+      '</div>' +
+      '<button type="button" onclick="openPassengerUploadPaymentModal(\'' + trip.id + '\')" class="w-full py-3.5 rounded-2xl bg-[#11131a] text-[#27e838] border-2 border-[#00b14f] text-sm font-black shadow-lg active:scale-95 transition">✅ Ya pagué</button>';
 
     document.getElementById('driver-pm-card-modal').classList.remove('hidden');
   }
 
   function closeDriverPmCardModal() {
     document.getElementById('driver-pm-card-modal').classList.add('hidden');
+  }
+
+  // MODAL PARA SUBIR REFERENCIA Y CAPTURE ("YA PAGUÉ")
+  function openPassengerUploadPaymentModal(tripId) {
+    const trip = appState.trips.find(t => t.id === tripId);
+    if (!trip) return;
+    closeDriverPmCardModal();
+
+    document.getElementById('upload-pay-trip-id').value = tripId;
+    document.getElementById('upload-pay-ref').value = '';
+    document.getElementById('upload-pay-file').value = '';
+    document.getElementById('upload-pay-preview-box').classList.add('hidden');
+    document.getElementById('upload-pay-preview-img').src = '';
+
+    const bsAmount = formatUsdToBs(trip.priceUsd);
+    document.getElementById('upload-pay-amount-banner').innerHTML =
+      '<p class="text-[10px] font-extrabold uppercase text-gray-500">Monto pagado al conductor</p>' +
+      '<p class="text-lg font-black text-[#00b14f]">Bs. ' + bsAmount + ' <span class="text-xs text-gray-600">($' + Number(trip.priceUsd).toFixed(2) + ')</span></p>';
+
+    document.getElementById('passenger-upload-payment-modal').classList.remove('hidden');
+  }
+
+  function closePassengerUploadPaymentModal() {
+    document.getElementById('passenger-upload-payment-modal').classList.add('hidden');
+  }
+
+  function previewPassengerCapture(event) {
+    const file = event.target.files ? event.target.files[0] : null;
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      document.getElementById('upload-pay-preview-img').src = e.target.result;
+      document.getElementById('upload-pay-preview-box').classList.remove('hidden');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function fileToCaptureDataUrl(file) {
+    return new Promise(resolve => {
+      if (!file) return resolve('');
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 520;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.72));
+        };
+        img.onerror = () => resolve('');
+        img.src = e.target.result;
+      };
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function submitPassengerPaymentProof(e) {
+    e.preventDefault();
+    const tripId = document.getElementById('upload-pay-trip-id').value;
+    const ref = document.getElementById('upload-pay-ref').value.trim();
+    const file = document.getElementById('upload-pay-file').files[0];
+    const trip = appState.trips.find(t => t.id === tripId);
+
+    if (!trip || !ref || !file) {
+      showToast('Coloca la referencia y sube el capture');
+      return;
+    }
+
+    const btn = document.getElementById('btn-send-payment-proof');
+    btn.disabled = true;
+    btn.textContent = 'Enviando comprobante...';
+
+    const captureBase64 = await fileToCaptureDataUrl(file);
+    if (!captureBase64) {
+      btn.disabled = false;
+      btn.textContent = 'Enviar al Conductor';
+      showToast('No se pudo procesar la imagen');
+      return;
+    }
+
+    const proofObj = {
+      id: 'proof-' + Date.now(),
+      reference: ref,
+      captureImg: captureBase64,
+      amountBs: formatUsdToBs(trip.priceUsd),
+      amountUsd: Number(trip.priceUsd).toFixed(2),
+      status: 'pending_review',
+      submittedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+
+    trip.paymentProof = proofObj;
+    await cloudPatch('trips/' + trip.id, { paymentProof: proofObj });
+    saveLocalOnly();
+
+    btn.disabled = false;
+    btn.textContent = 'Enviar al Conductor';
+    closePassengerUploadPaymentModal();
+    syncPassengerTripUI();
+    showToast('✅ Comprobante enviado al conductor');
+  }
+
+  // VENTANA AUTOMÁTICA PARA EL CONDUCTOR AL RECIBIR EL PAGO DEL PASAJERO
+  function checkDriverIncomingPaymentProof(trip) {
+    if (!trip || !trip.paymentProof) return;
+    const proof = trip.paymentProof;
+    if (proof.status !== 'pending_review') return;
+
+    const modalEl = document.getElementById('driver-verify-payment-modal');
+    if (!alertedPaymentProofIds[proof.id]) {
+      alertedPaymentProofIds[proof.id] = true;
+      notifyUserEvent('💰 ¡El pasajero reportó Pago Móvil! Ref: ' + proof.reference, 'ride');
+    }
+
+    if (currentVerifiedPaymentTripId === trip.id && !modalEl.classList.contains('hidden')) {
+      return;
+    }
+
+    openDriverVerifyPaymentModal(trip.id);
+  }
+
+  function openDriverVerifyPaymentModal(tripId) {
+    const trip = appState.trips.find(t => t.id === tripId);
+    if (!trip || !trip.paymentProof) return;
+    const proof = trip.paymentProof;
+    currentVerifiedPaymentTripId = tripId;
+
+    const body = document.getElementById('driver-verify-payment-body');
+    body.innerHTML =
+      '<div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 space-y-1.5">' +
+        '<div class="flex justify-between"><span class="text-gray-500 font-bold">Pasajero:</span><span class="font-black text-[#11131a]">' + (trip.passengerName || 'Pasajero') + '</span></div>' +
+        '<div class="flex justify-between"><span class="text-gray-500 font-bold">Referencia:</span><span class="font-black text-[#00b14f] text-sm">' + proof.reference + '</span></div>' +
+        '<div class="flex justify-between"><span class="text-gray-500 font-bold">Monto:</span><span class="font-black text-[#11131a]">Bs. ' + proof.amountBs + ' ($' + proof.amountUsd + ')</span></div>' +
+      '</div>' +
+      '<div class="space-y-1">' +
+        '<p class="text-[10px] font-extrabold uppercase text-gray-500">Capture enviado por el pasajero:</p>' +
+        '<img src="' + proof.captureImg + '" alt="Capture Pago Móvil" class="w-full max-h-72 object-contain rounded-2xl border border-gray-300 bg-gray-100" />' +
+      '</div>' +
+      '<button type="button" onclick="driverAcceptPaymentProof(\'' + trip.id + '\')" class="w-full py-4 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg active:scale-95 transition">Aceptar</button>';
+
+    document.getElementById('driver-verify-payment-modal').classList.remove('hidden');
+  }
+
+  async function driverAcceptPaymentProof(tripId) {
+    const trip = appState.trips.find(t => t.id === tripId);
+    if (trip && trip.paymentProof) {
+      trip.paymentProof.status = 'verified';
+      await cloudPatch('trips/' + tripId + '/paymentProof', { status: 'verified' });
+      saveLocalOnly();
+    }
+    currentVerifiedPaymentTripId = null;
+    document.getElementById('driver-verify-payment-modal').classList.add('hidden');
+    renderDriverDashboard();
+    showToast('✅ Pago Móvil aceptado');
   }
 
   function copyDriverPagoMovilTrip(tripId) {
@@ -1395,6 +1605,8 @@
     saveLocalOnly();
     closeCancelReasonModal();
     closeDriverPmCardModal();
+    closePassengerUploadPaymentModal();
+    document.getElementById('driver-verify-payment-modal').classList.add('hidden');
 
     if (role === 'driver') {
       clearDriverRouteLines();
@@ -1967,6 +2179,8 @@
     closeSupportChatModal();
     closeCancelReasonModal();
     closeDriverPmCardModal();
+    closePassengerUploadPaymentModal();
+    document.getElementById('driver-verify-payment-modal').classList.add('hidden');
     localStorage.removeItem(STORAGE_KEY + '_activeId');
     localStorage.removeItem(STORAGE_KEY + '_viewMode');
     ['screen-pending', 'screen-passenger', 'screen-driver', 'screen-owner'].forEach(id => {
@@ -3022,6 +3236,7 @@
     if (!activeTrip) {
       stepActive.classList.add('hidden');
       closeDriverPmCardModal();
+      closePassengerUploadPaymentModal();
       if (driverLiveMarkerOnPassMap) {
         driverLiveMarkerOnPassMap.remove();
         driverLiveMarkerOnPassMap = null;
@@ -3081,12 +3296,20 @@
       ? '<img src="' + drv.selfieImg + '" class="w-12 h-12 rounded-full object-cover border-2 border-[#00b14f] shrink-0" />'
       : '<div class="w-12 h-12 rounded-full bg-[#11131a] text-white font-black flex items-center justify-center shrink-0">' + (activeTrip.driverName || 'C')[0] + '</div>';
 
+    let paymentBadge = '';
+    if (activeTrip.paymentProof && activeTrip.paymentProof.status === 'verified') {
+      paymentBadge = '<div class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold text-center">✅ Pago Móvil verificado por el conductor</div>';
+    } else if (activeTrip.paymentProof && activeTrip.paymentProof.status === 'pending_review') {
+      paymentBadge = '<div class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-extrabold text-center">⏳ Comprobante enviado · Esperando aceptación del conductor</div>';
+    }
+
     box.innerHTML =
       '<div class="space-y-3">' +
         '<div class="flex items-center gap-2">' +
           '<div class="flex-1 px-3 py-2 rounded-xl bg-[#00b14f]/10 text-[#00b14f] text-[11px] font-black text-center truncate">' + (statusMap[activeTrip.status] || 'Viaje activo') + '</div>' +
           '<button type="button" onclick="openDriverPmCardModal(\'' + activeTrip.id + '\')" class="shrink-0 px-3.5 py-2 rounded-xl bg-[#11131a] text-white text-xs font-black shadow active:scale-95 transition">Pago movil</button>' +
         '</div>' +
+        paymentBadge +
         '<div class="flex items-center justify-between gap-3">' +
           '<div class="flex items-center gap-2.5 min-w-0">' +
             drvAvatar +
@@ -3331,6 +3554,7 @@
         (activeTrip.status === 'in_progress' ? activeTrip.destinationText : activeTrip.originText);
 
       checkNewChatNotification(activeTrip);
+      checkDriverIncomingPaymentProof(activeTrip);
       const unread = getUnreadChatCount(activeTrip);
 
       if (drvMap && activeTrip.originCoords && activeTrip.destCoords) {
@@ -3349,6 +3573,14 @@
         nextStepBtn = '<button type="button" onclick="driverCompleteTrip(\'' + activeTrip.id + '\')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black shadow">✅ Finalizar y Cobrar $' + Number(activeTrip.priceUsd).toFixed(2) + '</button>';
       }
 
+      let proofCardHtml = '';
+      if (activeTrip.paymentProof) {
+        const pf = activeTrip.paymentProof;
+        proofCardHtml = pf.status === 'verified'
+          ? '<div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-[11px]"><span class="font-extrabold text-emerald-700">✅ Pago Móvil Verificado (Ref: ' + pf.reference + ')</span><button type="button" onclick="openDriverVerifyPaymentModal(\'' + activeTrip.id + '\')" class="underline font-bold text-[#11131a]">Ver capture</button></div>'
+          : '<button type="button" onclick="openDriverVerifyPaymentModal(\'' + activeTrip.id + '\')" class="w-full py-2.5 px-3 rounded-xl bg-amber-500 text-[#11131a] text-xs font-black shadow animate-pulse">💰 Ver Capture Pago Móvil (Ref: ' + pf.reference + ')</button>';
+      }
+
       activeBox.innerHTML =
         '<div class="p-4 rounded-2xl bg-gray-50 border-2 border-[#00b14f] space-y-3">' +
           '<div class="flex items-start justify-between gap-2">' +
@@ -3362,6 +3594,7 @@
             '</div>' +
             '<div class="text-right shrink-0"><p class="text-base font-black text-[#11131a]">$' + Number(activeTrip.priceUsd).toFixed(2) + '</p><p class="text-[11px] font-bold text-[#00b14f]">Bs. ' + formatUsdToBs(activeTrip.priceUsd) + '</p></div>' +
           '</div>' +
+          proofCardHtml +
           '<div class="text-[11px] space-y-1 bg-white p-2.5 rounded-xl border"><p>🟢 <b>Origen:</b> ' + activeTrip.originText + '</p><p>🔴 <b>Destino:</b> ' + activeTrip.destinationText + '</p></div>' +
           nextStepBtn +
           '<div class="grid grid-cols-3 gap-1.5">' +
@@ -3546,6 +3779,7 @@
     await cloudPatch('users/' + u.id, { tripsCount: u.tripsCount, earnedUsd: u.earnedUsd, debtUsd: u.debtUsd });
 
     clearDriverRouteLines();
+    document.getElementById('driver-verify-payment-modal').classList.add('hidden');
     saveLocalOnly();
     renderDriverDashboard();
     showToast('¡Viaje completado! +$' + price.toFixed(2));
@@ -3567,7 +3801,7 @@
           '<div class="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-center"><p class="text-[10px] font-bold text-gray-500">Comisión Acumulada</p><p class="text-xl font-black text-red-600">$' + debtUsd.toFixed(2) + '</p><p class="text-xs font-extrabold text-[#11131a]">Bs. ' + debtBs + '</p></div>' +
           '<div class="p-3 rounded-2xl bg-gray-100 text-[11px] space-y-1"><p class="font-black text-[#00b14f]">Datos Pago Móvil Administración:</p><p><b>Banco:</b> ' + pay.bank + '</p><p><b>Teléfono:</b> ' + pay.phone + '</p><p><b>Cédula/RIF:</b> ' + pay.ci + '</p><button type="button" onclick="copyOwnerPagoMovilData()" class="mt-1 w-full py-2 rounded-xl bg-[#11131a] text-white font-extrabold">📋 Copiar Datos Pago Móvil</button></div>' +
           '<input type="number" step="0.01" id="comm-rep-usd" required value="' + debtUsd.toFixed(2) + '" placeholder="Monto pagado en USD ($)" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold" />' +
-          '<input type="text" id="comm-rep-ref" required placeholder="Número de Referencia Pago Móvil" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs" />' +
+          '<input type="text" id="comm-rep-ref" required placeholder="Número de Referencia Pago Móvil *" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold" />' +
           '<button type="submit" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow">Enviar Reporte de Pago</button>' +
         '</form>' +
       '</div>'
@@ -3578,16 +3812,16 @@
     e.preventDefault();
     const u = getActiveUser();
     if (!u) return;
-    const amountUsd = parseFloat(document.getElementById('comm-rep-usd').value);
-    const reference = document.getElementById('comm-rep-ref').value.trim();
-    if (!amountUsd || amountUsd <= 0 || !reference) return showToast('Completa monto y referencia');
+    const usd = parseFloat(document.getElementById('comm-rep-usd').value);
+    const ref = document.getElementById('comm-rep-ref').value.trim();
+    if (!usd || usd <= 0 || !ref) return showToast('Completa monto y referencia');
 
     const rep = {
-      id: 'comm-' + Date.now(),
+      id: 'rep-' + Date.now(),
       driverId: u.id,
       driverName: u.name,
-      amountUsd: amountUsd,
-      reference: reference,
+      amountUsd: usd,
+      reference: ref,
       status: 'pending',
       date: new Date().toLocaleString()
     };
@@ -3596,34 +3830,39 @@
     await cloudPut('commissionReports/' + rep.id, rep);
     saveLocalOnly();
     document.getElementById('modal-drv-comm')?.remove();
-    showToast('Reporte enviado al administrador ✓');
+    showToast('Reporte enviado al dueño ✓');
   }
 
   // HISTORIAL DE VIAJES
-  function openHistoryModal(roleMode) {
+  function openHistoryModal(role) {
     const u = getActiveUser();
     if (!u) return;
-    const list = roleMode === 'driver'
-      ? appState.trips.filter(t => t.driverId === u.id && (t.status === 'completed' || t.status === 'cancelled'))
-      : appState.trips.filter(t => t.passengerId === u.id && (t.status === 'completed' || t.status === 'cancelled'));
+    const list = role === 'driver'
+      ? appState.trips.filter(t => t.driverId === u.id && t.status === 'completed')
+      : appState.trips.filter(t => t.passengerId === u.id && t.status === 'completed');
 
-    const modal = document.getElementById('account-submodal');
-    document.getElementById('account-submodal-title').textContent = '🕒 Historial de Viajes';
-    const body = document.getElementById('account-submodal-body');
-
-    body.innerHTML = list.length === 0
-      ? '<p class="py-8 text-center text-gray-400 font-bold">Aún no tienes viajes registrados</p>'
+    document.getElementById('modal-user-history')?.remove();
+    const itemsHtml = list.length === 0
+      ? '<p class="py-8 text-center text-xs text-gray-400 font-bold">Aún no tienes viajes completados</p>'
       : list.map(t =>
-          '<div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 space-y-1">' +
-            '<div class="flex justify-between font-black"><span>' + t.service + '</span><span class="' + (t.status === 'completed' ? 'text-[#00b14f]' : 'text-red-600') + '">' + (t.status === 'completed' ? '$' + Number(t.priceUsd).toFixed(2) + ' · Bs. ' + formatUsdToBs(t.priceUsd) : 'Cancelado') + '</span></div>' +
-            '<p class="text-[11px] text-gray-600 truncate">Destino: ' + t.destinationText + '</p>' +
-            '<p class="text-[10px] text-gray-400">' + t.createdAt + '</p>' +
+          '<div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 space-y-1 text-xs">' +
+            '<div class="flex justify-between font-black"><span>' + t.service + ' · ' + t.distanceKm + ' km</span><span class="text-[#00b14f]">$' + Number(t.priceUsd).toFixed(2) + ' · Bs. ' + formatUsdToBs(t.priceUsd) + '</span></div>' +
+            '<p class="text-[11px] text-gray-600">Destino: ' + t.destinationText + '</p>' +
+            '<p class="text-[10px] text-gray-400">' + (t.completedAt || t.createdAt) + '</p>' +
           '</div>'
         ).join('');
-    modal.classList.remove('hidden');
+
+    document.body.insertAdjacentHTML('beforeend',
+      '<div id="modal-user-history" class="fixed inset-0 z-[85] bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4">' +
+        '<div class="bg-white rounded-t-3xl sm:rounded-3xl p-5 max-w-md w-full max-h-[82vh] flex flex-col space-y-3 shadow-2xl">' +
+          '<div class="flex items-center justify-between"><h3 class="text-sm font-black">🕒 Historial de Viajes (' + list.length + ')</h3><button type="button" onclick="document.getElementById(\'modal-user-history\').remove()" class="w-8 h-8 rounded-full bg-gray-100 text-xs font-bold">✕</button></div>' +
+          '<div class="overflow-y-auto space-y-2 flex-1">' + itemsHtml + '</div>' +
+        '</div>' +
+      '</div>'
+    );
   }
 
-  // ARRANQUE INICIAL Y SINCRONIZACIÓN EN VIVO
+  // INICIALIZACIÓN
   loadLocalSession();
   routeUserScreen();
   syncFromCloud();
