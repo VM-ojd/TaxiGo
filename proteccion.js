@@ -1,44 +1,45 @@
 (function () {
   // =========================================================================
-  // 0. DESTRABAR CACHÉ VIEJO AUTOMÁTICAMENTE
+  // 0. DESTRABAR CACHÉ DE SERVICE WORKER SIN RALENTIZAR
   // =========================================================================
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.getRegistrations().then((regs) => {
       regs.forEach((r) => r.update());
-    });
+    }).catch(() => {});
   }
 
   // =========================================================================
-  // 1. BLOQUEO ANTI-DUPLICADOS (CANCELAR Y COMPROBANTES CON INTERNET LENTO)
+  // 1. BLOQUEO ANTI-DUPLICADOS (CANCELACIONES Y PAGOS CON INTERNET LENTO)
   // =========================================================================
   const tiemposBloqueo = new WeakMap();
   const TIEMPO_ESPERA_MS = 3500;
 
-  function estaBloqueado(elemento) {
+  function estaBloqueado(el) {
     const ahora = Date.now();
-    const ultimoToque = tiemposBloqueo.get(elemento) || 0;
-    if (ahora - ultimoToque < TIEMPO_ESPERA_MS) return true;
-    tiemposBloqueo.set(elemento, ahora);
+    const ultimo = tiemposBloqueo.get(el) || 0;
+    if (ahora - ultimo < TIEMPO_ESPERA_MS) return true;
+    tiemposBloqueo.set(el, ahora);
     return false;
   }
 
   document.addEventListener('click', function (e) {
-    const btn = e.target.closest('button, a, [role="button"]');
-    if (!btn || btn.dataset.autoCancelado === '1') return;
+    const btn = e.target.closest('button');
+    if (!btn || btn.dataset.skipLock === '1') return;
 
-    const texto = (btn.textContent || '').toLowerCase();
-    if (
-      texto.includes('cancelar') ||
-      texto.includes('comprobante') ||
-      texto.includes('subir pago') ||
-      texto.includes('enviar pago')
-    ) {
+    const txt = (btn.textContent || '').toLowerCase();
+    const esAccionCritica =
+      txt.includes('cancelar') ||
+      txt.includes('reporte de pago') ||
+      txt.includes('comprobante') ||
+      txt.includes('pedir ahora');
+
+    if (esAccionCritica) {
       if (estaBloqueado(btn)) {
         e.stopImmediatePropagation();
         e.preventDefault();
         return;
       }
-      btn.style.opacity = '0.6';
+      btn.style.opacity = '0.65';
       btn.style.pointerEvents = 'none';
       setTimeout(() => {
         btn.style.opacity = '';
@@ -48,354 +49,362 @@
   }, true);
 
   // =========================================================================
-  // 2. LEER DATOS REALES DESDE FIREBASE / ESTADO DE LA APP
+  // 2. CANCELAR SIN MOTIVO SI NINGÚN CONDUCTOR HA ACEPTADO LA CARRERA
   // =========================================================================
-  let cacheFirebaseConductor = null;
+  const originalOpenCancelModal = window.openCancelReasonModal;
+  window.openCancelReasonModal = async function (tripId, role) {
+    const trip = (window.appState && Array.isArray(window.appState.trips))
+      ? window.appState.trips.find((t) => t.id === tripId)
+      : null;
 
-  function extraerCamposPM(obj) {
-    if (!obj || typeof obj !== 'object') return null;
-    const pm = obj.pagoMovil || obj.pago_movil || obj.datosPagoMovil || obj.driverPagoMovil || obj;
-    const banco = pm.banco || pm.bank || obj.banco || obj.bank || '';
-    const cedula = pm.cedula || pm.ci || pm.dni || obj.cedula || obj.ci || '';
-    const telefono = pm.telefono || pm.phone || pm.celular || obj.telefono || obj.phone || '';
-    const nombre = obj.nombre || obj.name || obj.driverName || obj.conductorNombre || '';
-    if (banco || cedula || telefono) {
-      return { nombre, banco, cedula, telefono };
+    // Si es pasajero y la carrera sigue en 'searching' (ningún conductor ha aceptado)
+    if (role === 'passenger' && trip && trip.status === 'searching') {
+      const u = typeof window.getActiveUser === 'function' ? window.getActiveUser() : null;
+      const whoLabel = u ? 'Pasajero (' + u.name + ')' : 'Pasajero';
+
+      trip.status = 'cancelled';
+      trip.cancelReason = 'Cancelado antes de asignación';
+      trip.cancelledBy = whoLabel;
+
+      if (typeof window.cloudPatch === 'function') {
+        await window.cloudPatch('trips/' + tripId, {
+          status: 'cancelled',
+          cancelReason: 'Cancelado antes de asignación',
+          cancelledBy: whoLabel
+        });
+      }
+      if (typeof window.saveLocalOnly === 'function') window.saveLocalOnly();
+      if (typeof window.syncPassengerTripUI === 'function') window.syncPassengerTripUI();
+      const stepDest = document.getElementById('pass-step-destination');
+      if (stepDest) stepDest.classList.remove('hidden');
+      if (typeof window.showToast === 'function') window.showToast('Solicitud cancelada');
+      return;
     }
-    return null;
+
+    if (typeof originalOpenCancelModal === 'function') {
+      return originalOpenCancelModal(tripId, role);
+    }
+  };
+
+  // =========================================================================
+  // 3. SELECTOR OBLIGATORIO Y VISIBLE DE EFECTIVO / PAGO MÓVIL AL PEDIR VIAJE
+  // =========================================================================
+  let metodoPagoSeleccionado = '';
+
+  function asegurarSelectorPagoVisible() {
+    const selectOriginal = document.getElementById('pass-payment-method');
+    const btnPedir = document.getElementById('btn-request-ride-now');
+    if (!selectOriginal || !btnPedir) return;
+
+    const contenedorGrid = selectOriginal.parentElement;
+    if (!contenedorGrid || document.getElementById('taxigo-pago-selector-box')) return;
+
+    // Oculta el <select> por defecto para que no pre-seleccione Efectivo sin querer
+    selectOriginal.style.display = 'none';
+    contenedorGrid.className = 'space-y-2.5';
+
+    const box = document.createElement('div');
+    box.id = 'taxigo-pago-selector-box';
+    box.className = 'grid grid-cols-2 gap-2';
+    box.innerHTML =
+      '<button type="button" data-val="Efectivo USD" class="py-3 px-2 rounded-2xl border-2 border-gray-200 bg-gray-50 text-xs font-extrabold text-[#11131a] transition">💵 Efectivo ($)</button>' +
+      '<button type="button" data-val="Pago Móvil" class="py-3 px-2 rounded-2xl border-2 border-gray-200 bg-gray-50 text-xs font-extrabold text-[#11131a] transition">📲 Pago Móvil (Bs)</button>';
+
+    function pintarBotonesPago() {
+      box.querySelectorAll('button').forEach((b) => {
+        const activo = b.dataset.val === metodoPagoSeleccionado;
+        b.style.borderColor = activo ? '#00b14f' : '#e5e7eb';
+        b.style.background = activo ? 'rgba(0, 177, 79, 0.12)' : '#f9fafb';
+        b.style.color = activo ? '#065f46' : '#11131a';
+      });
+    }
+
+    box.querySelectorAll('button').forEach((b) => {
+      b.onclick = () => {
+        metodoPagoSeleccionado = b.dataset.val;
+        selectOriginal.value = metodoPagoSeleccionado;
+        pintarBotonesPago();
+      };
+    });
+
+    pintarBotonesPago();
+    contenedorGrid.insertBefore(box, btnPedir);
   }
 
-  async function buscarConductorEnFirebase(driverId, driverName) {
-    try {
-      // 1. Revisa si appState o variables globales ya tienen la lista de usuarios/conductores
-      const listas = [
-        window.appState && window.appState.users,
-        window.appState && window.appState.drivers,
-        window.users,
-        window.drivers
-      ].filter(Boolean);
+  // Intercepta requestRideNow para exigir que haya elegido Efectivo o Pago Móvil
+  const originalRequestRideNow = window.requestRideNow;
+  window.requestRideNow = async function () {
+    if (!metodoPagoSeleccionado) {
+      const box = document.getElementById('taxigo-pago-selector-box');
+      if (box) {
+        box.style.outline = '2px solid #ef4444';
+        box.style.borderRadius = '16px';
+      }
+      if (typeof window.showToast === 'function') {
+        window.showToast('⚠️ Elige primero Efectivo o Pago Móvil');
+      } else {
+        alert('Por favor selecciona si vas a pagar en Efectivo o Pago Móvil.');
+      }
+      return;
+    }
 
-      for (const lista of listas) {
-        const arr = Array.isArray(lista) ? lista : Object.values(lista);
-        const encontrado = arr.find(
-          (u) =>
-            (driverId && (u.id === driverId || u.uid === driverId)) ||
-            (driverName && (u.nombre || u.name || '').toLowerCase() === driverName.toLowerCase())
-        );
-        const datos = extraerCamposPM(encontrado);
-        if (datos) {
-          cacheFirebaseConductor = datos;
-          return datos;
-        }
+    const selectOriginal = document.getElementById('pass-payment-method');
+    if (selectOriginal) selectOriginal.value = metodoPagoSeleccionado;
+
+    if (typeof originalRequestRideNow === 'function') {
+      await originalRequestRideNow();
+      metodoPagoSeleccionado = '';
+    }
+  };
+
+  // =========================================================================
+  // 4. DATOS DE PAGO MÓVIL DEL CONDUCTOR EN FIREBASE (PERFIL CONDUCTOR)
+  // =========================================================================
+  function abrirModalConfigPagoMovilConductor() {
+    const u = typeof window.getActiveUser === 'function' ? window.getActiveUser() : null;
+    if (!u || u.role !== 'driver') return;
+
+    const pmActual = u.pagoMovil || {};
+    const modal = document.getElementById('account-submodal');
+    const title = document.getElementById('account-submodal-title');
+    const body = document.getElementById('account-submodal-body');
+    if (!modal || !title || !body) return;
+
+    title.textContent = '📲 Mis Datos de Pago Móvil';
+    body.innerHTML =
+      '<div class="space-y-3">' +
+        '<p class="text-[11px] text-gray-500 font-bold">Estos datos se mostrarán automáticamente al pasajero cuando aceptes una carrera.</p>' +
+        '<div><label class="text-[10px] font-extrabold text-gray-600">Banco *</label>' +
+        '<input type="text" id="drv-pm-bank" value="' + (pmActual.bank || '') + '" placeholder="Ej: Banco de Venezuela (0102)" class="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold" /></div>' +
+        '<div><label class="text-[10px] font-extrabold text-gray-600">Cédula o RIF *</label>' +
+        '<input type="text" id="drv-pm-ci" value="' + (pmActual.ci || u.cedula || '') + '" placeholder="Ej: V-12345678" class="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold" /></div>' +
+        '<div><label class="text-[10px] font-extrabold text-gray-600">Teléfono Pago Móvil *</label>' +
+        '<input type="tel" id="drv-pm-phone" value="' + (pmActual.phone || u.phone || '') + '" placeholder="Ej: 04141234567" class="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold" /></div>' +
+        '<button type="button" id="btn-save-drv-pm" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow">💾 Guardar en la Nube</button>' +
+      '</div>';
+
+    modal.classList.remove('hidden');
+
+    document.getElementById('btn-save-drv-pm').onclick = async () => {
+      const bank = document.getElementById('drv-pm-bank').value.trim();
+      const ci = document.getElementById('drv-pm-ci').value.trim().toUpperCase();
+      const phone = document.getElementById('drv-pm-phone').value.trim();
+
+      if (!bank || !ci || !phone) {
+        if (typeof window.showToast === 'function') window.showToast('Completa Banco, Cédula y Teléfono');
+        return;
       }
 
-      // 2. Consulta directa a Firebase Realtime Database si está inicializado
-      if (window.firebase && typeof window.firebase.database === 'function') {
-        const db = window.firebase.database();
-        const rutas = ['users', 'drivers', 'conductores', 'usuarios'];
-        for (const ruta of rutas) {
-          if (driverId) {
-            const snap = await db.ref(ruta + '/' + driverId).once('value');
-            const val = snap.val();
-            const datos = extraerCamposPM(val);
-            if (datos) {
-              cacheFirebaseConductor = datos;
-              return datos;
-            }
-          }
-          const snapTodos = await db.ref(ruta).once('value');
-          const todos = snapTodos.val();
-          if (todos) {
-            const arr = Object.values(todos);
-            const match = arr.find(
-              (u) =>
-                (driverId && (u.id === driverId || u.uid === driverId)) ||
-                (driverName && (u.nombre || u.name || '').toLowerCase() === driverName.toLowerCase())
-            );
-            const datos = extraerCamposPM(match);
-            if (datos) {
-              cacheFirebaseConductor = datos;
-              return datos;
-            }
-          }
-        }
-      }
-    } catch (_) {}
-    return cacheFirebaseConductor;
-  }
+      const pagoMovil = { bank, ci, phone };
+      u.pagoMovil = pagoMovil;
 
-  function obtenerDatosViajeActual() {
-    let info = {
-      driverId: '',
-      nombreConductor: '',
-      telConductor: '',
-      telPasajero: '',
-      banco: '',
-      cedula: '',
-      telefonoPM: '',
-      montoBs: ''
+      if (typeof window.cloudPatch === 'function') {
+        await window.cloudPatch('users/' + u.id, { pagoMovil });
+      }
+      if (typeof window.saveLocalOnly === 'function') window.saveLocalOnly();
+
+      modal.classList.add('hidden');
+      if (typeof window.showToast === 'function') window.showToast('📲 Datos de Pago Móvil guardados ✓');
     };
-
-    const texto = document.body.textContent || '';
-    const matchBs = texto.match(/Bs\.\s*[\d.,]+/i);
-    if (matchBs) info.montoBs = matchBs[0];
-
-    // Extrae el nombre visible en la tarjeta del viaje (ej. "Willy antonio")
-    const elPlaca = Array.from(document.querySelectorAll('div, p, span')).find((el) =>
-      /·\s*[A-Z0-9]{5,8}/.test(el.textContent || '')
-    );
-    if (elPlaca && elPlaca.previousElementSibling) {
-      info.nombreConductor = (elPlaca.previousElementSibling.textContent || '').trim();
-    }
-
-    try {
-      const listasViajes = [
-        window.appState && window.appState.trips,
-        window.appState && window.appState.activeTrip ? [window.appState.activeTrip] : null,
-        window.trips,
-        window.currentTrip ? [window.currentTrip] : null
-      ].filter(Boolean);
-
-      for (const lista of listasViajes) {
-        const arr = Array.isArray(lista) ? lista : Object.values(lista);
-        const activo = arr.find(
-          (t) =>
-            t &&
-            t.status &&
-            !['completed', 'cancelled', 'finalizado', 'cancelado'].includes(String(t.status).toLowerCase())
-        );
-        if (activo) {
-          info.driverId = activo.driverId || activo.conductorId || activo.driverUid || '';
-          info.nombreConductor = activo.driverName || activo.conductorNombre || info.nombreConductor;
-          info.telConductor = activo.driverPhone || activo.conductorTelefono || activo.driverTel || '';
-          info.telPasajero = activo.passengerPhone || activo.pasajeroTelefono || activo.userPhone || activo.phone || '';
-
-          const pm = extraerCamposPM(activo);
-          if (pm) {
-            info.banco = pm.banco;
-            info.cedula = pm.cedula;
-            info.telefonoPM = pm.telefono;
-          }
-          break;
-        }
-      }
-    } catch (_) {}
-
-    if (cacheFirebaseConductor) {
-      info.banco = info.banco || cacheFirebaseConductor.banco;
-      info.cedula = info.cedula || cacheFirebaseConductor.cedula;
-      info.telefonoPM = info.telefonoPM || cacheFirebaseConductor.telefono;
-      info.telConductor = info.telConductor || cacheFirebaseConductor.telefono;
-    }
-
-    return info;
   }
 
-  function realizarLlamada(telefono, rolDestino) {
-    const limpio = String(telefono || '').replace(/[^\d+]/g, '');
+  // Inyecta la fila SOLO cuando el conductor abre "Tu cuenta" (nunca al pasajero)
+  const originalOpenAccountDrawer = window.openAccountDrawer;
+  window.openAccountDrawer = function () {
+    if (typeof originalOpenAccountDrawer === 'function') originalOpenAccountDrawer();
+
+    const u = typeof window.getActiveUser === 'function' ? window.getActiveUser() : null;
+    const effRole = typeof window.getEffectiveRole === 'function' ? window.getEffectiveRole(u) : (u && u.role);
+    if (!u || u.role !== 'driver' || effRole !== 'driver') return;
+
+    const drawerBody = document.getElementById('account-drawer-body');
+    if (!drawerBody || document.getElementById('drv-pm-account-row')) return;
+
+    const btnPerfil = Array.from(drawerBody.querySelectorAll('button')).find((b) =>
+      (b.textContent || '').includes('Perfil y datos personales')
+    );
+
+    if (btnPerfil && btnPerfil.parentElement) {
+      const row = document.createElement('button');
+      row.id = 'drv-pm-account-row';
+      row.type = 'button';
+      row.className = 'w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-gray-100';
+      row.innerHTML =
+        '<div class="flex items-center gap-3">' +
+          '<span class="text-base">📲</span>' +
+          '<div>' +
+            '<p class="text-xs font-extrabold">Mis datos de Pago Móvil</p>' +
+            '<p class="text-[10px] text-gray-400 font-bold">Banco, cédula y teléfono para cobrar carreras</p>' +
+          '</div>' +
+        '</div>' +
+        '<span class="text-gray-400 font-bold">›</span>';
+      row.onclick = () => abrirModalConfigPagoMovilConductor();
+      btnPerfil.parentElement.insertBefore(row, btnPerfil.nextSibling);
+    }
+  };
+
+  // Al aceptar una carrera, el conductor adjunta automáticamente sus datos de Pago Móvil al viaje en Firebase
+  const originalDriverAcceptTrip = window.driverAcceptTrip;
+  window.driverAcceptTrip = async function (tripId) {
+    const u = typeof window.getActiveUser === 'function' ? window.getActiveUser() : null;
+    if (typeof originalDriverAcceptTrip === 'function') {
+      await originalDriverAcceptTrip(tripId);
+    }
+    if (u && u.pagoMovil && typeof window.cloudPatch === 'function') {
+      const trip = (window.appState && Array.isArray(window.appState.trips))
+        ? window.appState.trips.find((t) => t.id === tripId)
+        : null;
+      if (trip) trip.driverPagoMovil = u.pagoMovil;
+      await window.cloudPatch('trips/' + tripId, { driverPagoMovil: u.pagoMovil });
+    }
+  };
+
+  // =========================================================================
+  // 5. MODAL PARA QUE EL PASAJERO VEA Y COPIE EL PAGO MÓVIL DEL CONDUCTOR
+  // =========================================================================
+  function abrirModalPagoMovilDelConductor(tripId) {
+    const trip = (window.appState && Array.isArray(window.appState.trips))
+      ? window.appState.trips.find((t) => t.id === tripId)
+      : null;
+    if (!trip) return;
+
+    const drv = (window.appState && Array.isArray(window.appState.users))
+      ? window.appState.users.find((x) => x.id === trip.driverId) || {}
+      : {};
+
+    const pm = trip.driverPagoMovil || drv.pagoMovil || {};
+    const bank = pm.bank || 'No registrado en perfil';
+    const ci = pm.ci || drv.cedula || 'No registrada';
+    const phone = pm.phone || trip.driverPhone || drv.phone || 'No registrado';
+    const montoBs = typeof window.formatUsdToBs === 'function'
+      ? 'Bs. ' + window.formatUsdToBs(trip.priceUsd)
+      : '';
+
+    document.getElementById('modal-pass-ver-pm')?.remove();
+    const textToCopy =
+      'Pago Móvil TaxiGo\n' +
+      'Conductor: ' + (trip.driverName || drv.name || '') + '\n' +
+      'Banco: ' + bank + '\n' +
+      'Cédula: ' + ci + '\n' +
+      'Teléfono: ' + phone +
+      (montoBs ? '\nMonto: ' + montoBs + ' ($' + Number(trip.priceUsd).toFixed(2) + ')' : '');
+
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<div id="modal-pass-ver-pm" class="fixed inset-0 z-[95] bg-black/80 flex items-center justify-center p-4">' +
+        '<div class="bg-white rounded-3xl p-5 max-w-sm w-full space-y-3 shadow-2xl">' +
+          '<div class="flex items-center justify-between">' +
+            '<h3 class="text-sm font-black text-[#11131a]">📲 Pago Móvil del Conductor</h3>' +
+            '<button type="button" onclick="document.getElementById(\'modal-pass-ver-pm\').remove()" class="w-8 h-8 rounded-full bg-gray-100 text-xs font-bold">✕</button>' +
+          '</div>' +
+          '<p class="text-[11px] text-gray-500 font-semibold">Realiza el pago y envía el capture por el chat del viaje:</p>' +
+          '<div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 text-xs space-y-1.5">' +
+            '<p><b>Conductor:</b> ' + (trip.driverName || drv.name || 'Asignado') + '</p>' +
+            '<p><b>Banco:</b> ' + bank + '</p>' +
+            '<p><b>Cédula:</b> ' + ci + '</p>' +
+            '<p><b>Teléfono:</b> ' + phone + '</p>' +
+            (montoBs ? '<p><b>Monto a pagar:</b> <span class="text-[#00b14f] font-black">' + montoBs + ' ($' + Number(trip.priceUsd).toFixed(2) + ')</span></p>' : '') +
+          '</div>' +
+          '<div class="grid grid-cols-2 gap-2 pt-1">' +
+            '<button type="button" onclick="document.getElementById(\'modal-pass-ver-pm\').remove()" class="py-3 rounded-2xl bg-gray-100 text-xs font-extrabold">Cerrar</button>' +
+            '<button type="button" id="btn-copy-drv-pm" class="py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow">📋 Copiar datos</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+
+    document.getElementById('btn-copy-drv-pm').onclick = () => {
+      if (typeof window.copyTextToClipboard === 'function') {
+        window.copyTextToClipboard(textToCopy, '📋 Datos de Pago Móvil copiados ✓');
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(textToCopy);
+        alert('Datos copiados');
+      }
+    };
+  }
+
+  function llamarTelefono(tel, rol) {
+    const limpio = String(tel || '').replace(/[^\d+]/g, '');
     if (!limpio) {
-      alert('No se encontró el número de teléfono del ' + rolDestino + '. Puedes contactarlo por el Chat.');
+      if (typeof window.showToast === 'function') window.showToast('Teléfono del ' + rol + ' no disponible');
       return;
     }
     window.location.href = 'tel:' + limpio;
   }
 
   // =========================================================================
-  // 3. MODAL DE PAGO MÓVIL (LEE FIREBASE EN TIEMPO REAL)
+  // 6. INYECCIÓN LIMPIA EN VIAJE ACTIVO (PASAJERO Y CONDUCTOR)
   // =========================================================================
-  async function abrirModalPagoMovilPasajero() {
-    const existente = document.getElementById('taxigo-modal-pm');
-    if (existente) existente.remove();
+  const originalSyncPassengerTripUI = window.syncPassengerTripUI;
+  window.syncPassengerTripUI = function () {
+    if (typeof originalSyncPassengerTripUI === 'function') originalSyncPassengerTripUI();
 
-    let datos = obtenerDatosViajeActual();
+    const u = typeof window.getActiveUser === 'function' ? window.getActiveUser() : null;
+    if (!u || !window.appState) return;
 
-    const overlay = document.createElement('div');
-    overlay.id = 'taxigo-modal-pm';
-    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;';
+    const activeTrip = window.appState.trips.find((t) =>
+      t.passengerId === u.id && ['accepted', 'heading_pickup', 'arrived_pickup', 'in_progress'].includes(t.status)
+    );
+    if (!activeTrip) return;
 
-    const caja = document.createElement('div');
-    caja.style.cssText = 'background:#fff;border-radius:20px;padding:20px;width:100%;max-width:380px;font-family:sans-serif;box-shadow:0 20px 25px -5px rgba(0,0,0,0.2);';
-    caja.innerHTML =
-      '<h3 style="margin:0 0 6px;font-size:18px;color:#0f172a;">📲 Pago Móvil del Conductor</h3>' +
-      '<p style="margin:0 0 12px;font-size:12px;color:#64748b;">Cargando datos desde Firebase...</p>';
+    const box = document.getElementById('active-trip-content');
+    if (!box || box.querySelector('#pass-extra-actions-row')) return;
 
-    overlay.appendChild(caja);
-    document.body.appendChild(overlay);
+    const gridBotones = box.querySelector('.grid.grid-cols-2');
+    if (!gridBotones) return;
 
-    // Busca en Firebase los datos del conductor que agarró la carrera
-    const desdeFB = await buscarConductorEnFirebase(datos.driverId, datos.nombreConductor);
-    if (desdeFB) {
-      datos.banco = datos.banco || desdeFB.banco;
-      datos.cedula = datos.cedula || desdeFB.cedula;
-      datos.telefonoPM = datos.telefonoPM || desdeFB.telefono;
-    }
+    const drv = (window.appState.users || []).find((x) => x.id === activeTrip.driverId) || {};
+    const telConductor = activeTrip.driverPhone || drv.phone || '';
 
-    const telMostrar = datos.telefonoPM || datos.telConductor || 'No registrado';
-    const textoCopiar =
-      'Banco: ' + (datos.banco || 'No registrado') + '\n' +
-      'Cédula: ' + (datos.cedula || 'No registrada') + '\n' +
-      'Teléfono: ' + telMostrar +
-      (datos.montoBs ? '\nMonto: ' + datos.montoBs : '');
+    const extraRow = document.createElement('div');
+    extraRow.id = 'pass-extra-actions-row';
+    extraRow.className = 'grid grid-cols-2 gap-2';
+    extraRow.innerHTML =
+      '<button type="button" id="btn-pass-ver-pm" class="py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow">📲 Pago Móvil</button>' +
+      '<button type="button" id="btn-pass-llamar-drv" class="py-3 rounded-2xl bg-gray-100 text-[#11131a] text-xs font-extrabold flex items-center justify-center gap-1.5 border border-gray-200">📞 Llamar</button>';
 
-    caja.innerHTML =
-      '<h3 style="margin:0 0 6px;font-size:18px;color:#0f172a;">📲 Pago Móvil del Conductor</h3>' +
-      '<p style="margin:0 0 12px;font-size:12px;color:#64748b;">Realiza el pago y envía el capture por el chat o sube el comprobante.</p>' +
-      '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:14px;font-size:14px;line-height:1.7;">' +
-      (datos.nombreConductor ? '<div><strong>Conductor:</strong> ' + datos.nombreConductor + '</div>' : '') +
-      '<div><strong>Banco:</strong> ' + (datos.banco || 'No registrado en perfil') + '</div>' +
-      '<div><strong>Cédula:</strong> ' + (datos.cedula || 'No registrada en perfil') + '</div>' +
-      '<div><strong>Teléfono:</strong> ' + telMostrar + '</div>' +
-      (datos.montoBs ? '<div><strong>Monto:</strong> <span style="color:#16a34a;font-weight:700;">' + datos.montoBs + '</span></div>' : '') +
-      '</div>' +
-      '<div style="display:flex;gap:8px;">' +
-      '<button id="pm-btn-cerrar" type="button" style="flex:1;padding:11px;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc;font-weight:700;">Cerrar</button>' +
-      '<button id="pm-btn-copiar" type="button" style="flex:1;padding:11px;border-radius:12px;border:none;background:#16a34a;color:#fff;font-weight:700;">📋 Copiar datos</button>' +
-      '</div>';
+    gridBotones.parentElement.insertBefore(extraRow, gridBotones);
 
-    caja.querySelector('#pm-btn-cerrar').onclick = () => overlay.remove();
-    caja.querySelector('#pm-btn-copiar').onclick = () => {
-      navigator.clipboard.writeText(textoCopiar).then(() => alert('Datos copiados.'));
-    };
-  }
+    document.getElementById('btn-pass-ver-pm').onclick = () => abrirModalPagoMovilDelConductor(activeTrip.id);
+    document.getElementById('btn-pass-llamar-drv').onclick = () => llamarTelefono(telConductor, 'conductor');
+  };
 
-  // =========================================================================
-  // 4. INYECCIÓN LIVIANA DE BOTONES (PAGO MÓVIL, LLAMAR, MÉTODO DE PAGO)
-  // =========================================================================
-  let metodoElegidoUsuario = sessionStorage.getItem('taxigo_metodo_pago') || '';
-  let temporizadorDebounce = null;
+  // Botón Llamar también para el CONDUCTOR en su tarjeta de viaje activo
+  const originalRenderDriverDashboard = window.renderDriverDashboard;
+  window.renderDriverDashboard = function () {
+    if (typeof originalRenderDriverDashboard === 'function') originalRenderDriverDashboard();
 
-  function actualizarUI() {
-    const texto = document.body.textContent || '';
-    const botones = Array.from(document.querySelectorAll('button'));
+    const u = typeof window.getActiveUser === 'function' ? window.getActiveUser() : null;
+    if (!u || !window.appState) return;
 
-    // Elimina cualquier botón viejo mal ubicado en "Tu cuenta"
-    const filaCuentaVieja = document.getElementById('taxigo-fila-pm-cuenta');
-    if (filaCuentaVieja) filaCuentaVieja.remove();
-    const btnViejoPM = document.getElementById('taxigo-btn-ver-pm');
-    if (btnViejoPM) btnViejoPM.remove();
+    const activeTrip = window.appState.trips.find((t) =>
+      t.driverId === u.id && ['accepted', 'heading_pickup', 'arrived_pickup', 'in_progress'].includes(t.status)
+    );
+    if (!activeTrip) return;
 
-    // A) Selector visible de Efectivo / Pago Móvil al pedir carrera
-    const btnSolicitar = botones.find((b) => {
-      const t = (b.textContent || '').toLowerCase();
-      return (t.includes('solicitar') || t.includes('pedir viaje') || t.includes('pedir mototaxi')) && b.offsetParent !== null;
-    });
+    const activeBox = document.getElementById('drv-active-trip-box');
+    if (!activeBox || activeBox.querySelector('#btn-drv-llamar-pass')) return;
 
-    if (btnSolicitar && btnSolicitar.parentElement && !btnSolicitar.parentElement.querySelector('#taxigo-barra-pago-visible')) {
-      const barra = document.createElement('div');
-      barra.id = 'taxigo-barra-pago-visible';
-      barra.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;width:100%;';
-      barra.innerHTML =
-        '<button type="button" data-metodo="efectivo" style="padding:10px;border-radius:12px;border:2px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:700;font-size:13px;">💵 Efectivo</button>' +
-        '<button type="button" data-metodo="pagomovil" style="padding:10px;border-radius:12px;border:2px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:700;font-size:13px;">📲 Pago Móvil</button>';
+    const grid3 = activeBox.querySelector('.grid.grid-cols-3');
+    if (!grid3) return;
 
-      const pintar = () => {
-        barra.querySelectorAll('button').forEach((b) => {
-          const on = b.dataset.metodo === metodoElegidoUsuario;
-          b.style.borderColor = on ? '#16a34a' : '#cbd5e1';
-          b.style.background = on ? '#dcfce7' : '#ffffff';
-        });
-      };
+    grid3.className = 'grid grid-cols-4 gap-1.5';
+    const btnCall = document.createElement('button');
+    btnCall.id = 'btn-drv-llamar-pass';
+    btnCall.type = 'button';
+    btnCall.className = 'py-2.5 rounded-xl bg-[#00b14f] text-white text-[11px] font-extrabold';
+    btnCall.textContent = '📞 Llamar';
+    btnCall.onclick = () => llamarTelefono(activeTrip.passengerPhone, 'pasajero');
 
-      barra.querySelectorAll('button').forEach((b) => {
-        b.onclick = (ev) => {
-          ev.preventDefault();
-          ev.stopPropagation();
-          metodoElegidoUsuario = b.dataset.metodo;
-          sessionStorage.setItem('taxigo_metodo_pago', metodoElegidoUsuario);
-          pintar();
-        };
-      });
+    grid3.insertBefore(btnCall, grid3.children[1]);
+  };
 
-      pintar();
-      btnSolicitar.parentElement.insertBefore(barra, btnSolicitar);
+  // Engancha también el selector de pago cuando se abre el paso de vehículos
+  const originalRenderHiddenTariffVehicles = window.renderHiddenTariffVehicles;
+  window.renderHiddenTariffVehicles = function () {
+    if (typeof originalRenderHiddenTariffVehicles === 'function') originalRenderHiddenTariffVehicles();
+    asegurarSelectorPagoVisible();
+  };
 
-      btnSolicitar.addEventListener('click', (ev) => {
-        if (!metodoElegidoUsuario) {
-          ev.stopImmediatePropagation();
-          ev.preventDefault();
-          alert('Selecciona primero Efectivo o Pago Móvil.');
-        }
-      }, true);
-    }
-
-    // B) Viaje activo: Agrega botones "Pago Móvil" (pasajero) y "Llamar" (pasajero y conductor)
-    const btnChat = botones.find((b) => (b.textContent || '').toLowerCase().trim().endsWith('chat') && b.offsetParent !== null);
-    const enPantallaCuenta = texto.includes('Tu cuenta') && texto.includes('Cerrar sesión');
-
-    if (btnChat && btnChat.parentElement && !enPantallaCuenta && !document.getElementById('taxigo-acciones-extra')) {
-      const esVistaPasajero =
-        texto.includes('Conductor en camino') ||
-        texto.includes('En ruta hacia tu destino') ||
-        texto.includes('Conductor ha llegado');
-
-      // Precarga datos del conductor desde Firebase apenas aparece la tarjeta del viaje
-      const datosIniciales = obtenerDatosViajeActual();
-      if (esVistaPasajero) {
-        buscarConductorEnFirebase(datosIniciales.driverId, datosIniciales.nombreConductor);
-      }
-
-      const barraExtra = document.createElement('div');
-      barraExtra.id = 'taxigo-acciones-extra';
-      barraExtra.style.cssText =
-        'display:grid;grid-template-columns:' + (esVistaPasajero ? '1fr 1fr' : '1fr') + ';gap:8px;margin-bottom:8px;width:100%;';
-
-      if (esVistaPasajero) {
-        const btnPM = document.createElement('button');
-        btnPM.type = 'button';
-        btnPM.innerHTML = '📲 Pago Móvil';
-        btnPM.style.cssText = 'padding:11px 8px;border-radius:14px;border:none;background:#16a34a;color:#fff;font-weight:700;font-size:13px;cursor:pointer;';
-        btnPM.onclick = () => abrirModalPagoMovilPasajero();
-        barraExtra.appendChild(btnPM);
-      }
-
-      const btnLlamar = document.createElement('button');
-      btnLlamar.type = 'button';
-      btnLlamar.innerHTML = '📞 Llamar';
-      btnLlamar.style.cssText = 'padding:11px 8px;border-radius:14px;border:none;background:#0f172a;color:#ffffff;font-weight:700;font-size:13px;cursor:pointer;';
-      btnLlamar.onclick = async () => {
-        let d = obtenerDatosViajeActual();
-        if (esVistaPasajero && !d.telConductor && !d.telefonoPM) {
-          const fb = await buscarConductorEnFirebase(d.driverId, d.nombreConductor);
-          if (fb) d.telConductor = fb.telefono;
-        }
-        if (esVistaPasajero) {
-          realizarLlamada(d.telConductor || d.telefonoPM, 'conductor');
-        } else {
-          realizarLlamada(d.telPasajero, 'pasajero');
-        }
-      };
-      barraExtra.appendChild(btnLlamar);
-
-      const contenedorBotones = btnChat.parentElement;
-      contenedorBotones.parentElement.insertBefore(barraExtra, contenedorBotones);
-    }
-
-    // C) Cancelación directa sin motivo si no hay botón Chat (ningún conductor aceptó)
-    if (!btnChat) {
-      const btnConfirmarCancel = botones.find(
-        (b) => (b.textContent || '').toLowerCase().includes('confirmar cancelación') && b.offsetParent !== null
-      );
-      if (btnConfirmarCancel && !btnConfirmarCancel.dataset.autoCancelado) {
-        const modal = btnConfirmarCancel.closest('div');
-        const txtArea = modal && modal.parentElement ? modal.parentElement.querySelector('textarea') : null;
-        if (txtArea && !txtArea.value.trim()) {
-          txtArea.value = 'Cancelado antes de asignación';
-          txtArea.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-        btnConfirmarCancel.dataset.autoCancelado = '1';
-        btnConfirmarCancel.click();
-      }
-    }
-  }
-
-  const observador = new MutationObserver(() => {
-    if (temporizadorDebounce) return;
-    temporizadorDebounce = setTimeout(() => {
-      temporizadorDebounce = null;
-      actualizarUI();
-    }, 250);
-  });
-
-  observador.observe(document.body, { childList: true, subtree: true });
-  actualizarUI();
+  asegurarSelectorPagoVisible();
 })();
