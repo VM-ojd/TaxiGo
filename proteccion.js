@@ -16,9 +16,10 @@
   document.addEventListener('click', function (e) {
     const btn = e.target.closest('button, a, [role="button"]');
     if (!btn) return;
+    if (btn.dataset.autoCancelado === '1') return;
 
     const texto = (btn.innerText || btn.textContent || '').toLowerCase().trim();
-    const esCancelar = texto.includes('cancelar');
+    const esCancelar = texto.includes('cancelar') || texto.includes('confirmar cancelación');
     const esComprobante =
       texto.includes('comprobante') ||
       texto.includes('subir pago') ||
@@ -50,43 +51,49 @@
   // =========================================================================
   // 2. CANCELAR SIN MOTIVO SI NINGÚN CONDUCTOR HA ACEPTADO LA CARRERA
   // =========================================================================
-  function detectarViajeSinConductor() {
+  function hayConductorAsignado() {
     const textoPantalla = document.body.innerText.toLowerCase();
-    const hayConductor =
+    const tieneBotonChat = Array.from(document.querySelectorAll('button')).some(
+      (b) => (b.innerText || '').toLowerCase().includes('chat') && b.offsetParent !== null
+    );
+    return (
+      tieneBotonChat ||
       textoPantalla.includes('conductor en camino') ||
+      textoPantalla.includes('en ruta hacia tu destino') ||
       textoPantalla.includes('conductor ha llegado') ||
-      textoPantalla.includes('en curso') ||
-      textoPantalla.includes('viaje iniciado');
-    const estaBuscando =
-      textoPantalla.includes('buscando') ||
-      textoPantalla.includes('esperando conductor') ||
-      textoPantalla.includes('solicitando');
-    return estaBuscando && !hayConductor;
+      textoPantalla.includes('en curso')
+    );
   }
 
-  const observadorMotivos = new MutationObserver(() => {
-    if (!detectarViajeSinConductor()) return;
+  function procesarCancelacionDirecta() {
+    // Si ya hay conductor asignado, SÍ dejamos que el usuario elija motivo
+    if (hayConductorAsignado()) return;
 
-    const posiblesModales = document.querySelectorAll('[id*="motivo" i], [id*="cancel" i], .fixed, [role="dialog"]');
-    posiblesModales.forEach((modal) => {
-      if (modal.offsetParent === null) return;
-      const txt = (modal.innerText || '').toLowerCase();
-      if (txt.includes('motivo') || txt.includes('por qué cancelas') || txt.includes('razón')) {
-        const primerRadio = modal.querySelector('input[type="radio"], input[type="checkbox"]');
-        if (primerRadio && !primerRadio.checked) primerRadio.click();
+    // Busca el modal "Motivo de Cancelación" visible
+    const tituloMotivo = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span, p')).find(
+      (el) => (el.innerText || '').trim().toLowerCase() === 'motivo de cancelación' && el.offsetParent !== null
+    );
+    if (!tituloMotivo) return;
 
-        const btnConfirmar = Array.from(modal.querySelectorAll('button')).find((b) => {
-          const t = b.innerText.toLowerCase();
-          return t.includes('confirmar') || t.includes('enviar') || t.includes('aceptar') || t.includes('sí, cancelar');
-        });
-        if (btnConfirmar && !btnConfirmar.dataset.autoCancelado) {
-          btnConfirmar.dataset.autoCancelado = '1';
-          btnConfirmar.click();
-        }
-      }
-    });
-  });
-  observadorMotivos.observe(document.body, { childList: true, subtree: true });
+    const modal = tituloMotivo.closest('div[class*="fixed"], div[class*="modal"], div[role="dialog"]') || tituloMotivo.parentElement.parentElement;
+    if (!modal) return;
+
+    // Rellena o selecciona la opción por defecto si está vacía
+    const textarea = modal.querySelector('textarea, input[type="text"]');
+    if (textarea && !textarea.value.trim()) {
+      textarea.value = 'Cancelado antes de asignación';
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    const btnConfirmar = Array.from(modal.querySelectorAll('button')).find(
+      (b) => (b.innerText || '').toLowerCase().includes('confirmar cancelación') && b.offsetParent !== null
+    );
+
+    if (btnConfirmar && !btnConfirmar.dataset.autoCancelado) {
+      btnConfirmar.dataset.autoCancelado = '1';
+      btnConfirmar.click();
+    }
+  }
 
   // =========================================================================
   // 3. SELECTOR OBLIGATORIO Y VISIBLE DE MÉTODO DE PAGO (EFECTIVO / PAGO MÓVIL)
@@ -280,21 +287,22 @@
   function inyectarBotonesPagoMovil() {
     const textoPantalla = document.body.innerText.toLowerCase();
 
-    // A) En viaje activo del PASAJERO: muestra botón "Datos Pago Móvil" encima de Chat / Cancelar
-    if (textoPantalla.includes('conductor en camino') || textoPantalla.includes('conductor ha llegado') || textoPantalla.includes('en curso')) {
-      const btnChat = Array.from(document.querySelectorAll('button')).find((b) => (b.innerText || '').toLowerCase().trim() === 'chat' && b.offsetParent !== null);
+    if (hayConductorAsignado()) {
+      const btnChat = Array.from(document.querySelectorAll('button')).find(
+        (b) => (b.innerText || '').toLowerCase().includes('chat') && b.offsetParent !== null
+      );
       if (btnChat && btnChat.parentElement && !document.getElementById('taxigo-btn-ver-pm')) {
         const btnPM = document.createElement('button');
         btnPM.id = 'taxigo-btn-ver-pm';
         btnPM.type = 'button';
         btnPM.innerHTML = '📲 Datos Pago Móvil';
-        btnPM.style.cssText = 'grid-column:1 / -1;width:100%;padding:12px;margin-bottom:8px;border-radius:14px;border:none;background:#16a34a;color:#ffffff;font-weight:700;font-size:14px;cursor:pointer;';
+        btnPM.style.cssText = 'display:block;width:100%;padding:12px;margin-bottom:10px;border-radius:14px;border:none;background:#16a34a;color:#ffffff;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 4px 10px rgba(22,163,74,0.25);';
         btnPM.onclick = () => abrirModalDatosPM('pasajero');
-        btnChat.parentElement.parentElement.insertBefore(btnPM, btnChat.parentElement);
+        const filaBotones = btnChat.parentElement;
+        filaBotones.parentElement.insertBefore(btnPM, filaBotones);
       }
     }
 
-    // B) Dentro de "Tu cuenta" del CONDUCTOR (donde dice "Cambiar a pasajero" o "Pagos y Comisión"):
     const esCuentaConductor =
       textoPantalla.includes('cambiar a pasajero') ||
       textoPantalla.includes('pagos y comisión') ||
@@ -329,7 +337,8 @@
   }
 
   setInterval(() => {
+    procesarCancelacionDirecta();
     inyectarBarraMetodoPago();
     inyectarBotonesPagoMovil();
-  }, 800);
+  }, 400);
 })();
