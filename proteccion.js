@@ -176,7 +176,7 @@
   }
 
   // =========================================================================
-  // 4. DATOS DE PAGO MÓVIL (GUARDAR COMO CONDUCTOR Y VER COMO PASAJERO)
+  // 4. DATOS DE PAGO MÓVIL (EN "TU CUENTA" DEL CONDUCTOR Y EN VIAJE PASAJERO)
   // =========================================================================
   const STORAGE_KEY_PM = 'taxigo_datos_pagomovil_conductor';
 
@@ -280,6 +280,7 @@
   function inyectarBotonesPagoMovil() {
     const textoPantalla = document.body.innerText.toLowerCase();
 
+    // A) En viaje activo del PASAJERO: muestra botón "Datos Pago Móvil" encima de Chat / Cancelar
     if (textoPantalla.includes('conductor en camino') || textoPantalla.includes('conductor ha llegado') || textoPantalla.includes('en curso')) {
       const btnChat = Array.from(document.querySelectorAll('button')).find((b) => (b.innerText || '').toLowerCase().trim() === 'chat' && b.offsetParent !== null);
       if (btnChat && btnChat.parentElement && !document.getElementById('taxigo-btn-ver-pm')) {
@@ -293,20 +294,37 @@
       }
     }
 
-    const esModoConductor =
-      textoPantalla.includes('modo conductor') ||
-      textoPantalla.includes('solicitudes disponibles') ||
-      textoPantalla.includes('en línea') ||
-      textoPantalla.includes('desconectado');
+    // B) Dentro de "Tu cuenta" del CONDUCTOR (donde dice "Cambiar a pasajero" o "Pagos y Comisión"):
+    const esCuentaConductor =
+      textoPantalla.includes('cambiar a pasajero') ||
+      textoPantalla.includes('pagos y comisión') ||
+      textoPantalla.includes('(conductor)');
 
-    if (esModoConductor && !document.getElementById('taxigo-btn-config-pm')) {
-      const btnConfig = document.createElement('button');
-      btnConfig.id = 'taxigo-btn-config-pm';
-      btnConfig.type = 'button';
-      btnConfig.innerHTML = '📲 Mi Pago Móvil';
-      btnConfig.style.cssText = 'position:fixed;bottom:84px;right:14px;z-index:9998;padding:10px 14px;border-radius:999px;border:none;background:#0f172a;color:#22c55e;font-weight:700;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,0.25);cursor:pointer;';
-      btnConfig.onclick = () => abrirModalDatosPM('conductor');
-      document.body.appendChild(btnConfig);
+    if (esCuentaConductor && !document.getElementById('taxigo-fila-pm-cuenta')) {
+      const elPerfil = Array.from(document.querySelectorAll('div, button, a')).find(
+        (el) => (el.innerText || '').includes('Perfil y datos personales') && el.children.length > 0 && el.offsetHeight < 110
+      );
+
+      if (elPerfil && elPerfil.parentElement) {
+        const filaPM = document.createElement('div');
+        filaPM.id = 'taxigo-fila-pm-cuenta';
+        filaPM.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-top:1px solid #f1f5f9;cursor:pointer;';
+        filaPM.innerHTML =
+          '<div style="display:flex;align-items:center;gap:12px;">' +
+          '<span style="font-size:20px;">📲</span>' +
+          '<div>' +
+          '<div style="font-weight:700;font-size:14px;color:#0f172a;">Mis datos de Pago Móvil</div>' +
+          '<div style="font-size:12px;color:#64748b;">Banco, cédula y teléfono para cobrar carreras</div>' +
+          '</div>' +
+          '</div>' +
+          '<span style="color:#94a3b8;font-weight:700;">›</span>';
+
+        filaPM.onclick = (e) => {
+          e.stopPropagation();
+          abrirModalDatosPM('conductor');
+        };
+        elPerfil.parentElement.insertBefore(filaPM, elPerfil.nextSibling);
+      }
     }
   }
 
