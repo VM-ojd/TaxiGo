@@ -215,17 +215,28 @@
       </div>
       <button type="button" onclick="backToDestinationStep()" class="px-3 py-1.5 rounded-xl bg-gray-100 text-xs font-extrabold">Cambiar</button>
     </div>
-    <div id="vehicle-options-list" class="space-y-2 max-h-52 overflow-y-auto no-scrollbar"></div>
-    <div class="grid grid-cols-2 gap-2">
-      <select id="pass-payment-method" class="px-3 py-3 rounded-2xl bg-gray-100 text-xs font-extrabold">
-        <option value="Efectivo USD">💵 Efectivo ($)</option>
-        <option value="Pago Móvil">📲 Pago Móvil (Bs)</option>
-      </select>
-      <button type="button" id="btn-request-ride-now" onclick="requestRideNow()" class="py-3 px-2 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow-lg leading-tight">Pedir Ahora</button>
+    <div id="vehicle-options-list" class="space-y-2 max-h-44 overflow-y-auto no-scrollbar"></div>
+
+    <!-- BOTONES OBLIGATORIOS DE MÉTODO DE PAGO (NINGUNO MARCADO POR DEFECTO) -->
+    <div class="space-y-1.5 pt-1">
+      <p class="text-[10px] font-extrabold uppercase text-gray-500">Selecciona método de pago *</p>
+      <input type="hidden" id="pass-payment-method" value="" />
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="pay-btn-cash" onclick="selectPassengerPaymentMethod('Efectivo USD')" class="py-2.5 px-2 rounded-2xl border-2 border-gray-200 bg-gray-50 text-xs font-extrabold text-[#11131a] flex items-center justify-center gap-1.5 transition">
+          💵 Efectivo ($)
+        </button>
+        <button type="button" id="pay-btn-pm" onclick="selectPassengerPaymentMethod('Pago Móvil')" class="py-2.5 px-2 rounded-2xl border-2 border-gray-200 bg-gray-50 text-xs font-extrabold text-[#11131a] flex items-center justify-center gap-1.5 transition">
+          📲 Pago Móvil (Bs)
+        </button>
+      </div>
     </div>
+
+    <button type="button" id="btn-request-ride-now" onclick="requestRideNow()" class="w-full py-3.5 px-2 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow-lg leading-tight active:scale-95 transition">
+      Pedir Ahora
+    </button>
   </div>
 
-  <div id="pass-step-active-trip" class="hidden fixed bottom-0 left-0 right-0 z-30 bg-white rounded-t-3xl p-5 shadow-2xl border-t border-gray-200 space-y-3">
+  <div id="pass-step-active-trip" class="hidden fixed bottom-0 left-0 right-0 z-30 bg-white rounded-t-3xl p-4 shadow-2xl border-t border-gray-200 space-y-3">
     <div id="active-trip-content"></div>
   </div>
 </div>
@@ -352,6 +363,17 @@
 
   <div class="pb-5 pt-2 text-center">
     <button type="button" onclick="openOwnerModal('terminos')" class="px-5 py-2 rounded-full bg-gray-200 text-[#11131a] text-[11px] font-extrabold">Términos y condiciones</button>
+  </div>
+</div>
+
+<!-- MODAL TARJETA DE PAGO MÓVIL DEL CONDUCTOR (PARA EL PASAJERO) -->
+<div id="driver-pm-card-modal" class="hidden fixed inset-0 z-[88] bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md p-5 space-y-3.5 shadow-2xl">
+    <div class="flex items-center justify-between">
+      <h3 class="text-sm font-black text-[#11131a]">📲 Datos Pago Móvil del Conductor</h3>
+      <button type="button" onclick="closeDriverPmCardModal()" class="w-8 h-8 rounded-full bg-gray-100 text-xs font-bold">✕</button>
+    </div>
+    <div id="driver-pm-card-body" class="space-y-2.5 text-xs"></div>
   </div>
 </div>
 
@@ -507,6 +529,15 @@
   let offerSecondsLeft = 8;
   let offerCountdownInterval = null;
   let declinedTripIds = {};
+
+  function dialPhoneNumber(rawPhone) {
+    const clean = String(rawPhone || '').replace(/[^0-9+]/g, '');
+    if (!clean) {
+      showToast('Número de teléfono no disponible');
+      return;
+    }
+    window.location.href = 'tel:' + clean;
+  }
 
   function getScheduleSurchargeInfo(dateObj) {
     const d = dateObj instanceof Date ? dateObj : new Date();
@@ -898,6 +929,77 @@
     copyTextToClipboard(textToCopy, '📋 Datos de Pago Móvil copiados ✓');
   }
 
+  // TARJETA DE PAGO MÓVIL DEL CONDUCTOR PARA EL PASAJERO
+  function openDriverPmCardModal(tripId) {
+    const trip = appState.trips.find(t => t.id === tripId);
+    if (!trip) return;
+    const drv = appState.users.find(x => x.id === trip.driverId) || {};
+    const pm = trip.driverPagoMovil || drv.pagoMovil || {};
+
+    const bank = pm.bank || 'No registrado';
+    const phone = pm.phone || drv.phone || trip.driverPhone || 'No registrado';
+    const ci = pm.ci || drv.cedula || 'No registrada';
+    const bsAmount = formatUsdToBs(trip.priceUsd);
+
+    const body = document.getElementById('driver-pm-card-body');
+    body.innerHTML =
+      '<div class="p-4 rounded-2xl bg-gray-50 border border-gray-200 space-y-2">' +
+        '<div class="flex items-center justify-between border-b border-gray-200 pb-2">' +
+          '<span class="text-gray-500 font-bold">Conductor:</span>' +
+          '<span class="font-black text-[#11131a]">' + (trip.driverName || drv.name || 'Conductor') + '</span>' +
+        '</div>' +
+        '<div class="flex items-center justify-between">' +
+          '<span class="text-gray-500 font-bold">Banco:</span>' +
+          '<span class="font-black text-[#11131a]">' + bank + '</span>' +
+        '</div>' +
+        '<div class="flex items-center justify-between">' +
+          '<span class="text-gray-500 font-bold">Cédula / RIF:</span>' +
+          '<span class="font-black text-[#11131a]">' + ci + '</span>' +
+        '</div>' +
+        '<div class="flex items-center justify-between">' +
+          '<span class="text-gray-500 font-bold">Teléfono:</span>' +
+          '<span class="font-black text-[#11131a]">' + phone + '</span>' +
+        '</div>' +
+        '<div class="flex items-center justify-between pt-2 border-t border-gray-200">' +
+          '<span class="text-gray-500 font-bold">Monto a pagar:</span>' +
+          '<div class="text-right">' +
+            '<p class="text-base font-black text-[#00b14f]">Bs. ' + bsAmount + '</p>' +
+            '<p class="text-[10px] font-bold text-gray-500">($' + Number(trip.priceUsd).toFixed(2) + ' · Tasa BCV ' + Number(appState.bcvRate).toFixed(2) + ')</p>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="grid grid-cols-2 gap-2 pt-1">' +
+        '<button type="button" onclick="copyDriverPagoMovilTrip(\'' + trip.id + '\')" class="py-3 rounded-2xl bg-[#11131a] text-white font-extrabold shadow">📋 Copiar Datos</button>' +
+        '<button type="button" onclick="copyTextToClipboard(\'' + bsAmount + '\', \'Monto Bs. ' + bsAmount + ' copiado ✓\')" class="py-3 rounded-2xl bg-[#00b14f] text-white font-extrabold shadow">💵 Copiar Bs.</button>' +
+      '</div>';
+
+    document.getElementById('driver-pm-card-modal').classList.remove('hidden');
+  }
+
+  function closeDriverPmCardModal() {
+    document.getElementById('driver-pm-card-modal').classList.add('hidden');
+  }
+
+  function copyDriverPagoMovilTrip(tripId) {
+    const trip = appState.trips.find(t => t.id === tripId);
+    if (!trip) return;
+    const drv = appState.users.find(x => x.id === trip.driverId) || {};
+    const pm = trip.driverPagoMovil || drv.pagoMovil || {};
+    const bank = pm.bank || 'No registrado';
+    const phone = pm.phone || drv.phone || trip.driverPhone || '';
+    const ci = pm.ci || drv.cedula || '';
+    const bsAmount = formatUsdToBs(trip.priceUsd);
+
+    const txt =
+      'Pago Móvil Conductor TaxiGo\n' +
+      'Banco: ' + bank + '\n' +
+      'Cédula: ' + ci + '\n' +
+      'Teléfono: ' + phone + '\n' +
+      'Monto: Bs. ' + bsAmount;
+
+    copyTextToClipboard(txt, '📋 Datos de Pago Móvil copiados ✓');
+  }
+
   function isUserTyping() {
     const el = document.activeElement;
     if (!el) return false;
@@ -1195,7 +1297,34 @@
     return appState.users.find(u => u.id === appState.activeUserId) || null;
   }
 
-  // CANCELACIÓN CON MOTIVO OBLIGATORIO
+  // CANCELACIÓN DIRECTA SI NO HAY CONDUCTOR, O CON MOTIVO SI YA FUE ACEPTADA
+  async function handlePassengerCancelClick(tripId) {
+    const trip = appState.trips.find(t => t.id === tripId);
+    const u = getActiveUser();
+    if (!trip || !u) return;
+
+    if (trip.status === 'searching') {
+      const whoLabel = 'Pasajero (' + u.name + ')';
+      trip.status = 'cancelled';
+      trip.cancelReason = 'Cancelado antes de asignar conductor';
+      trip.cancelledBy = whoLabel;
+
+      await cloudPatch('trips/' + tripId, {
+        status: 'cancelled',
+        cancelReason: trip.cancelReason,
+        cancelledBy: whoLabel
+      });
+
+      saveLocalOnly();
+      syncPassengerTripUI();
+      document.getElementById('pass-step-destination').classList.remove('hidden');
+      showToast('Solicitud cancelada');
+      return;
+    }
+
+    openCancelReasonModal(tripId, 'passenger');
+  }
+
   function openCancelReasonModal(tripId, role) {
     pendingCancelTripId = tripId;
     pendingCancelByRole = role;
@@ -1265,6 +1394,7 @@
 
     saveLocalOnly();
     closeCancelReasonModal();
+    closeDriverPmCardModal();
 
     if (role === 'driver') {
       clearDriverRouteLines();
@@ -1299,11 +1429,25 @@
     }
 
     let driverActivityHtml = '';
+    let driverPagoMovilAccountHtml = '';
     if (isDriverAccount) {
       const debtUsd = Number(u.debtUsd || 0);
       const debtBs = formatUsdToBs(debtUsd);
+      const pmSaved = u.pagoMovil && u.pagoMovil.phone;
       driverActivityHtml = '<button type="button" onclick="openAccountSubView(\'vehiculos\')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-gray-100"><div class="flex items-center gap-3"><span class="text-base">🚘</span><span class="text-xs font-extrabold">Mis vehículos</span></div><span class="text-gray-400 font-bold">›</span></button>' +
         '<button type="button" onclick="closeAccountDrawer();openDriverCommissionModal();" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-gray-100"><div class="flex items-center gap-3"><span class="text-base">💳</span><div><p class="text-xs font-extrabold">Pagos y Comisión (' + appState.commissionPct + '%)</p><p class="text-[10px] text-red-600 font-bold">Pendiente: $' + debtUsd.toFixed(2) + ' · Bs. ' + debtBs + '</p></div></div><span class="text-gray-400 font-bold">›</span></button>';
+
+      driverPagoMovilAccountHtml =
+        '<button type="button" onclick="openAccountSubView(\'driver_pago_movil\')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-gray-100">' +
+          '<div class="flex items-center gap-3">' +
+            '<span class="text-base">📲</span>' +
+            '<div>' +
+              '<p class="text-xs font-extrabold">Mis datos de Pago Móvil</p>' +
+              '<p class="text-[10px] ' + (pmSaved ? 'text-[#00b14f]' : 'text-amber-600') + ' font-bold">' + (pmSaved ? u.pagoMovil.bank + ' · ' + u.pagoMovil.phone : 'Configura tus datos para recibir pagos') + '</p>' +
+            '</div>' +
+          '</div>' +
+          '<span class="text-gray-400 font-bold">›</span>' +
+        '</button>';
     }
 
     body.innerHTML =
@@ -1317,6 +1461,7 @@
         '<button type="button" onclick="closeAccountDrawer();openHistoryModal(\'' + effRole + '\');" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-gray-100"><div class="flex items-center gap-3"><span class="text-base">🕒</span><div><p class="text-xs font-extrabold">Historial de viajes</p><p class="text-[10px] text-gray-400 font-bold">' + tripsCount + ' viajes</p></div></div><span class="text-gray-400 font-bold">›</span></button>' +
       '</div></div>' +
       '<div class="space-y-1"><p class="text-[10px] font-extrabold uppercase text-gray-400 tracking-wider px-1">Tu cuenta</p><div class="divide-y divide-gray-100 bg-gray-50 rounded-2xl border border-gray-100 overflow-hidden">' +
+        driverPagoMovilAccountHtml +
         '<button type="button" onclick="openAccountSubView(\'perfil_datos\')" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-gray-100"><div class="flex items-center gap-3"><span class="text-base">🪪</span><div><p class="text-xs font-extrabold">Perfil y datos personales</p><p class="text-[10px] text-gray-400 font-bold">Foto de perfil, cédula y teléfono</p></div></div><span class="text-gray-400 font-bold">›</span></button>' +
         '<button type="button" onclick="closeAccountDrawer();openSupportChatModal();" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-gray-100"><div class="flex items-center gap-3"><span class="text-base">🎧</span><div><p class="text-xs font-extrabold">Soporte técnico</p><p class="text-[10px] text-gray-400 font-bold">Chat directo con administración</p></div></div><span class="text-gray-400 font-bold">›</span></button>' +
         '<button type="button" onclick="openTermsPublicModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-gray-100"><div class="flex items-center gap-3"><span class="text-base">📄</span><span class="text-xs font-extrabold">Términos y condiciones</span></div><span class="text-gray-400 font-bold">›</span></button>' +
@@ -1347,7 +1492,18 @@
     const body = document.getElementById('account-submodal-body');
     modal.classList.remove('hidden');
 
-    if (sub === 'perfil_datos') {
+    if (sub === 'driver_pago_movil') {
+      title.textContent = '📲 Mis datos de Pago Móvil';
+      const pm = u.pagoMovil || {};
+      body.innerHTML =
+        '<form onsubmit="saveDriverPersonalPagoMovil(event)" class="space-y-3">' +
+          '<p class="text-[11px] text-gray-500 font-bold">Guarda tus datos bancarios en la nube. Se enviarán automáticamente al pasajero cada vez que aceptes una carrera.</p>' +
+          '<div><label class="text-[10px] font-bold text-gray-600">Banco *</label><input type="text" id="drv-pm-bank" required value="' + (pm.bank || '') + '" placeholder="Ej: Banco de Venezuela (0102)" class="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold" /></div>' +
+          '<div><label class="text-[10px] font-bold text-gray-600">Cédula / RIF *</label><input type="text" id="drv-pm-ci" required value="' + (pm.ci || u.cedula || '') + '" placeholder="Ej: V-27123456" class="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold uppercase" /></div>' +
+          '<div><label class="text-[10px] font-bold text-gray-600">Teléfono Pago Móvil *</label><input type="tel" id="drv-pm-phone" required value="' + (pm.phone || u.phone || '') + '" placeholder="Ej: 04121234567" class="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold" /></div>' +
+          '<button type="submit" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow">💾 Guardar datos en la nube</button>' +
+        '</form>';
+    } else if (sub === 'perfil_datos') {
       title.textContent = '🪪 Perfil y Datos Registrados';
       const avatarBig = u.selfieImg
         ? '<img src="' + u.selfieImg + '" class="w-24 h-24 rounded-full object-cover border-4 border-[#00b14f] mx-auto shadow-md" />'
@@ -1401,6 +1557,30 @@
 
       body.innerHTML = '<div class="space-y-2.5">' + listHtml + addBtnHtml + '</div>';
     }
+  }
+
+  async function saveDriverPersonalPagoMovil(e) {
+    e.preventDefault();
+    const u = getActiveUser();
+    if (!u) return;
+
+    const bank = document.getElementById('drv-pm-bank').value.trim();
+    const ci = document.getElementById('drv-pm-ci').value.trim().toUpperCase();
+    const phone = document.getElementById('drv-pm-phone').value.trim();
+
+    if (!bank || !ci || !phone) {
+      showToast('Completa todos los campos de Pago Móvil');
+      return;
+    }
+
+    const pmObj = { bank: bank, ci: ci, phone: phone };
+    u.pagoMovil = pmObj;
+    await cloudPatch('users/' + u.id, { pagoMovil: pmObj });
+    saveLocalOnly();
+
+    document.getElementById('account-submodal').classList.add('hidden');
+    openAccountDrawer();
+    showToast('Datos de Pago Móvil guardados ✓');
   }
 
   async function updateMyProfilePhoto(inputEl) {
@@ -1786,6 +1966,7 @@
     closeTripChatModal();
     closeSupportChatModal();
     closeCancelReasonModal();
+    closeDriverPmCardModal();
     localStorage.removeItem(STORAGE_KEY + '_activeId');
     localStorage.removeItem(STORAGE_KEY + '_viewMode');
     ['screen-pending', 'screen-passenger', 'screen-driver', 'screen-owner'].forEach(id => {
@@ -2678,9 +2859,30 @@
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
+  function selectPassengerPaymentMethod(method) {
+    const hiddenInput = document.getElementById('pass-payment-method');
+    const btnCash = document.getElementById('pay-btn-cash');
+    const btnPm = document.getElementById('pay-btn-pm');
+    if (hiddenInput) hiddenInput.value = method;
+
+    if (btnCash && btnPm) {
+      if (method === 'Efectivo USD') {
+        btnCash.className = 'py-2.5 px-2 rounded-2xl border-2 border-[#00b14f] bg-[#00b14f]/10 text-xs font-black text-[#11131a] flex items-center justify-center gap-1.5 transition';
+        btnPm.className = 'py-2.5 px-2 rounded-2xl border-2 border-gray-200 bg-gray-50 text-xs font-extrabold text-[#11131a] flex items-center justify-center gap-1.5 transition';
+      } else if (method === 'Pago Móvil') {
+        btnPm.className = 'py-2.5 px-2 rounded-2xl border-2 border-[#00b14f] bg-[#00b14f]/10 text-xs font-black text-[#11131a] flex items-center justify-center gap-1.5 transition';
+        btnCash.className = 'py-2.5 px-2 rounded-2xl border-2 border-gray-200 bg-gray-50 text-xs font-extrabold text-[#11131a] flex items-center justify-center gap-1.5 transition';
+      } else {
+        btnCash.className = 'py-2.5 px-2 rounded-2xl border-2 border-gray-200 bg-gray-50 text-xs font-extrabold text-[#11131a] flex items-center justify-center gap-1.5 transition';
+        btnPm.className = 'py-2.5 px-2 rounded-2xl border-2 border-gray-200 bg-gray-50 text-xs font-extrabold text-[#11131a] flex items-center justify-center gap-1.5 transition';
+      }
+    }
+  }
+
   async function setDestinationAndCalculate(coords, label) {
     destCoords = coords;
     document.getElementById('input-destination').value = label;
+    selectPassengerPaymentMethod('');
 
     if (passMap) {
       if (destMarker) destMarker.remove();
@@ -2762,8 +2964,13 @@
     const u = getActiveUser();
     if (!u || !destCoords) return;
 
-    const priceUsd = computeServicePriceUsd(selectedServiceKey, currentTripMetrics.km);
     const paymentMethod = document.getElementById('pass-payment-method').value;
+    if (!paymentMethod) {
+      showToast('Selecciona Efectivo ($) o Pago Móvil (Bs) antes de pedir');
+      return;
+    }
+
+    const priceUsd = computeServicePriceUsd(selectedServiceKey, currentTripMetrics.km);
     const originText = document.getElementById('input-origin').value || 'Ubicación GPS';
     const destText = document.getElementById('input-destination').value || 'Destino seleccionado';
 
@@ -2788,6 +2995,7 @@
       driverPlate: null,
       driverModel: null,
       driverVehicleType: null,
+      driverPagoMovil: null,
       createdAt: new Date().toLocaleString()
     };
 
@@ -2813,6 +3021,7 @@
 
     if (!activeTrip) {
       stepActive.classList.add('hidden');
+      closeDriverPmCardModal();
       if (driverLiveMarkerOnPassMap) {
         driverLiveMarkerOnPassMap.remove();
         driverLiveMarkerOnPassMap = null;
@@ -2842,12 +3051,14 @@
           '<div class="w-12 h-12 rounded-full bg-[#00b14f]/15 text-[#00b14f] flex items-center justify-center text-2xl mx-auto animate-pulse">📡</div>' +
           '<div><h4 class="text-sm font-black">Buscando ' + activeTrip.service + '...</h4><p class="text-xs text-gray-500 font-bold">$' + Number(activeTrip.priceUsd).toFixed(2) + ' · Bs. ' + formatUsdToBs(activeTrip.priceUsd) + ' (' + activeTrip.paymentMethod + ')</p></div>' +
           '<p class="text-[11px] text-gray-600 truncate">Destino: <b>' + activeTrip.destinationText + '</b></p>' +
-          '<button type="button" onclick="openCancelReasonModal(\'' + activeTrip.id + '\', \'passenger\')" class="w-full py-3 rounded-2xl bg-red-50 text-red-600 text-xs font-extrabold border border-red-200">Cancelar solicitud</button>' +
+          '<button type="button" onclick="handlePassengerCancelClick(\'' + activeTrip.id + '\')" class="w-full py-3 rounded-2xl bg-red-50 text-red-600 text-xs font-extrabold border border-red-200">Cancelar solicitud</button>' +
         '</div>';
       return;
     }
 
     const drv = appState.users.find(x => x.id === activeTrip.driverId) || {};
+    const driverPhoneToDial = activeTrip.driverPhone || drv.phone || '';
+
     if (passMap && drv.lat && drv.lng) {
       const icon = createVehicleLeafletIcon(getVehicleEmojiForTrip(activeTrip, drv));
       if (!driverLiveMarkerOnPassMap) {
@@ -2862,17 +3073,20 @@
     const statusMap = {
       accepted: '🚖 Conductor en camino hacia ti',
       heading_pickup: '🚖 Conductor acercándose',
-      arrived_pickup: '📍 ¡El conductor está afuera esperándote!',
+      arrived_pickup: '📍 ¡El conductor está afuera!',
       in_progress: '🛣️ En ruta hacia tu destino'
     };
 
     const drvAvatar = drv.selfieImg
-      ? '<img src="' + drv.selfieImg + '" class="w-12 h-12 rounded-full object-cover border-2 border-[#00b14f]" />'
-      : '<div class="w-12 h-12 rounded-full bg-[#11131a] text-white font-black flex items-center justify-center">' + (activeTrip.driverName || 'C')[0] + '</div>';
+      ? '<img src="' + drv.selfieImg + '" class="w-12 h-12 rounded-full object-cover border-2 border-[#00b14f] shrink-0" />'
+      : '<div class="w-12 h-12 rounded-full bg-[#11131a] text-white font-black flex items-center justify-center shrink-0">' + (activeTrip.driverName || 'C')[0] + '</div>';
 
     box.innerHTML =
       '<div class="space-y-3">' +
-        '<div class="px-3 py-2 rounded-xl bg-[#00b14f]/10 text-[#00b14f] text-xs font-black text-center">' + (statusMap[activeTrip.status] || 'Viaje activo') + '</div>' +
+        '<div class="flex items-center gap-2">' +
+          '<div class="flex-1 px-3 py-2 rounded-xl bg-[#00b14f]/10 text-[#00b14f] text-[11px] font-black text-center truncate">' + (statusMap[activeTrip.status] || 'Viaje activo') + '</div>' +
+          '<button type="button" onclick="openDriverPmCardModal(\'' + activeTrip.id + '\')" class="shrink-0 px-3.5 py-2 rounded-xl bg-[#11131a] text-white text-xs font-black shadow active:scale-95 transition">Pago movil</button>' +
+        '</div>' +
         '<div class="flex items-center justify-between gap-3">' +
           '<div class="flex items-center gap-2.5 min-w-0">' +
             drvAvatar +
@@ -2880,9 +3094,10 @@
           '</div>' +
           '<div class="text-right shrink-0"><p class="text-sm font-black">$' + Number(activeTrip.priceUsd).toFixed(2) + '</p><p class="text-[10px] font-bold text-[#00b14f]">Bs. ' + formatUsdToBs(activeTrip.priceUsd) + '</p></div>' +
         '</div>' +
-        '<div class="grid grid-cols-2 gap-2">' +
-          '<button type="button" onclick="openTripChatModal(\'' + activeTrip.id + '\')" class="py-3 rounded-2xl bg-[#11131a] text-white text-xs font-extrabold flex items-center justify-center gap-1.5">💬 Chat ' + (unread > 0 ? '<span class="px-1.5 py-0.5 rounded-full bg-[#00b14f] text-[10px]">' + unread + '</span>' : '') + '</button>' +
-          '<button type="button" onclick="openCancelReasonModal(\'' + activeTrip.id + '\', \'passenger\')" class="py-3 rounded-2xl bg-red-50 text-red-600 text-xs font-extrabold border border-red-200">✕ Cancelar</button>' +
+        '<div class="grid grid-cols-3 gap-1.5 items-center">' +
+          '<button type="button" onclick="openTripChatModal(\'' + activeTrip.id + '\')" class="py-3 rounded-2xl bg-[#11131a] text-white text-xs font-extrabold flex items-center justify-center gap-1">💬 Chat ' + (unread > 0 ? '<span class="px-1.5 py-0.5 rounded-full bg-[#00b14f] text-[10px]">' + unread + '</span>' : '') + '</button>' +
+          '<button type="button" onclick="dialPhoneNumber(\'' + driverPhoneToDial + '\')" class="py-3 rounded-2xl bg-[#27e838] text-[#11131a] text-base font-black shadow-md active:scale-95 transition">Llamar</button>' +
+          '<button type="button" onclick="handlePassengerCancelClick(\'' + activeTrip.id + '\')" class="py-3 rounded-2xl bg-red-50 text-red-600 text-xs font-extrabold border border-red-200">✕ Cancelar</button>' +
         '</div>' +
       '</div>';
   }
@@ -2926,7 +3141,6 @@
     const dest = [Number(trip.destCoords[0]), Number(trip.destCoords[1])];
     const hasDriverGps = Array.isArray(driverCoords) && driverCoords[0] && driverCoords[1];
 
-    // 1. Ruta principal del viaje (Origen -> Destino) trazada por calles con OSRM
     if (lastDrvTripRouteId !== trip.id || !drvTripRouteLine) {
       lastDrvTripRouteId = trip.id;
       if (drvTripRouteLine) { drvTripRouteLine.remove(); drvTripRouteLine = null; }
@@ -2956,7 +3170,6 @@
       } catch (e) {}
     }
 
-    // 2. Ruta de recogida (Conductor -> Origen) mientras va a buscar al pasajero
     if (trip.status === 'in_progress') {
       if (drvPickupRouteLine) { drvPickupRouteLine.remove(); drvPickupRouteLine = null; }
       lastDrvPickupRouteKey = '';
@@ -3138,7 +3351,17 @@
 
       activeBox.innerHTML =
         '<div class="p-4 rounded-2xl bg-gray-50 border-2 border-[#00b14f] space-y-3">' +
-          '<div class="flex items-center justify-between"><div><p class="text-[10px] font-extrabold uppercase text-[#00b14f]">' + activeTrip.service + ' · ' + activeTrip.paymentMethod + '</p><h4 class="text-sm font-black">' + activeTrip.passengerName + '</h4><p class="text-[11px] text-gray-500">📞 ' + activeTrip.passengerPhone + '</p></div><div class="text-right"><p class="text-base font-black text-[#11131a]">$' + Number(activeTrip.priceUsd).toFixed(2) + '</p><p class="text-[11px] font-bold text-[#00b14f]">Bs. ' + formatUsdToBs(activeTrip.priceUsd) + '</p></div></div>' +
+          '<div class="flex items-start justify-between gap-2">' +
+            '<div class="min-w-0">' +
+              '<p class="text-[10px] font-extrabold uppercase text-[#00b14f]">' + activeTrip.service + ' · ' + activeTrip.paymentMethod + '</p>' +
+              '<h4 class="text-sm font-black truncate">' + activeTrip.passengerName + '</h4>' +
+              '<div class="flex items-center gap-2 mt-1">' +
+                '<p class="text-[11px] text-gray-500 font-bold">📞 ' + (activeTrip.passengerPhone || '') + '</p>' +
+                '<button type="button" onclick="dialPhoneNumber(\'' + (activeTrip.passengerPhone || '') + '\')" class="px-3.5 py-1 rounded-xl bg-[#11131a] text-white text-xs font-black shadow active:scale-95 transition">Llamar</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="text-right shrink-0"><p class="text-base font-black text-[#11131a]">$' + Number(activeTrip.priceUsd).toFixed(2) + '</p><p class="text-[11px] font-bold text-[#00b14f]">Bs. ' + formatUsdToBs(activeTrip.priceUsd) + '</p></div>' +
+          '</div>' +
           '<div class="text-[11px] space-y-1 bg-white p-2.5 rounded-xl border"><p>🟢 <b>Origen:</b> ' + activeTrip.originText + '</p><p>🔴 <b>Destino:</b> ' + activeTrip.destinationText + '</p></div>' +
           nextStepBtn +
           '<div class="grid grid-cols-3 gap-1.5">' +
@@ -3260,6 +3483,12 @@
     stopOfferCountdown();
 
     const veh = getDriverActiveVehicle(u);
+    const driverPmSnapshot = {
+      bank: u.pagoMovil?.bank || '',
+      ci: u.pagoMovil?.ci || u.cedula || '',
+      phone: u.pagoMovil?.phone || u.phone || ''
+    };
+
     trip.status = 'accepted';
     trip.driverId = u.id;
     trip.driverName = u.name;
@@ -3267,6 +3496,7 @@
     trip.driverPlate = veh.plate;
     trip.driverModel = veh.model;
     trip.driverVehicleType = veh.type;
+    trip.driverPagoMovil = driverPmSnapshot;
 
     await cloudPatch('trips/' + tripId, {
       status: 'accepted',
@@ -3275,7 +3505,8 @@
       driverPhone: u.phone,
       driverPlate: veh.plate,
       driverModel: veh.model,
-      driverVehicleType: veh.type
+      driverVehicleType: veh.type,
+      driverPagoMovil: driverPmSnapshot
     });
 
     saveLocalOnly();
@@ -3398,6 +3629,5 @@
   syncFromCloud();
   setInterval(syncFromCloud, 4500);
 </script>
-<script src="./proteccion.js"></script>
 </body>
-      </html>
+</html>
