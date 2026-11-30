@@ -1,25 +1,19 @@
 {
-  "name": "TaxiGo",
+  "name": "TaxiGo · Movilidad y Envíos",
   "short_name": "TaxiGo",
-  "description": "traslados rápido y seguro con TaxiGo",
-  "start_url": "./",
+  "description": "Traslados rápidos en moto, carro y envíos en Ciudad Ojeda",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#111111",
-  "theme_color": "#00C853",
+  "background_color": "#11131a",
+  "theme_color": "#11131a",
   "icons": [
     {
-      "src": "./icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%2311131a'/%3E%3Ccircle cx='256' cy='155' r='34' fill='%2300b14f'/%3E%3Ctext x='256' y='315' font-family='Arial,sans-serif' font-weight='900' font-size='128' fill='%23ffffff' text-anchor='middle'%3ETaxi%3C/text%3E%3Ctext x='256' y='415' font-family='Arial,sans-serif' font-weight='900' font-size='115' fill='%2300b14f' text-anchor='middle'%3EGo%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }
