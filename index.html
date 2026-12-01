@@ -13,6 +13,9 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Firebase App + Auth SDK (Compat v10) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <style>
     * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
     html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; }
@@ -51,11 +54,11 @@
     <form id="form-login" onsubmit="handleLogin(event)" class="bg-white/5 border border-white/10 rounded-3xl p-5 space-y-3">
       <div>
         <label class="text-[11px] font-bold text-gray-300">Teléfono registrado</label>
-        <input type="tel" id="login-phone" required placeholder="Ej: 04121234567" class="mt-1 w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-[#00b14f]" />
+        <input type="text" id="login-phone" required placeholder="Ej: 04121234567" class="mt-1 w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-[#00b14f]" />
       </div>
       <div>
         <label class="text-[11px] font-bold text-gray-300">Contraseña</label>
-        <input type="password" id="login-pass" required placeholder="••••" class="mt-1 w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-[#00b14f]" />
+        <input type="password" id="login-pass" required placeholder="••••••" class="mt-1 w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-[#00b14f]" />
       </div>
       <button type="submit" id="btn-submit-login" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-extrabold shadow-lg active:scale-95 transition">
         Entrar a TaxiGo
@@ -71,7 +74,7 @@
 
       <input type="text" id="reg-name" required placeholder="Nombre y Apellido" class="w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400" />
       <input type="tel" id="reg-phone" required placeholder="Teléfono (Ej: 04121234567)" class="w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400" />
-      <input type="password" id="reg-pass" required placeholder="Crea una contraseña" class="w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400" />
+      <input type="password" id="reg-pass" minlength="6" required placeholder="Crea una contraseña (mínimo 6 caracteres)" class="w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400" />
 
       <div id="kyc-user-fields" class="space-y-2.5 pt-2 border-t border-white/15">
         <p class="text-[11px] font-extrabold text-[#00b14f] uppercase">Verificación de Identidad (Obligatorio)</p>
@@ -116,7 +119,7 @@
 
       <label class="flex items-center gap-2 text-[11px] text-gray-300 pt-1">
         <input type="checkbox" required checked class="accent-[#00b14f]" />
-        <span>Acepto los <button type="button" onclick="openTermsPublicModal()" class="underline text-[#00b14f] font-bold">Términos y Condiciones</button></span>
+        <span>Acepto los <button type="button" onclick="openTermsPublicModal()" class="underline text-[#00b14f] font-bold">Términos</button> y la <a href="privacidad.html" target="_blank" class="underline text-[#00b14f] font-bold">Política de Privacidad</a></span>
       </label>
 
       <button type="submit" id="btn-submit-register" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-extrabold shadow-lg active:scale-95 transition">
@@ -125,11 +128,37 @@
     </form>
   </div>
 
-  <div class="pb-2 text-center">
+  <div class="pb-2 text-center space-x-2">
     <button type="button" onclick="openTermsPublicModal()" class="text-[10px] text-gray-400 font-semibold underline">
-      Ciudad Ojeda · Zulia · Términos y Condiciones
+      Términos y Condiciones
     </button>
+    <span class="text-[10px] text-gray-500">·</span>
+    <a href="privacidad.html" target="_blank" class="text-[10px] text-gray-400 font-semibold underline">
+      Política de Privacidad
+    </a>
   </div>
+</div>
+
+<!-- MODAL ACCESO SECRETO DUEÑO (5 TOQUES) -->
+<div id="owner-secret-login-modal" class="hidden fixed inset-0 z-[99] bg-black/85 flex items-center justify-center p-4">
+  <form onsubmit="handleOwnerSecretLogin(event)" class="bg-[#1a1d27] border border-white/15 text-white rounded-3xl p-5 max-w-sm w-full space-y-3.5 shadow-2xl">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-[10px] font-extrabold uppercase text-[#00b14f]">Acceso Administrador</p>
+        <h3 class="text-sm font-black">Panel Central TaxiGo</h3>
+      </div>
+      <button type="button" onclick="document.getElementById('owner-secret-login-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/10 text-xs font-bold">✕</button>
+    </div>
+    <div>
+      <label class="text-[11px] font-bold text-gray-300">Correo de Administrador</label>
+      <input type="email" id="owner-secret-email" required placeholder="admin@correo.com" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white" />
+    </div>
+    <div>
+      <label class="text-[11px] font-bold text-gray-300">Contraseña</label>
+      <input type="password" id="owner-secret-pass" required placeholder="••••••••" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white" />
+    </div>
+    <button type="submit" id="btn-owner-secret-submit" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow-lg">Entrar al Panel</button>
+  </form>
 </div>
 
 <!-- PANTALLA ESPERA DE APROBACIÓN -->
@@ -515,9 +544,51 @@
 <div id="global-toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[9999] px-4 py-2.5 rounded-full bg-[#11131a] text-white text-xs font-extrabold shadow-2xl border border-white/15 whitespace-nowrap"></div>
 
 <script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyCeen82DDXDg-wp2BWfnErEAtrDmjiZq8w",
+    authDomain: "taxigo-ojeda.firebaseapp.com",
+    databaseURL: "https://taxigo-ojeda-default-rtdb.firebaseio.com",
+    projectId: "taxigo-ojeda",
+    storageBucket: "taxigo-ojeda.firebasestorage.app",
+    messagingSenderId: "555461919124",
+    appId: "1:555461919124:web:74b9bfbc580e869895cf81"
+  };
+  if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+  }
+  const auth = firebase.auth();
+
   const DB_BASE_URL = "https://taxigo-ojeda-default-rtdb.firebaseio.com";
-  const OWNER_PIN = '2026';
-  const STORAGE_KEY = 'taxigo_ojeda_v9';
+  const OWNER_UID = "9ZBIUfBl1VX6ubsQA6m0wcCu68u2";
+  const STORAGE_KEY = 'taxigo_ojeda_v10_secure';
+
+  function phoneToSyntheticEmail(rawInput) {
+    const val = String(rawInput || '').trim();
+    if (val.includes('@')) return val.toLowerCase();
+    const digits = val.replace(/\D/g, '');
+    return digits + '@taxigo.app';
+  }
+
+  async function getFreshAuthToken() {
+    const cu = auth.currentUser;
+    if (!cu) return '';
+    try {
+      return await cu.getIdToken(false);
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function buildAuthDbUrl(path, extraParams) {
+    const cleanPath = String(path || '').replace(/^\/+/, '');
+    const base = DB_BASE_URL + '/' + cleanPath + '.json';
+    return getFreshAuthToken().then(tok => {
+      const qs = [];
+      if (tok) qs.push('auth=' + encodeURIComponent(tok));
+      if (extraParams) qs.push(extraParams);
+      return qs.length ? base + '?' + qs.join('&') : base;
+    });
+  }
 
   let appState = {
     bcvRate: 45.00,
@@ -567,7 +638,6 @@
   let alertedPaymentProofIds = {};
   let currentVerifiedPaymentTripId = null;
 
-  // TEMPORIZADOR DE 8 SEGUNDOS Y OFERTAS DECLINADAS
   let currentOfferTripId = null;
   let offerSecondsLeft = 8;
   let offerCountdownInterval = null;
@@ -972,7 +1042,6 @@
     copyTextToClipboard(textToCopy, '📋 Datos de Pago Móvil copiados ✓');
   }
 
-  // TARJETA DE PAGO MÓVIL DEL CONDUCTOR PARA EL PASAJERO (CON BOTÓN "✅ YA PAGUÉ")
   function openDriverPmCardModal(tripId) {
     const trip = appState.trips.find(t => t.id === tripId);
     if (!trip) return;
@@ -1033,7 +1102,6 @@
     document.getElementById('driver-pm-card-modal').classList.add('hidden');
   }
 
-  // MODAL PARA SUBIR REFERENCIA Y CAPTURE ("YA PAGUÉ")
   function openPassengerUploadPaymentModal(tripId) {
     const trip = appState.trips.find(t => t.id === tripId);
     if (!trip) return;
@@ -1136,7 +1204,6 @@
     showToast('✅ Comprobante enviado al conductor');
   }
 
-  // VENTANA AUTOMÁTICA PARA EL CONDUCTOR AL RECIBIR EL PAGO DEL PASAJERO
   function checkDriverIncomingPaymentProof(trip) {
     if (!trip || !trip.paymentProof) return;
     const proof = trip.paymentProof;
@@ -1218,7 +1285,7 @@
 
   function getEffectiveRole(u) {
     if (!u) return null;
-    if (u.role === 'owner') return 'owner';
+    if (u.role === 'owner' || u.id === OWNER_UID) return 'owner';
     if (appState.viewModeOverride === 'passenger' || appState.viewModeOverride === 'driver') {
       return appState.viewModeOverride;
     }
@@ -1316,10 +1383,11 @@
     openExternalGoogleMaps('https://www.google.com/maps/dir/?api=1&destination=' + targetCoords[0] + ',' + targetCoords[1] + '&travelmode=driving');
   }
 
-  // FIREBASE REST API
+  // FIREBASE REST API CON TOKEN DE SEGURIDAD
   async function cloudPut(path, data) {
     try {
-      const res = await fetch(DB_BASE_URL + '/' + path + '.json', {
+      const url = await buildAuthDbUrl(path);
+      const res = await fetch(url, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
@@ -1330,7 +1398,8 @@
 
   async function cloudPatch(path, data) {
     try {
-      const res = await fetch(DB_BASE_URL + '/' + path + '.json', {
+      const url = await buildAuthDbUrl(path);
+      const res = await fetch(url, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
@@ -1340,12 +1409,16 @@
   }
 
   async function cloudDelete(path) {
-    try { await fetch(DB_BASE_URL + '/' + path + '.json', { method: 'DELETE' }); } catch (e) {}
+    try {
+      const url = await buildAuthDbUrl(path);
+      await fetch(url, { method: 'DELETE' });
+    } catch (e) {}
   }
 
   async function cloudGet(path) {
     try {
-      const res = await fetch(DB_BASE_URL + '/' + path + '.json?t=' + Date.now());
+      const url = await buildAuthDbUrl(path, 't=' + Date.now());
+      const res = await fetch(url);
       if (!res.ok) return null;
       return await res.json();
     } catch (e) { return null; }
@@ -1384,36 +1457,44 @@
 
   async function syncFromCloud() {
     try {
-      const cloudData = await cloudGet('');
-      if (!cloudData || typeof cloudData !== 'object') return;
-
-      if (cloudData.config) {
-        if (cloudData.config.bcvRate) appState.bcvRate = cloudData.config.bcvRate;
-        if (cloudData.config.commissionPct !== undefined) appState.commissionPct = cloudData.config.commissionPct;
-        if (cloudData.config.tariffs) appState.tariffs = Object.assign(appState.tariffs, cloudData.config.tariffs);
-        if (cloudData.config.appMeta) appState.appMeta = Object.assign(appState.appMeta, cloudData.config.appMeta);
-        if (cloudData.config.ownerPayment) appState.ownerPayment = cloudData.config.ownerPayment;
+      const cu = auth.currentUser;
+      const cfg = await cloudGet('config');
+      if (cfg && typeof cfg === 'object') {
+        if (cfg.bcvRate) appState.bcvRate = cfg.bcvRate;
+        if (cfg.commissionPct !== undefined) appState.commissionPct = cfg.commissionPct;
+        if (cfg.tariffs) appState.tariffs = Object.assign(appState.tariffs, cfg.tariffs);
+        if (cfg.appMeta) appState.appMeta = Object.assign(appState.appMeta, cfg.appMeta);
+        if (cfg.ownerPayment) appState.ownerPayment = cfg.ownerPayment;
       }
 
-      if (cloudData.users && typeof cloudData.users === 'object') {
-        appState.users = Object.values(cloudData.users).filter(u => u && u.id);
-      } else if (cloudData.users === null) {
+      if (!cu) return;
+
+      const [usersData, tripsData, commData, supData] = await Promise.all([
+        cloudGet('users'),
+        cloudGet('trips'),
+        cloudGet('commissionReports'),
+        cloudGet('supportThreads')
+      ]);
+
+      if (usersData && typeof usersData === 'object') {
+        appState.users = Object.values(usersData).filter(u => u && u.id);
+      } else if (usersData === null) {
         appState.users = [];
       }
 
-      if (cloudData.trips && typeof cloudData.trips === 'object') {
-        appState.trips = Object.values(cloudData.trips).filter(t => t && t.id).reverse();
-      } else if (cloudData.trips === null) {
+      if (tripsData && typeof tripsData === 'object') {
+        appState.trips = Object.values(tripsData).filter(t => t && t.id).reverse();
+      } else if (tripsData === null) {
         appState.trips = [];
       }
 
-      if (cloudData.commissionReports && typeof cloudData.commissionReports === 'object') {
-        appState.commissionReports = Object.values(cloudData.commissionReports).filter(r => r && r.id).reverse();
+      if (commData && typeof commData === 'object') {
+        appState.commissionReports = Object.values(commData).filter(r => r && r.id).reverse();
       }
 
-      if (cloudData.supportThreads && typeof cloudData.supportThreads === 'object') {
-        appState.supportThreads = cloudData.supportThreads;
-      } else if (cloudData.supportThreads === null) {
+      if (supData && typeof supData === 'object') {
+        appState.supportThreads = supData;
+      } else if (supData === null) {
         appState.supportThreads = {};
       }
 
@@ -1490,10 +1571,11 @@
     window._toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
   }
 
-  function requirePin(label) {
-    const pin = prompt('Seguridad TaxiGo\nIngresa el PIN de Dueño para ' + label + ':');
-    if (pin !== OWNER_PIN) {
-      showToast('PIN incorrecto');
+  // VERIFICACIÓN CRIPTOGRÁFICA DE DUEÑO (SIN PIN VISIBLE EN CÓDIGO)
+  function verifyOwnerSession() {
+    const cu = auth.currentUser;
+    if (!cu || cu.uid !== OWNER_UID) {
+      showToast('Acceso denegado: sesión de administrador no verificada');
       return false;
     }
     return true;
@@ -1501,13 +1583,12 @@
 
   function getActiveUser() {
     if (!appState.activeUserId) return null;
-    if (appState.activeUserId === 'OWNER') {
-      return { id: 'OWNER', name: 'Dueño TaxiGo', role: 'owner', approved: true };
+    if (appState.activeUserId === OWNER_UID || appState.activeUserId === 'OWNER') {
+      return { id: OWNER_UID, name: 'Dueño TaxiGo', role: 'owner', approved: true };
     }
     return appState.users.find(u => u.id === appState.activeUserId) || null;
   }
 
-  // CANCELACIÓN DIRECTA SI NO HAY CONDUCTOR, O CON MOTIVO SI YA FUE ACEPTADA
   async function handlePassengerCancelClick(tripId) {
     const trip = appState.trips.find(t => t.id === tripId);
     const u = getActiveUser();
@@ -1961,7 +2042,7 @@
     await cloudPut('trips/' + tripId + '/messages/' + msgObj.id, msgObj);
   }
 
-  // ACCESO SECRETO DUEÑO (5 TOQUES)
+  // OPCIÓN A: ACCESO SECRETO DUEÑO (5 TOQUES) CON CREDENCIALES REALES DE FIREBASE AUTH
   let secretTapCount = 0;
   let secretTapTimer = null;
 
@@ -1972,15 +2053,44 @@
 
     if (secretTapCount >= 5) {
       secretTapCount = 0;
-      if (!requirePin('entrar al Panel de Dueño')) return;
-      appState.activeUserId = 'OWNER';
-      appState.viewModeOverride = null;
-      saveLocalOnly();
-      routeUserScreen();
+      document.getElementById('owner-secret-email').value = '';
+      document.getElementById('owner-secret-pass').value = '';
+      document.getElementById('owner-secret-login-modal').classList.remove('hidden');
     }
   }
 
-  // AUTENTICACIÓN
+  async function handleOwnerSecretLogin(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btn-owner-secret-submit');
+    const email = document.getElementById('owner-secret-email').value.trim();
+    const pass = document.getElementById('owner-secret-pass').value;
+
+    btn.disabled = true;
+    btn.textContent = 'Verificando credenciales...';
+
+    try {
+      const cred = await auth.signInWithEmailAndPassword(email, pass);
+      if (cred.user && cred.user.uid === OWNER_UID) {
+        document.getElementById('owner-secret-login-modal').classList.add('hidden');
+        appState.activeUserId = OWNER_UID;
+        appState.viewModeOverride = null;
+        saveLocalOnly();
+        await syncFromCloud();
+        routeUserScreen();
+        showToast('Bienvenido, Administrador ✓');
+      } else {
+        await auth.signOut();
+        showToast('Esta cuenta no tiene permisos de dueño');
+      }
+    } catch (err) {
+      showToast('Correo o contraseña de administrador incorrectos');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Entrar al Panel';
+    }
+  }
+
+  // AUTENTICACIÓN SEGURA CON FIREBASE AUTH
   function toggleAuthTab(tab) {
     const fLogin = document.getElementById('form-login');
     const fReg = document.getElementById('form-register');
@@ -2051,15 +2161,13 @@
     const cedulaFile = document.getElementById('reg-cedula-photo').files[0];
     const selfieFile = document.getElementById('reg-selfie-photo').files[0];
 
-    if (!cedulaNum || !cedulaFile || !selfieFile) {
-      showToast('Ingresa cédula, foto de cédula y selfie');
+    if (pass.length < 6) {
+      showToast('La contraseña debe tener al menos 6 caracteres');
       return;
     }
 
-    await syncFromCloud();
-
-    if (appState.users.some(u => u.phone === phone || u.cedula === cedulaNum)) {
-      showToast('Este teléfono o cédula ya está registrado');
+    if (!cedulaNum || !cedulaFile || !selfieFile) {
+      showToast('Ingresa cédula, foto de cédula y selfie');
       return;
     }
 
@@ -2090,85 +2198,133 @@
     }
 
     btn.disabled = true;
-    btn.textContent = 'Enviando registro...';
+    btn.textContent = 'Creando cuenta segura...';
 
-    const cedulaImg = await fileToCompressedDataUrl(cedulaFile);
-    const selfieImg = await fileToCompressedDataUrl(selfieFile);
+    try {
+      const syntheticEmail = phoneToSyntheticEmail(phone);
+      const cred = await auth.createUserWithEmailAndPassword(syntheticEmail, pass);
+      const uid = cred.user.uid;
 
-    const newUser = {
-      id: 'usr-' + Date.now(),
-      role: role,
-      name: name,
-      phone: phone,
-      pass: pass,
-      cedula: cedulaNum,
-      cedulaImg: cedulaImg,
-      selfieImg: selfieImg,
-      approved: false,
-      blocked: false,
-      online: true,
-      vehicleType: vehicleType,
-      vehicleModel: vehicleModel,
-      plate: plate,
-      activeVehicleType: vehicleType,
-      vehicles: vehicles,
-      docs: driverDocs,
-      tripsCount: 0,
-      earnedUsd: 0,
-      debtUsd: 0,
-      lat: null,
-      lng: null,
-      createdAt: new Date().toLocaleString()
-    };
+      const cedulaImg = await fileToCompressedDataUrl(cedulaFile);
+      const selfieImg = await fileToCompressedDataUrl(selfieFile);
 
-    const ok = await cloudPut('users/' + newUser.id, newUser);
-    if (!ok) {
-      showToast('Error de conexión con la nube. Revisa tu internet.');
+      // Nunca guardamos 'pass' en texto plano en la base de datos
+      const newUser = {
+        id: uid,
+        role: role,
+        name: name,
+        phone: phone,
+        cedula: cedulaNum,
+        cedulaImg: cedulaImg,
+        selfieImg: selfieImg,
+        approved: false,
+        blocked: false,
+        online: true,
+        vehicleType: vehicleType,
+        vehicleModel: vehicleModel,
+        plate: plate,
+        activeVehicleType: vehicleType,
+        vehicles: vehicles,
+        docs: driverDocs,
+        tripsCount: 0,
+        earnedUsd: 0,
+        debtUsd: 0,
+        lat: null,
+        lng: null,
+        createdAt: new Date().toLocaleString()
+      };
+
+      const ok = await cloudPut('users/' + uid, newUser);
+      if (!ok) {
+        showToast('Error guardando perfil en la nube. Verifica tu conexión.');
+        btn.disabled = false;
+        btn.textContent = 'Registrarme';
+        return;
+      }
+
+      appState.users.push(newUser);
+      appState.activeUserId = uid;
+      appState.viewModeOverride = null;
+      saveLocalOnly();
+
       btn.disabled = false;
       btn.textContent = 'Registrarme';
-      return;
+      routeUserScreen();
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = 'Registrarme';
+      if (err && err.code === 'auth/email-already-in-use') {
+        showToast('Este número de teléfono ya está registrado');
+      } else if (err && err.code === 'auth/weak-password') {
+        showToast('La contraseña debe tener al menos 6 caracteres');
+      } else {
+        showToast('No se pudo registrar: ' + (err.message || 'Verifica los datos'));
+      }
     }
-
-    appState.users.push(newUser);
-    appState.activeUserId = newUser.id;
-    appState.viewModeOverride = null;
-    saveLocalOnly();
-
-    btn.disabled = false;
-    btn.textContent = 'Registrarme';
-    routeUserScreen();
   }
 
+  // OPCIÓN B INTEGRADA: ENTRAR CON TELÉFONO O CON CORREO DE DUEÑO
   async function handleLogin(e) {
     e.preventDefault();
     const btn = document.getElementById('btn-submit-login');
-    const phone = document.getElementById('login-phone').value.trim();
-    const pass = document.getElementById('login-pass').value.trim();
+    const rawLogin = document.getElementById('login-phone').value.trim();
+    const pass = document.getElementById('login-pass').value;
 
     btn.disabled = true;
     btn.textContent = 'Verificando...';
-    await syncFromCloud();
-    btn.disabled = false;
-    btn.textContent = 'Entrar a TaxiGo';
 
-    const user = appState.users.find(u => u.phone === phone && u.pass === pass);
-    if (!user) {
-      showToast('Teléfono o contraseña incorrectos');
-      return;
-    }
-    if (user.blocked) {
-      showToast('Cuenta suspendida por administración');
-      return;
-    }
+    try {
+      const emailToAuth = phoneToSyntheticEmail(rawLogin);
+      const cred = await auth.signInWithEmailAndPassword(emailToAuth, pass);
+      const uid = cred.user.uid;
 
-    driverManualOffline = false;
-    appState.activeUserId = user.id;
-    appState.viewModeOverride = null;
-    saveLocalOnly();
-    routeUserScreen();
+      if (uid === OWNER_UID) {
+        appState.activeUserId = OWNER_UID;
+        appState.viewModeOverride = null;
+        saveLocalOnly();
+        await syncFromCloud();
+        routeUserScreen();
+        showToast('Bienvenido, Administrador ✓');
+        return;
+      }
+
+      await syncFromCloud();
+      let user = appState.users.find(u => u.id === uid);
+      if (!user) {
+        const remote = await cloudGet('users/' + uid);
+        if (remote && remote.id) {
+          user = remote;
+          appState.users.push(user);
+        }
+      }
+
+      if (!user) {
+        await auth.signOut();
+        showToast('Perfil de usuario no encontrado');
+        return;
+      }
+
+      if (user.blocked) {
+        await auth.signOut();
+        showToast('Cuenta suspendida por administración');
+        return;
+      }
+
+      driverManualOffline = false;
+      appState.activeUserId = uid;
+      appState.viewModeOverride = null;
+      saveLocalOnly();
+      routeUserScreen();
+    } catch (err) {
+      showToast('Teléfono/correo o contraseña incorrectos');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Entrar a TaxiGo';
+    }
   }
 
-  function logoutApp() {
+  async function logoutApp() {
+    try { await auth.signOut(); } catch (e) {}
     appState.activeUserId = null;
     appState.viewModeOverride = null;
     driverManualOffline = false;
@@ -2192,7 +2348,7 @@
 
   async function checkApprovalStatus() {
     const id = appState.activeUserId;
-    if (!id || id === 'OWNER') return;
+    if (!id || id === OWNER_UID) return;
     showToast('Consultando servidor...');
     const remoteUser = await cloudGet('users/' + id);
     if (remoteUser && remoteUser.id) {
@@ -2218,7 +2374,7 @@
     });
 
     const user = getActiveUser();
-    if (!user) {
+    if (!user || !auth.currentUser) {
       document.getElementById('screen-auth').classList.remove('hidden');
       return;
     }
@@ -2352,7 +2508,7 @@
     showToast('Segundo vehículo enviado al dueño para aprobación');
   }
 
-  // PANEL DE DUEÑO
+  // PANEL DE DUEÑO (PROTEGIDO POR UID DE FIREBASE AUTH)
   function updateOwnerBadges() {
     const pendingPass = appState.users.filter(u => !u.approved && u.role === 'passenger').length;
     const pendingDrv = appState.users.filter(u =>
@@ -2373,6 +2529,7 @@
   }
 
   function openOwnerModal(tab) {
+    if (!verifyOwnerSession()) return;
     currentOpenOwnerTab = tab;
     document.getElementById('owner-submodal').classList.remove('hidden');
     const settingsSubTabs = ['bcv', 'comision', 'tarifas', 'datos_app', 'pago_movil', 'terminos'];
@@ -2455,7 +2612,7 @@
         '<input type="tel" id="pm-phone" value="' + pay.phone + '" placeholder="Teléfono Pago Móvil" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs" />' +
         '<input type="text" id="pm-ci" value="' + pay.ci + '" placeholder="Cédula o RIF" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs" />' +
         '<input type="text" id="pm-name" value="' + pay.name + '" placeholder="Titular" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs" />' +
-        '<button type="button" onclick="saveOwnerPagoMovil()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold">💾 Guardar Pago Móvil (PIN 2026)</button>';
+        '<button type="button" onclick="saveOwnerPagoMovil()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold">💾 Guardar Pago Móvil</button>';
     } else if (tab === 'ganancia') {
       titleEl.textContent = '💰 Mi Ganancia y Comisiones';
       const approvedComms = appState.commissionReports.filter(r => r.status === 'approved');
@@ -2481,7 +2638,7 @@
       bodyEl.innerHTML =
         '<div class="p-4 rounded-2xl bg-gray-100 text-center space-y-1"><p class="text-[11px] font-bold text-gray-500">Tasa Actual Activa</p><p class="text-2xl font-black text-[#11131a]">Bs. ' + Number(appState.bcvRate).toFixed(2) + '</p></div>' +
         '<div><label class="font-bold text-gray-600">Nueva Tasa en Bolívares</label><input type="number" step="0.01" id="input-owner-bcv" value="' + appState.bcvRate + '" class="mt-1 w-full px-4 py-3 rounded-2xl border border-gray-300 font-black text-sm" /></div>' +
-        '<button type="button" onclick="saveBcvFromModal()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white font-extrabold">💾 Guardar Tasa (PIN 2026)</button>';
+        '<button type="button" onclick="saveBcvFromModal()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white font-extrabold">💾 Guardar Tasa</button>';
     } else if (tab === 'pending_users') {
       titleEl.textContent = '⏳ Usuarios por Aprobación';
       const list = appState.users.filter(u => !u.approved && u.role === 'passenger');
@@ -2505,7 +2662,7 @@
       bodyEl.innerHTML =
         '<div class="p-4 rounded-2xl bg-gray-100 text-center space-y-1"><p class="text-[11px] font-bold text-gray-500">Comisión Actual</p><p class="text-2xl font-black text-[#00b14f]">' + appState.commissionPct + '%</p></div>' +
         '<div><label class="font-bold text-gray-600">Nuevo Porcentaje (%)</label><input type="number" min="1" max="50" id="input-owner-comm" value="' + appState.commissionPct + '" class="mt-1 w-full px-4 py-3 rounded-2xl border border-gray-300 font-black text-sm" /></div>' +
-        '<button type="button" onclick="saveCommissionFromModal()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white font-extrabold">💾 Actualizar Comisión (PIN 2026)</button>';
+        '<button type="button" onclick="saveCommissionFromModal()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white font-extrabold">💾 Actualizar Comisión</button>';
     } else if (tab === 'pasajeros') {
       titleEl.textContent = '🧍 Pasajeros Registrados';
       const list = appState.users.filter(u => u.approved && u.role === 'passenger');
@@ -2536,7 +2693,7 @@
           '<div><label class="font-bold text-gray-600">Ciudad / Zona</label><input type="text" id="meta-city" value="' + m.city + '" class="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-gray-300" /></div>' +
           '<div><label class="font-bold text-gray-600">WhatsApp de Soporte</label><input type="text" id="meta-wa" value="' + m.supportWhatsapp + '" class="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-gray-300" /></div>' +
           '<div><label class="font-bold text-gray-600">Teléfono de Emergencia</label><input type="text" id="meta-emerg" value="' + m.emergencyPhone + '" class="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-gray-300" /></div>' +
-          '<button type="button" onclick="saveAppMetaFromModal()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white font-extrabold">💾 Guardar Datos (PIN 2026)</button>' +
+          '<button type="button" onclick="saveAppMetaFromModal()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white font-extrabold">💾 Guardar Datos</button>' +
         '</div>';
     } else if (tab === 'tarifas') {
       titleEl.textContent = '💵 Configuración de Tarifas';
@@ -2546,7 +2703,7 @@
           '<div class="p-3 rounded-2xl bg-gray-100 space-y-2"><p class="font-black text-[#11131a]">🏍️ Moto Go / Envíos (Base Diurna)</p><div class="grid grid-cols-2 gap-2"><div><label class="text-[10px] font-bold">Mínima Día ($)</label><input type="number" step="0.05" id="t-moto-min" value="' + t.motoMin + '" class="w-full px-3 py-2 rounded-xl border bg-white font-bold" /></div><div><label class="text-[10px] font-bold">Por Km ($)</label><input type="number" step="0.05" id="t-moto-km" value="' + t.motoKm + '" class="w-full px-3 py-2 rounded-xl border bg-white font-bold" /></div></div></div>' +
           '<div class="p-3 rounded-2xl bg-gray-100 space-y-2"><p class="font-black text-[#11131a]">🚗 Carro Go (Base Diurna)</p><div class="grid grid-cols-2 gap-2"><div><label class="text-[10px] font-bold">Mínima Día ($)</label><input type="number" step="0.05" id="t-carro-min" value="' + t.carroMin + '" class="w-full px-3 py-2 rounded-xl border bg-white font-bold" /></div><div><label class="text-[10px] font-bold">Por Km ($)</label><input type="number" step="0.05" id="t-carro-km" value="' + t.carroKm + '" class="w-full px-3 py-2 rounded-xl border bg-white font-bold" /></div></div></div>' +
           '<div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-[10px] text-amber-900 font-bold space-y-0.5"><p>🌙 Recargos automáticos (todas las carreras):</p><p>• 7pm a 9pm: +25% · 9pm a 12am: +50%</p><p>• 12am a 6am: +75% · Desde 6am: Precio diurno</p></div>' +
-          '<button type="button" onclick="saveTariffsFromModal()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white font-extrabold">💾 Guardar Tarifas (PIN 2026)</button>' +
+          '<button type="button" onclick="saveTariffsFromModal()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white font-extrabold">💾 Guardar Tarifas</button>' +
         '</div>';
     } else if (tab === 'realizados') {
       titleEl.textContent = '✅ Servicios Realizados';
@@ -2581,7 +2738,7 @@
           ).join('');
     } else if (tab === 'terminos') {
       titleEl.textContent = '📜 Términos y Condiciones';
-      bodyEl.innerHTML = '<textarea id="input-owner-terms" rows="8" class="w-full p-3.5 rounded-2xl border border-gray-300 text-xs leading-relaxed">' + appState.appMeta.terms + '</textarea><button type="button" onclick="saveTermsFromModal()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white font-extrabold">💾 Actualizar Términos (PIN 2026)</button>';
+      bodyEl.innerHTML = '<textarea id="input-owner-terms" rows="8" class="w-full p-3.5 rounded-2xl border border-gray-300 text-xs leading-relaxed">' + appState.appMeta.terms + '</textarea><button type="button" onclick="saveTermsFromModal()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white font-extrabold">💾 Actualizar Términos</button>';
     }
   }
 
@@ -2684,7 +2841,7 @@
   }
 
   async function ownerApproveSecondVehicle(userId, vehId) {
-    if (!requirePin('aprobar el segundo vehículo')) return;
+    if (!verifyOwnerSession()) return;
     const u = appState.users.find(x => x.id === userId);
     if (!u) return;
     const list = getDriverVehiclesList(u).map(v => v.id === vehId ? Object.assign({}, v, { approved: true }) : v);
@@ -2697,7 +2854,7 @@
   }
 
   async function ownerRejectSecondVehicle(userId, vehId) {
-    if (!requirePin('rechazar este vehículo')) return;
+    if (!verifyOwnerSession()) return;
     const u = appState.users.find(x => x.id === userId);
     if (!u) return;
     const list = getDriverVehiclesList(u).filter(v => v.id !== vehId);
@@ -2724,23 +2881,21 @@
         '<div><label class="font-bold text-gray-600">Nombre y Apellido</label><input type="text" id="edit-u-name" value="' + (u.name || '') + '" class="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-gray-300" /></div>' +
         '<div><label class="font-bold text-gray-600">Cédula</label><input type="text" id="edit-u-cedula" value="' + (u.cedula || '') + '" class="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-gray-300" /></div>' +
         '<div><label class="font-bold text-gray-600">Teléfono</label><input type="tel" id="edit-u-phone" value="' + (u.phone || '') + '" class="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-gray-300" /></div>' +
-        '<div><label class="font-bold text-gray-600">Contraseña</label><input type="text" id="edit-u-pass" value="' + (u.pass || '') + '" class="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-gray-300" /></div>' +
         drvInputs +
-        '<button type="button" onclick="saveEditedUser(\'' + u.id + '\')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white font-extrabold">💾 Guardar Cambios (PIN 2026)</button>' +
+        '<button type="button" onclick="saveEditedUser(\'' + u.id + '\')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white font-extrabold">💾 Guardar Cambios</button>' +
       '</div>';
   }
 
   async function saveEditedUser(userId) {
-    if (!requirePin('guardar los cambios de este usuario')) return;
+    if (!verifyOwnerSession()) return;
     const u = appState.users.find(x => x.id === userId);
     if (!u) return;
 
     u.name = document.getElementById('edit-u-name').value.trim();
     u.cedula = document.getElementById('edit-u-cedula').value.trim().toUpperCase();
     u.phone = document.getElementById('edit-u-phone').value.trim();
-    u.pass = document.getElementById('edit-u-pass').value.trim();
 
-    const patchData = { name: u.name, cedula: u.cedula, phone: u.phone, pass: u.pass };
+    const patchData = { name: u.name, cedula: u.cedula, phone: u.phone };
     if (u.role === 'driver') {
       u.plate = document.getElementById('edit-u-plate').value.trim().toUpperCase();
       u.vehicleModel = document.getElementById('edit-u-model').value.trim();
@@ -2755,7 +2910,7 @@
   }
 
   async function ownerApproveUser(userId) {
-    if (!requirePin('autorizar este usuario')) return;
+    if (!verifyOwnerSession()) return;
     const u = appState.users.find(x => x.id === userId);
     if (!u) return;
 
@@ -2774,7 +2929,7 @@
   }
 
   async function ownerToggleBlockUser(userId) {
-    if (!requirePin('cambiar el estado de esta cuenta')) return;
+    if (!verifyOwnerSession()) return;
     const u = appState.users.find(x => x.id === userId);
     if (!u) return;
     u.blocked = !u.blocked;
@@ -2785,7 +2940,7 @@
   }
 
   async function ownerDeleteUser(userId) {
-    if (!requirePin('eliminar permanentemente este usuario')) return;
+    if (!verifyOwnerSession()) return;
     appState.users = appState.users.filter(x => x.id !== userId);
     await cloudDelete('users/' + userId);
     saveLocalOnly();
@@ -2795,7 +2950,7 @@
   }
 
   async function saveBcvFromModal() {
-    if (!requirePin('actualizar la tasa BCV')) return;
+    if (!verifyOwnerSession()) return;
     const val = parseFloat(document.getElementById('input-owner-bcv').value);
     if (!val || val <= 0) return showToast('Ingresa una tasa válida');
     appState.bcvRate = val;
@@ -2806,7 +2961,7 @@
   }
 
   async function saveCommissionFromModal() {
-    if (!requirePin('actualizar la comisión')) return;
+    if (!verifyOwnerSession()) return;
     const val = parseFloat(document.getElementById('input-owner-comm').value);
     if (isNaN(val) || val < 0 || val > 80) return showToast('Porcentaje inválido');
     appState.commissionPct = val;
@@ -2817,7 +2972,7 @@
   }
 
   async function saveTariffsFromModal() {
-    if (!requirePin('actualizar las tarifas')) return;
+    if (!verifyOwnerSession()) return;
     const mMin = parseFloat(document.getElementById('t-moto-min').value);
     const mKm = parseFloat(document.getElementById('t-moto-km').value);
     const cMin = parseFloat(document.getElementById('t-carro-min').value);
@@ -2832,7 +2987,7 @@
   }
 
   async function saveAppMetaFromModal() {
-    if (!requirePin('guardar los datos de la app')) return;
+    if (!verifyOwnerSession()) return;
     appState.appMeta.city = document.getElementById('meta-city').value.trim();
     appState.appMeta.supportWhatsapp = document.getElementById('meta-wa').value.trim();
     appState.appMeta.emergencyPhone = document.getElementById('meta-emerg').value.trim();
@@ -2843,7 +2998,7 @@
   }
 
   async function saveOwnerPagoMovil() {
-    if (!requirePin('guardar los datos de Pago Móvil')) return;
+    if (!verifyOwnerSession()) return;
     appState.ownerPayment = {
       bank: document.getElementById('pm-bank').value.trim(),
       phone: document.getElementById('pm-phone').value.trim(),
@@ -2857,7 +3012,7 @@
   }
 
   async function saveTermsFromModal() {
-    if (!requirePin('actualizar los términos y condiciones')) return;
+    if (!verifyOwnerSession()) return;
     appState.appMeta.terms = document.getElementById('input-owner-terms').value;
     await cloudPatch('config', { appMeta: appState.appMeta });
     saveLocalOnly();
@@ -2866,7 +3021,7 @@
   }
 
   async function ownerApproveCommission(reportId) {
-    if (!requirePin('aprobar este pago de comisión')) return;
+    if (!verifyOwnerSession()) return;
     const rep = appState.commissionReports.find(r => r.id === reportId);
     if (!rep) return;
     rep.status = 'approved';
@@ -2884,7 +3039,7 @@
   }
 
   async function ownerDeleteTrip(tripId) {
-    if (!requirePin('eliminar este servicio')) return;
+    if (!verifyOwnerSession()) return;
     appState.trips = appState.trips.filter(t => t.id !== tripId);
     await cloudDelete('trips/' + tripId);
     saveLocalOnly();
@@ -2893,7 +3048,7 @@
   }
 
   async function ownerClearAllCancelledTrips() {
-    if (!requirePin('vaciar todos los servicios cancelados')) return;
+    if (!verifyOwnerSession()) return;
     const cancelled = appState.trips.filter(t => t.status === 'cancelled');
     for (const t of cancelled) {
       await cloudDelete('trips/' + t.id);
@@ -3462,7 +3617,6 @@
     showToast(nextOnline ? '🟢 Conectado y listo para recibir viajes' : '🔴 Desconectado');
   }
 
-  // TEMPORIZADOR DE 8 SEGUNDOS PARA NUEVA CARRERA
   function stopOfferCountdown() {
     if (offerCountdownInterval) {
       clearInterval(offerCountdownInterval);
@@ -3543,7 +3697,6 @@
     drvTripMarkers.forEach(m => m.remove());
     drvTripMarkers = [];
 
-    // 1. SI HAY UN VIAJE ACTIVO EN CURSO
     if (activeTrip) {
       stopOfferCountdown();
       offerBox.classList.add('hidden');
@@ -3614,7 +3767,6 @@
       ? appState.trips.filter(t => t.status === 'searching' && allowedServices.includes(t.service) && !declinedTripIds[t.id])
       : [];
 
-    // 2. SI ENTRA UNA CARRERA NUEVA
     if (pendingTrips.length > 0) {
       const offer = pendingTrips[0];
       startOfferCountdown(offer.id);
@@ -3631,8 +3783,10 @@
         ? Math.max(0.2, haversineKm([u.lat, u.lng], offer.originCoords) * 1.25)
         : 0.8;
       const pickupMin = Math.max(1, Math.round(pickupKm * 2.3));
-      const tripKm = Number(offer.distanceKm || 1.0);
-      const tripMin = Number(offer.durationMin || Math.max(2, Math.round(tripKm * 2.3)));
+      const tripKm = Number(offer.distanceKm || 1.5);
+      const tripMin = Number(offer.durationMin || Math.max(3, Math.round(tripKm * 2.4)));
+      const priceUsd = Number(offer.priceUsd || 0).toFixed(2);
+      const priceBs = formatUsdToBs(offer.priceUsd);
 
       if (drvMap && offer.originCoords && offer.destCoords) {
         drvTripMarkers.push(L.marker(offer.originCoords).addTo(drvMap));
@@ -3642,119 +3796,103 @@
       }
 
       offerBox.innerHTML =
-        '<div class="space-y-3 pt-1">' +
-          '<div class="text-center space-y-1">' +
-            passAvatar +
-            '<p class="text-xs font-extrabold text-gray-700 pt-1">⭐ 5,0</p>' +
-            '<h3 class="text-base font-black text-[#11131a]">' + (offer.passengerName || 'Pasajero') + '</h3>' +
-          '</div>' +
-
-          '<div class="p-4 rounded-2xl bg-gray-50 border border-gray-200 text-center space-y-1.5">' +
-            '<p class="text-sm font-black text-[#11131a]">' + (offer.paymentMethod || 'Efectivo USD') + '</p>' +
-            '<p class="text-3xl font-black text-[#11131a] tracking-tight">$' + Number(offer.priceUsd).toFixed(2).replace('.', ',') + '</p>' +
-            '<p class="text-[11px] font-bold text-[#00b14f]">Bs. ' + formatUsdToBs(offer.priceUsd) + ' · ' + offer.service + '</p>' +
-            '<p class="text-[11px] text-gray-500 font-semibold pt-1">Tiempo para aceptar</p>' +
-            '<div class="w-16 h-16 rounded-full border-2 border-[#00b14f] bg-white flex flex-col items-center justify-center mx-auto shadow-sm">' +
-              '<span id="offer-timer-seconds" class="text-lg font-black text-[#11131a] leading-none">' + Math.max(0, offerSecondsLeft) + '</span>' +
-              '<span class="text-[10px] font-bold text-gray-400">seg</span>' +
+        '<div class="space-y-2.5 pt-0.5">' +
+          '<div class="flex items-start justify-between gap-2">' +
+            '<span class="px-2.5 py-1 rounded-full bg-gray-100 text-[#11131a] text-[10px] font-black">' + offer.service + '</span>' +
+            '<div class="text-center flex-1">' +
+              passAvatar +
+              '<p class="text-sm font-black text-[#11131a] mt-1">' + offer.passengerName + '</p>' +
+              '<p class="text-[11px] font-bold text-gray-500">5.0 ★ (10)</p>' +
             '</div>' +
+            '<button type="button" onclick="driverDeclineOffer(\'' + offer.id + '\')" class="px-3.5 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-xs font-extrabold text-gray-700 shrink-0">Declinar</button>' +
           '</div>' +
 
-          '<div class="p-3 rounded-2xl bg-blue-50/70 border border-blue-100 text-center space-y-0.5">' +
-            '<p class="text-xs font-extrabold text-[#11131a]">Buscar a ~' + pickupKm.toFixed(1).replace('.', ',') + ' km <span class="font-semibold text-gray-500">(' + pickupMin + ' min)</span></p>' +
-            '<p class="text-xs font-bold text-gray-600">Luego llevar a ' + tripKm.toFixed(1).replace('.', ',') + ' km <span class="font-normal text-gray-500">(' + tripMin + ' min)</span></p>' +
+          '<div class="text-center">' +
+            '<p class="text-4xl font-black text-[#11131a] tracking-tight leading-none">$' + priceUsd + '</p>' +
+            '<p class="text-xs font-extrabold text-[#00b14f] mt-1">Bs. ' + priceBs + '</p>' +
           '</div>' +
 
-          '<div class="border-t border-dashed border-gray-300 pt-2.5 space-y-2.5">' +
+          '<div class="flex flex-wrap items-center justify-center gap-1.5">' +
+            '<span class="px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 text-[10px] font-extrabold">' + offer.paymentMethod + '</span>' +
+            '<span class="px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 text-[10px] font-bold">' + pickupMin + ' min (' + pickupKm.toFixed(1) + ' km)</span>' +
+          '</div>' +
+
+          '<div class="space-y-1.5 pt-1 text-left">' +
             '<div class="flex items-start gap-2.5">' +
-              '<span class="w-3 h-3 rounded-full bg-[#00b14f] mt-1 shrink-0"></span>' +
-              '<div class="min-w-0">' +
-                '<p class="text-[10px] font-bold text-gray-400">Desde</p>' +
-                '<p class="text-xs font-extrabold text-[#11131a] leading-snug">' + offer.originText + '</p>' +
-              '</div>' +
+              '<span class="w-4 h-4 rounded-full bg-blue-600 text-white text-[9px] font-black flex items-center justify-center shrink-0 mt-0.5">A</span>' +
+              '<p class="text-xs font-bold text-[#11131a] leading-snug">' + offer.originText + '</p>' +
             '</div>' +
             '<div class="flex items-start gap-2.5">' +
-              '<span class="text-sm leading-none mt-0.5 shrink-0">📍</span>' +
-              '<div class="min-w-0">' +
-                '<p class="text-[10px] font-bold text-gray-400">Hasta</p>' +
-                '<p class="text-xs font-extrabold text-[#11131a] leading-snug">' + offer.destinationText + '</p>' +
-              '</div>' +
+              '<span class="w-4 h-4 rounded-full bg-[#00b14f] text-white text-[9px] font-black flex items-center justify-center shrink-0 mt-0.5">B</span>' +
+              '<p class="text-xs font-bold text-[#11131a] leading-snug">' + offer.destinationText + '</p>' +
             '</div>' +
           '</div>' +
 
-          '<div class="grid grid-cols-2 gap-2.5 pt-1">' +
-            '<button type="button" onclick="driverDeclineOffer(\'' + offer.id + '\')" class="py-3.5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-[#11131a] text-sm font-black transition">Declinar</button>' +
-            '<button type="button" onclick="driverAcceptTrip(\'' + offer.id + '\')" class="py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg active:scale-95 transition">Aceptar</button>' +
-          '</div>' +
+          '<p class="text-center text-[11px] font-bold text-gray-500">Duración y distancia del viaje: ' + tripMin + ' min (' + tripKm.toFixed(1) + ' km)</p>' +
+
+          '<button type="button" onclick="driverAcceptTrip(\'' + offer.id + '\')" class="w-full py-4 rounded-2xl bg-[#27e838] hover:brightness-95 text-[#11131a] text-base font-black shadow-lg active:scale-95 transition flex items-center justify-center gap-2">' +
+            '<span>Aceptar</span>' +
+            '<span id="offer-timer-seconds" class="px-2 py-0.5 rounded-lg bg-black/15 text-xs font-black">' + offerSecondsLeft + '</span>' +
+          '</button>' +
         '</div>';
       return;
     }
 
-    // 3. MODO ESPERA NORMAL
     stopOfferCountdown();
     clearDriverRouteLines();
     offerBox.classList.add('hidden');
     standbyBox.classList.remove('hidden');
 
-    const reqList = document.getElementById('drv-requests-list');
+    const listEl = document.getElementById('drv-requests-list');
     if (!isOnline) {
-      reqList.innerHTML = '<p class="py-4 text-center text-xs text-gray-400 font-bold">Conéctate para ver solicitudes cercanas</p>';
-    } else {
-      reqList.innerHTML = '<p class="py-4 text-center text-xs text-gray-400 font-bold">Esperando nuevas solicitudes en Ciudad Ojeda...</p>';
+      listEl.innerHTML = '<div class="p-4 rounded-2xl bg-gray-100 text-center text-xs font-bold text-gray-500">Estás desconectado. Toca el botón superior para recibir viajes.</div>';
+      return;
     }
+
+    listEl.innerHTML = '<div class="p-4 rounded-2xl bg-gray-50 border border-dashed border-gray-300 text-center text-xs font-bold text-gray-400">Buscando solicitudes cercanas para ' + activeVeh.type + '...</div>';
   }
 
   async function driverAcceptTrip(tripId) {
     const u = getActiveUser();
     const trip = appState.trips.find(t => t.id === tripId);
-    if (!u || !trip || trip.status !== 'searching') {
-      stopOfferCountdown();
-      renderDriverDashboard();
-      return showToast('Esta carrera ya fue tomada');
-    }
+    if (!u || !trip) return;
 
     stopOfferCountdown();
 
-    const veh = getDriverActiveVehicle(u);
-    const driverPmSnapshot = {
-      bank: u.pagoMovil?.bank || '',
-      ci: u.pagoMovil?.ci || u.cedula || '',
-      phone: u.pagoMovil?.phone || u.phone || ''
-    };
+    const remoteTrip = await cloudGet('trips/' + tripId);
+    if (remoteTrip && remoteTrip.status !== 'searching') {
+      showToast('Esta carrera ya fue tomada o cancelada');
+      await syncFromCloud();
+      return;
+    }
 
-    trip.status = 'accepted';
-    trip.driverId = u.id;
-    trip.driverName = u.name;
-    trip.driverPhone = u.phone;
-    trip.driverPlate = veh.plate;
-    trip.driverModel = veh.model;
-    trip.driverVehicleType = veh.type;
-    trip.driverPagoMovil = driverPmSnapshot;
+    const activeVeh = getDriverActiveVehicle(u);
+    const pmData = u.pagoMovil && u.pagoMovil.phone
+      ? u.pagoMovil
+      : { bank: 'No configurado', ci: u.cedula || '', phone: u.phone || '' };
 
-    await cloudPatch('trips/' + tripId, {
+    const updates = {
       status: 'accepted',
       driverId: u.id,
       driverName: u.name,
       driverPhone: u.phone,
-      driverPlate: veh.plate,
-      driverModel: veh.model,
-      driverVehicleType: veh.type,
-      driverPagoMovil: driverPmSnapshot
-    });
+      driverPlate: activeVeh.plate,
+      driverModel: activeVeh.model,
+      driverVehicleType: activeVeh.type,
+      driverPagoMovil: pmData
+    };
 
+    Object.assign(trip, updates);
+    await cloudPatch('trips/' + tripId, updates);
     saveLocalOnly();
-    setDriverSheetCollapsed(false);
-    lastDrvTripRouteId = '';
-    lastDrvPickupRouteKey = '';
     renderDriverDashboard();
-    showToast('¡Carrera aceptada! Ruta marcada en el mapa');
+    showToast('¡Carrera aceptada! Dirígete al pasajero');
   }
 
   async function driverAdvanceTripStatus(tripId, nextStatus) {
     const trip = appState.trips.find(t => t.id === tripId);
     if (!trip) return;
     trip.status = nextStatus;
-    lastDrvPickupRouteKey = '';
     await cloudPatch('trips/' + tripId, { status: nextStatus });
     saveLocalOnly();
     renderDriverDashboard();
@@ -3765,27 +3903,28 @@
     const trip = appState.trips.find(t => t.id === tripId);
     if (!u || !trip) return;
 
-    const price = Number(trip.priceUsd || 0);
-    const commUsd = Number((price * (Number(appState.commissionPct) / 100)).toFixed(2));
-
     trip.status = 'completed';
-    trip.completedAt = new Date().toLocaleString();
+    const price = Number(trip.priceUsd || 0);
+    const commAmount = Number((price * (Number(appState.commissionPct) / 100)).toFixed(2));
 
-    u.tripsCount = (Number(u.tripsCount) || 0) + 1;
+    u.tripsCount = (u.tripsCount || 0) + 1;
     u.earnedUsd = Number((Number(u.earnedUsd || 0) + price).toFixed(2));
-    u.debtUsd = Number((Number(u.debtUsd || 0) + commUsd).toFixed(2));
+    u.debtUsd = Number((Number(u.debtUsd || 0) + commAmount).toFixed(2));
 
-    await cloudPatch('trips/' + tripId, { status: 'completed', completedAt: trip.completedAt });
-    await cloudPatch('users/' + u.id, { tripsCount: u.tripsCount, earnedUsd: u.earnedUsd, debtUsd: u.debtUsd });
+    await cloudPatch('trips/' + tripId, { status: 'completed' });
+    await cloudPatch('users/' + u.id, {
+      tripsCount: u.tripsCount,
+      earnedUsd: u.earnedUsd,
+      debtUsd: u.debtUsd
+    });
 
     clearDriverRouteLines();
-    document.getElementById('driver-verify-payment-modal').classList.add('hidden');
     saveLocalOnly();
     renderDriverDashboard();
-    showToast('¡Viaje completado! +$' + price.toFixed(2));
+    showToast('✅ Viaje completado · +$' + price.toFixed(2) + ' (Bs. ' + formatUsdToBs(price) + ')');
   }
 
-  // PAGO DE COMISIÓN CONDUCTOR
+  // MODAL PAGO DE COMISIÓN DEL CONDUCTOR AL DUEÑO
   function openDriverCommissionModal() {
     const u = getActiveUser();
     if (!u) return;
@@ -3795,15 +3934,30 @@
 
     document.getElementById('modal-drv-comm')?.remove();
     document.body.insertAdjacentHTML('beforeend',
-      '<div id="modal-drv-comm" class="fixed inset-0 z-[85] bg-black/80 flex items-center justify-center p-4">' +
-        '<form onsubmit="submitDriverCommissionReport(event)" class="bg-white rounded-3xl p-5 max-w-sm w-full space-y-3 shadow-2xl">' +
-          '<div class="flex items-center justify-between"><h3 class="text-sm font-black">💳 Liquidar Comisión (' + appState.commissionPct + '%)</h3><button type="button" onclick="document.getElementById(\'modal-drv-comm\').remove()" class="w-8 h-8 rounded-full bg-gray-100 text-xs font-bold">✕</button></div>' +
-          '<div class="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-center"><p class="text-[10px] font-bold text-gray-500">Comisión Acumulada</p><p class="text-xl font-black text-red-600">$' + debtUsd.toFixed(2) + '</p><p class="text-xs font-extrabold text-[#11131a]">Bs. ' + debtBs + '</p></div>' +
-          '<div class="p-3 rounded-2xl bg-gray-100 text-[11px] space-y-1"><p class="font-black text-[#00b14f]">Datos Pago Móvil Administración:</p><p><b>Banco:</b> ' + pay.bank + '</p><p><b>Teléfono:</b> ' + pay.phone + '</p><p><b>Cédula/RIF:</b> ' + pay.ci + '</p><button type="button" onclick="copyOwnerPagoMovilData()" class="mt-1 w-full py-2 rounded-xl bg-[#11131a] text-white font-extrabold">📋 Copiar Datos Pago Móvil</button></div>' +
-          '<input type="number" step="0.01" id="comm-rep-usd" required value="' + debtUsd.toFixed(2) + '" placeholder="Monto pagado en USD ($)" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold" />' +
-          '<input type="text" id="comm-rep-ref" required placeholder="Número de Referencia Pago Móvil *" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold" />' +
-          '<button type="submit" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow">Enviar Reporte de Pago</button>' +
-        '</form>' +
+      '<div id="modal-drv-comm" class="fixed inset-0 z-[80] bg-black/80 flex items-center justify-center p-4">' +
+        '<div class="bg-white rounded-3xl p-5 max-w-sm w-full space-y-3 shadow-2xl max-h-[88vh] overflow-y-auto">' +
+          '<div class="flex items-center justify-between"><h3 class="text-sm font-black">💳 Liquidar Comisión TaxiGo</h3><button type="button" onclick="document.getElementById(\'modal-drv-comm\').remove()" class="w-8 h-8 rounded-full bg-gray-100 text-xs font-bold">✕</button></div>' +
+          '<div class="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-center space-y-0.5">' +
+            '<p class="text-[10px] font-bold text-gray-500">Comisión Acumulada Pendiente</p>' +
+            '<p class="text-2xl font-black text-red-600">$' + debtUsd.toFixed(2) + '</p>' +
+            '<p class="text-xs font-black text-[#11131a]">Bs. ' + debtBs + ' <span class="text-[10px] font-bold text-gray-500">(Tasa BCV ' + Number(appState.bcvRate).toFixed(2) + ')</span></p>' +
+          '</div>' +
+          '<div class="p-3.5 rounded-2xl bg-gray-100 text-xs space-y-1.5">' +
+            '<div class="flex items-center justify-between">' +
+              '<p class="font-black text-[#11131a]">Datos Pago Móvil Administración:</p>' +
+              '<button type="button" onclick="copyOwnerPagoMovilData()" class="px-3 py-1.5 rounded-xl bg-[#11131a] text-white text-[11px] font-extrabold shadow active:scale-95 transition">📋 Copiar</button>' +
+            '</div>' +
+            '<p>🏦 <b>Banco:</b> ' + pay.bank + '</p>' +
+            '<p>📞 <b>Teléfono:</b> ' + pay.phone + '</p>' +
+            '<p>🪪 <b>Cédula/RIF:</b> ' + pay.ci + '</p>' +
+            '<p>👤 <b>Titular:</b> ' + pay.name + '</p>' +
+          '</div>' +
+          '<form onsubmit="submitDriverCommissionReport(event)" class="space-y-2.5">' +
+            '<input type="number" step="0.01" id="comm-rep-amount" required value="' + debtUsd.toFixed(2) + '" placeholder="Monto pagado ($)" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold" />' +
+            '<input type="text" id="comm-rep-ref" required placeholder="Últimos 4 a 6 dígitos de referencia" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs" />' +
+            '<button type="submit" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold">📤 Enviar Comprobante de Pago</button>' +
+          '</form>' +
+        '</div>' +
       '</div>'
     );
   }
@@ -3812,61 +3966,76 @@
     e.preventDefault();
     const u = getActiveUser();
     if (!u) return;
-    const usd = parseFloat(document.getElementById('comm-rep-usd').value);
-    const ref = document.getElementById('comm-rep-ref').value.trim();
-    if (!usd || usd <= 0 || !ref) return showToast('Completa monto y referencia');
+    const amountUsd = parseFloat(document.getElementById('comm-rep-amount').value);
+    const reference = document.getElementById('comm-rep-ref').value.trim();
+    if (!amountUsd || amountUsd <= 0 || !reference) return showToast('Ingresa monto y referencia');
 
     const rep = {
-      id: 'rep-' + Date.now(),
+      id: 'comm-' + Date.now(),
       driverId: u.id,
       driverName: u.name,
-      amountUsd: usd,
-      reference: ref,
+      amountUsd: amountUsd,
+      reference: reference,
       status: 'pending',
       date: new Date().toLocaleString()
     };
 
     appState.commissionReports.unshift(rep);
-    await cloudPut('commissionReports/' + rep.id, rep);
     saveLocalOnly();
+    await cloudPut('commissionReports/' + rep.id, rep);
     document.getElementById('modal-drv-comm')?.remove();
-    showToast('Reporte enviado al dueño ✓');
+    showToast('Reporte enviado al dueño para aprobación ✓');
   }
 
   // HISTORIAL DE VIAJES
-  function openHistoryModal(role) {
+  function openHistoryModal(roleView) {
     const u = getActiveUser();
     if (!u) return;
-    const list = role === 'driver'
-      ? appState.trips.filter(t => t.driverId === u.id && t.status === 'completed')
-      : appState.trips.filter(t => t.passengerId === u.id && t.status === 'completed');
+    const list = roleView === 'driver'
+      ? appState.trips.filter(t => t.driverId === u.id)
+      : appState.trips.filter(t => t.passengerId === u.id);
 
-    document.getElementById('modal-user-history')?.remove();
+    document.getElementById('modal-history-view')?.remove();
     const itemsHtml = list.length === 0
-      ? '<p class="py-8 text-center text-xs text-gray-400 font-bold">Aún no tienes viajes completados</p>'
+      ? '<p class="py-8 text-center text-gray-400 font-bold">Aún no tienes viajes registrados</p>'
       : list.map(t =>
-          '<div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 space-y-1 text-xs">' +
-            '<div class="flex justify-between font-black"><span>' + t.service + ' · ' + t.distanceKm + ' km</span><span class="text-[#00b14f]">$' + Number(t.priceUsd).toFixed(2) + ' · Bs. ' + formatUsdToBs(t.priceUsd) + '</span></div>' +
-            '<p class="text-[11px] text-gray-600">Destino: ' + t.destinationText + '</p>' +
-            '<p class="text-[10px] text-gray-400">' + (t.completedAt || t.createdAt) + '</p>' +
+          '<div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 space-y-1">' +
+            '<div class="flex justify-between font-black text-xs"><span>' + t.service + ' · ' + t.distanceKm + ' km</span><span class="text-[#00b14f]">$' + Number(t.priceUsd).toFixed(2) + ' · Bs. ' + formatUsdToBs(t.priceUsd) + '</span></div>' +
+            '<p class="text-[11px] text-gray-600 truncate">Destino: ' + t.destinationText + '</p>' +
+            '<div class="flex justify-between text-[10px] text-gray-400"><span>' + t.createdAt + '</span><span class="font-bold uppercase">' + t.status + '</span></div>' +
           '</div>'
         ).join('');
 
     document.body.insertAdjacentHTML('beforeend',
-      '<div id="modal-user-history" class="fixed inset-0 z-[85] bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4">' +
-        '<div class="bg-white rounded-t-3xl sm:rounded-3xl p-5 max-w-md w-full max-h-[82vh] flex flex-col space-y-3 shadow-2xl">' +
-          '<div class="flex items-center justify-between"><h3 class="text-sm font-black">🕒 Historial de Viajes (' + list.length + ')</h3><button type="button" onclick="document.getElementById(\'modal-user-history\').remove()" class="w-8 h-8 rounded-full bg-gray-100 text-xs font-bold">✕</button></div>' +
-          '<div class="overflow-y-auto space-y-2 flex-1">' + itemsHtml + '</div>' +
+      '<div id="modal-history-view" class="fixed inset-0 z-[80] bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4">' +
+        '<div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[82vh] flex flex-col shadow-2xl overflow-hidden">' +
+          '<div class="px-5 py-4 bg-[#11131a] text-white flex items-center justify-between"><h3 class="text-sm font-black">🕒 Historial de Viajes</h3><button type="button" onclick="document.getElementById(\'modal-history-view\').remove()" class="w-8 h-8 rounded-full bg-white/15 text-xs font-bold">✕</button></div>' +
+          '<div class="p-5 overflow-y-auto space-y-2.5">' + itemsHtml + '</div>' +
         '</div>' +
       '</div>'
     );
   }
 
-  // INICIALIZACIÓN
+  // INICIALIZACIÓN Y SINCRONIZACIÓN AUTOMÁTICA CON FIREBASE AUTH
   loadLocalSession();
-  routeUserScreen();
-  syncFromCloud();
-  setInterval(syncFromCloud, 4500);
+
+  auth.onAuthStateChanged(async firebaseUser => {
+    if (firebaseUser) {
+      appState.activeUserId = firebaseUser.uid;
+      saveLocalOnly();
+      await syncFromCloud();
+      routeUserScreen();
+    } else {
+      appState.activeUserId = null;
+      saveLocalOnly();
+      routeUserScreen();
+    }
+  });
+
+  setInterval(() => {
+    if (!isUserTyping() && auth.currentUser) syncFromCloud();
+  }, 4500);
 </script>
+<script src="proteccion.js"></script>
 </body>
 </html>
