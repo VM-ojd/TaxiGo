@@ -1,4 +1,4 @@
-const CACHE_NAME = 'taxigo-ojeda-v11';
+const CACHE_NAME = 'taxigo-ojeda-v12';
 const APP_SHELL = [
   './',
   './index.html',
@@ -34,7 +34,6 @@ self.addEventListener('fetch', (event) => {
 
   const url = req.url;
 
-  // No cachear peticiones dinámicas de Firebase, APIs de mapas ni rutas
   if (
     url.includes('firebaseio.com') ||
     url.includes('googleapis.com') ||
@@ -45,7 +44,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Estrategia Network-First para archivos locales (siempre trae la última versión si hay internet)
   event.respondWith(
     fetch(req)
       .then((networkResponse) => {
