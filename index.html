@@ -275,7 +275,7 @@
 
   <div id="map-passenger" class="w-full h-full"></div>
 
-  <!-- SELECTOR PIN EN MAPA (SIRVE TANTO PARA RECOGIDA COMO PARA DESTINO) -->
+  <!-- SELECTOR PIN EN MAPA -->
   <div id="pin-picker-overlay" class="hidden pointer-events-none fixed inset-0 z-30 flex flex-col items-center justify-center pb-28">
     <div id="pin-street-badge" class="mb-2 px-3.5 py-1.5 rounded-full bg-[#11131a] text-white text-xs font-extrabold shadow-xl max-w-[260px] truncate border border-white/15">Mueve el mapa</div>
     <div class="flex flex-col items-center drop-shadow-2xl">
@@ -302,7 +302,6 @@
       <button type="button" onclick="syncPassengerGps(true)" class="text-[10px] font-extrabold text-[#00b14f] underline">Usar mi GPS actual</button>
     </div>
     <div class="space-y-2">
-      <!-- ORIGEN / RECOGIDA EDITABLE CON PIN -->
       <div class="flex items-center gap-2 px-3 py-2 rounded-2xl bg-gray-100 border border-gray-200">
         <span class="w-2.5 h-2.5 rounded-full bg-[#00b14f] shrink-0"></span>
         <input type="text" id="input-origin" readonly value="Obteniendo tu ubicación GPS..." class="flex-1 bg-transparent text-xs font-bold text-gray-800 focus:outline-none truncate" />
@@ -311,7 +310,6 @@
         </button>
       </div>
 
-      <!-- DESTINO -->
       <div class="relative">
         <div class="flex items-center gap-2 px-3 py-2 rounded-2xl bg-gray-100 border border-gray-200">
           <span class="w-2.5 h-2.5 rounded-full bg-[#e51d2e] shrink-0"></span>
@@ -441,7 +439,7 @@
   </div>
 </div>
 
-<!-- PANTALLA 4: PANEL DE DUEÑO CON FONDO PERSONALIZADO -->
+<!-- PANTALLA 4: PANEL DE DUEÑO -->
 <div id="screen-owner" class="hidden fixed inset-0 flex flex-col justify-between owner-panel-bg text-white overflow-y-auto">
   <div class="bg-[#0b0e14]/90 backdrop-blur-md text-white px-4 py-3.5 flex items-center justify-between sticky top-0 z-20 border-b border-white/10 shadow-lg">
     <div>
@@ -513,7 +511,7 @@
   </div>
 </div>
 
-<!-- VISOR DE DOCUMENTOS EN PANTALLA COMPLETA (PARA EL DUEÑO) -->
+<!-- VISOR DE DOCUMENTOS EN PANTALLA COMPLETA -->
 <div id="doc-lightbox-modal" class="hidden fixed inset-0 z-[110] bg-black/95 flex flex-col justify-between p-4 text-white">
   <div class="flex items-center justify-between">
     <h3 id="doc-lightbox-title" class="text-sm font-black text-[#27e838]">Documento</h3>
@@ -711,7 +709,7 @@
 
   const DB_BASE_URL = "https://taxigo-ojeda-default-rtdb.firebaseio.com";
   const OWNER_UID = "9ZBIUfBl1VX6ubsQA6m0wcCu68u2";
-  const STORAGE_KEY = 'taxigo_ojeda_v11_secure';
+  const STORAGE_KEY = 'taxigo_ojeda_v12_secure';
 
   const DEFAULT_TERMS_TEXT =
     '1. ALCANCE DEL SERVICIO: TaxiGo actúa como plataforma tecnológica de intermediación que conecta a pasajeros y remitentes con conductores independientes de motocicletas y vehículos en Ciudad Ojeda y zonas cercanas.\n\n' +
@@ -978,7 +976,6 @@
       return showToast('La nueva contraseña debe tener mínimo 6 caracteres');
     }
 
-    // Guarda solicitud verificada en la nube y actualiza si hay sesión activa
     try {
       const key = pendingOtpSession.digits || ('reset_' + Date.now());
       await fetch(DB_BASE_URL + '/passwordResets/' + key + '.json', {
@@ -1680,12 +1677,11 @@
 
       if (!cu) return;
 
-      const [usersData, tripsData, commData, supData, profReqData] = await Promise.all([
+      const [usersData, tripsData, commData, supData] = await Promise.all([
         cloudGet('users'),
         cloudGet('trips'),
         cloudGet('commissionReports'),
-        cloudGet('supportThreads'),
-        cloudGet('profileRequests')
+        cloudGet('supportThreads')
       ]);
 
       if (usersData && typeof usersData === 'object') appState.users = Object.values(usersData).filter(u => u && u.id);
@@ -1696,11 +1692,16 @@
 
       if (commData && typeof commData === 'object') appState.commissionReports = Object.values(commData).filter(r => r && r.id).reverse();
 
-      if (profReqData && typeof profReqData === 'object') appState.profileRequests = Object.values(profReqData).filter(r => r && r.id).reverse();
-      else if (profReqData === null) appState.profileRequests = [];
-
-      if (supData && typeof supData === 'object') appState.supportThreads = supData;
-      else if (supData === null) appState.supportThreads = {};
+      if (supData && typeof supData === 'object') {
+        appState.supportThreads = supData;
+        const extractedReqs = Object.values(supData)
+          .filter(th => th && th.profileRequest && th.profileRequest.id)
+          .map(th => th.profileRequest);
+        appState.profileRequests = extractedReqs.reverse();
+      } else if (supData === null) {
+        appState.supportThreads = {};
+        appState.profileRequests = [];
+      }
 
       saveLocalOnly();
       refreshCurrentView();
@@ -2066,6 +2067,8 @@
 
     if (!newName || !newCedula || !newPhone) return showToast('Completa los 3 campos');
 
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const reqObj = {
       id: 'preq-' + Date.now(),
       userId: u.id,
@@ -2077,14 +2080,55 @@
       newCedula: newCedula,
       newPhone: newPhone,
       status: 'pending',
-      createdAt: new Date().toLocaleString()
+      createdAt: now.toLocaleDateString() + ' ' + timeStr
     };
 
+    if (!appState.supportThreads[u.id]) {
+      appState.supportThreads[u.id] = {
+        userId: u.id,
+        userInfo: buildUserSenderSnapshot(u),
+        messages: {},
+        unreadForOwner: true,
+        unreadForUser: false,
+        lastMessage: '',
+        lastTime: timeStr,
+        lastTs: Date.now()
+      };
+    }
+
+    const th = appState.supportThreads[u.id];
+    const msgId = 'sup-preq-' + Date.now();
+    const summaryText = '🪪 Solicitud cambio de perfil → Nombre: ' + newName + ' | Cédula: ' + newCedula + ' | Tel: ' + newPhone;
+
+    th.profileRequest = reqObj;
+    th.userInfo = buildUserSenderSnapshot(u);
+    th.unreadForOwner = true;
+    th.lastMessage = summaryText;
+    th.lastTime = timeStr;
+    th.lastTs = Date.now();
+    if (!th.messages || typeof th.messages !== 'object') th.messages = {};
+    th.messages[msgId] = {
+      id: msgId,
+      fromRole: u.role,
+      senderId: u.id,
+      senderInfo: buildUserSenderSnapshot(u),
+      text: summaryText,
+      time: timeStr,
+      ts: Date.now()
+    };
+
+    appState.profileRequests = appState.profileRequests.filter(r => r.userId !== u.id || r.status !== 'pending');
     appState.profileRequests.unshift(reqObj);
-    await cloudPut('profileRequests/' + reqObj.id, reqObj);
+
+    const ok = await cloudPut('supportThreads/' + u.id, th);
     saveLocalOnly();
+
+    if (!ok) {
+      return showToast('⚠️ Error de conexión al enviar. Intenta de nuevo');
+    }
+
     openAccountSubView('perfil_datos');
-    showToast('✅ Solicitud enviada al Dueño para aprobación');
+    showToast('✅ Solicitud enviada al Dueño correctamente');
   }
 
   async function updateMyOwnPassword(e) {
@@ -2496,7 +2540,6 @@
     }
   }
 
-  // LOGIN QUE RESPETA CAMBIOS DE TELÉFONO APROBADOS
   async function handleLogin(e) {
     e.preventDefault();
     const btn = document.getElementById('btn-submit-login');
@@ -2509,7 +2552,6 @@
     try {
       let emailToAuth = phoneToSyntheticEmail(rawLogin);
 
-      // Si el usuario cambió su teléfono y el dueño lo aprobó, buscamos su authEmail real en la nube
       if (!rawLogin.includes('@')) {
         const cleanInputDigits = rawLogin.replace(/\D/g, '');
         try {
@@ -2521,7 +2563,6 @@
               if (matched && matched.authEmail) {
                 emailToAuth = matched.authEmail;
               } else if (!matched && cleanInputDigits) {
-                // Si el teléfono viejo fue reemplazado por uno nuevo, bloqueamos el viejo
                 const wasReplaced = Object.values(allUsersObj).some(u => u && u.authEmail === cleanInputDigits + '@taxigo.app' && String(u.phone || '').replace(/\D/g, '') !== cleanInputDigits);
                 if (wasReplaced) {
                   btn.disabled = false;
@@ -3013,7 +3054,6 @@
     }
   }
 
-  // BOTONES INDIVIDUALES PARA ABRIR CADA DOCUMENTO EN PANTALLA COMPLETA
   function buildUserDocumentsGridHtml(u) {
     const docs = u.docs || {};
     const items = [];
@@ -3165,7 +3205,12 @@
       u.phone = req.newPhone;
       await cloudPatch('users/' + u.id, { name: u.name, cedula: u.cedula, phone: u.phone });
     }
-    await cloudPatch('profileRequests/' + reqId, { status: 'approved' });
+
+    if (appState.supportThreads[req.userId] && appState.supportThreads[req.userId].profileRequest) {
+      appState.supportThreads[req.userId].profileRequest.status = 'approved';
+    }
+    await cloudPatch('supportThreads/' + req.userId + '/profileRequest', { status: 'approved' });
+
     saveLocalOnly();
     updateOwnerBadges();
     renderOwnerModalContent('profile_requests');
@@ -3177,7 +3222,12 @@
     const req = appState.profileRequests.find(r => r.id === reqId);
     if (!req) return;
     req.status = 'rejected';
-    await cloudPatch('profileRequests/' + reqId, { status: 'rejected' });
+
+    if (appState.supportThreads[req.userId] && appState.supportThreads[req.userId].profileRequest) {
+      appState.supportThreads[req.userId].profileRequest.status = 'rejected';
+    }
+    await cloudPatch('supportThreads/' + req.userId + '/profileRequest', { status: 'rejected' });
+
     saveLocalOnly();
     updateOwnerBadges();
     renderOwnerModalContent('profile_requests');
@@ -3480,7 +3530,7 @@
   let selectedServiceKey = 'Moto Go';
   let currentTripMetrics = { km: 1.5, min: 4 };
   let isPinPickerActive = false;
-  let pinPickerTarget = 'dest'; // 'origin' | 'dest'
+  let pinPickerTarget = 'dest';
   let pinReverseTimer = null;
 
   function initPassengerMap() {
@@ -3568,13 +3618,14 @@
       confirmBtn.textContent = '✓ Confirmar Destino';
     }
 
-    if (passMap) {
-      const c = passMap.getCenter();
-      reverseGeocodeCoords(c.lat, c.lng).then(addr => {
+    const c = passMap.getCenter();
+    document.getElementById('pin-address-preview').textContent = 'Buscando calle...';
+    reverseGeocodeCoords(c.lat, c.lng).then(addr => {
+      if (isPinPickerActive) {
         document.getElementById('pin-address-preview').textContent = addr;
         document.getElementById('pin-street-badge').textContent = addr;
-      });
-    }
+      }
+    });
   }
 
   function closePinPicker() {
@@ -3584,159 +3635,94 @@
     document.getElementById('pass-step-destination').classList.remove('hidden');
   }
 
-  function confirmPinLocation() {
+  async function confirmPinLocation() {
     if (!passMap) return;
     const c = passMap.getCenter();
-    const label = document.getElementById('pin-address-preview').textContent;
+    const label = document.getElementById('pin-address-preview').textContent || ('Punto (' + c.lat.toFixed(4) + ', ' + c.lng.toFixed(4) + ')');
     isPinPickerActive = false;
     document.getElementById('pin-picker-overlay').classList.add('hidden');
     document.getElementById('pin-picker-bar').classList.add('hidden');
 
     if (pinPickerTarget === 'origin') {
       originCoords = [c.lat, c.lng];
-      document.getElementById('input-origin').value = label;
       updateOriginMarkerOnMap(originCoords);
+      document.getElementById('input-origin').value = label;
       document.getElementById('pass-step-destination').classList.remove('hidden');
-      showToast('🟢 Punto de recogida fijado ✓');
+      showToast('🟢 Punto de recogida fijado');
       if (destCoords) {
-        calculateAndDrawTripRoute(originCoords, destCoords);
+        await setDestinationAndCalculate(destCoords[0], destCoords[1], document.getElementById('input-destination').value || 'Destino');
       }
     } else {
-      setPassengerDestination([c.lat, c.lng], label);
+      await setDestinationAndCalculate(c.lat, c.lng, label);
     }
   }
 
-  let searchPlacesTimer = null;
+  let searchTimer = null;
   function searchPlacesInput(query) {
-    const dropdown = document.getElementById('search-results-dropdown');
-    if (query.trim().length < 3) return dropdown.classList.add('hidden');
-
-    clearTimeout(searchPlacesTimer);
-    searchPlacesTimer = setTimeout(async () => {
+    clearTimeout(searchTimer);
+    const dd = document.getElementById('search-results-dropdown');
+    if (!query || query.trim().length < 3) { dd.classList.add('hidden'); return; }
+    searchTimer = setTimeout(async () => {
       try {
-        const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&q=' + encodeURIComponent(query + ', Ciudad Ojeda, Zulia, Venezuela'));
+        const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=ve&q=' + encodeURIComponent(query + ', Ciudad Ojeda, Zulia'));
         const items = await res.json();
-        if (!items || items.length === 0) return dropdown.classList.add('hidden');
-        dropdown.innerHTML = items.map(it =>
-          '<button type="button" onclick="selectSearchPlace(' + it.lat + ', ' + it.lon + ', \'' + it.display_name.split(',').slice(0, 2).join(', ').replace(/'/g, '') + '\')" class="w-full px-4 py-2.5 text-left text-xs font-bold hover:bg-gray-50 block truncate">📍 ' + it.display_name.split(',').slice(0, 3).join(', ') + '</button>'
-        ).join('');
-        dropdown.classList.remove('hidden');
+        dd.innerHTML = '';
+        if (!items || items.length === 0) {
+          dd.innerHTML = '<div class="p-3 text-xs text-gray-500">Sin resultados. Usa el botón Pin Destino.</div>';
+        } else {
+          items.forEach(it => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'w-full text-left p-3 text-xs font-bold hover:bg-gray-50 truncate';
+            btn.textContent = '📍 ' + it.display_name.split(',').slice(0, 3).join(', ');
+            btn.onclick = () => {
+              dd.classList.add('hidden');
+              setDestinationAndCalculate(parseFloat(it.lat), parseFloat(it.lon), it.display_name.split(',').slice(0, 2).join(', '));
+            };
+            dd.appendChild(btn);
+          });
+        }
+        dd.classList.remove('hidden');
       } catch (e) {}
-    }, 450);
-  }
-
-  function selectSearchPlace(lat, lng, label) {
-    document.getElementById('search-results-dropdown').classList.add('hidden');
-    setPassengerDestination([parseFloat(lat), parseFloat(lng)], label);
+    }, 380);
   }
 
   function clearDestination() {
     document.getElementById('input-destination').value = '';
     document.getElementById('search-results-dropdown').classList.add('hidden');
+    if (destMarker && passMap) { passMap.removeLayer(destMarker); destMarker = null; }
+    if (routePolyline && passMap) { passMap.removeLayer(routePolyline); routePolyline = null; }
+    destCoords = null;
   }
 
-  function haversineKm(c1, c2) {
-    const R = 6371;
-    const dLat = (c2[0] - c1[0]) * Math.PI / 180;
-    const dLon = (c2[1] - c1[1]) * Math.PI / 180;
-    const a = Math.sin(dLat / 2) ** 2 + Math.cos(c1[0] * Math.PI / 180) * Math.cos(c2[0] * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
-    return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
-  }
-
-  async function calculateAndDrawTripRoute(orig, dest) {
-    let km = haversineKm(orig, dest) * 1.25;
-    let min = Math.max(3, Math.round(km * 2.3));
-    let coords = [orig, dest];
-
-    try {
-      const res = await fetch('https://router.project-osrm.org/route/v1/driving/' + orig[1] + ',' + orig[0] + ';' + dest[1] + ',' + dest[0] + '?overview=full&geometries=geojson');
-      const data = await res.json();
-      if (data.routes && data.routes[0]) {
-        km = data.routes[0].distance / 1000;
-        min = Math.max(2, Math.round(data.routes[0].duration / 60));
-        coords = data.routes[0].geometry.coordinates.map(p => [p[1], p[0]]);
-      }
-    } catch (e) {}
-
-    currentTripMetrics = { km: Math.max(0.5, km), min: min };
-    document.getElementById('trip-summary-metrics').textContent = currentTripMetrics.km.toFixed(1) + ' km · ' + currentTripMetrics.min + ' min aprox.';
-
-    if (routePolyline && passMap) passMap.removeLayer(routePolyline);
-    if (passMap) {
-      routePolyline = L.polyline(coords, { color: '#00b14f', weight: 5 }).addTo(passMap);
-      passMap.fitBounds(routePolyline.getBounds(), { padding: [55, 190] });
-    }
-
-    renderHiddenTariffVehicles();
-    document.getElementById('pass-step-destination').classList.add('hidden');
-    document.getElementById('pass-step-vehicles').classList.remove('hidden');
-  }
-
-  async function setPassengerDestination(coords, label) {
-    destCoords = coords;
+  async function setDestinationAndCalculate(lat, lng, label) {
+    destCoords = [lat, lng];
     document.getElementById('input-destination').value = label;
 
     if (destMarker && passMap) passMap.removeLayer(destMarker);
-    if (passMap) destMarker = L.marker(destCoords).addTo(passMap);
+    destMarker = L.circleMarker(destCoords, { radius: 9, color: '#ffffff', weight: 3, fillColor: '#e51d2e', fillOpacity: 1 }).addTo(passMap);
 
-    await calculateAndDrawTripRoute(originCoords, destCoords);
-  }
+    let km = 2.0, min = 5, coordsLine = [originCoords, destCoords];
+    try {
+      const url = 'https://router.project-osrm.org/route/v1/driving/' + originCoords[1] + ',' + originCoords[0] + ';' + lng + ',' + lat + '?overview=full&geometries=geojson';
+      const r = await fetch(url);
+      const data = await r.json();
+      if (data && data.routes && data.routes[0]) {
+        km = Math.max(0.5, +(data.routes[0].distance / 1000).toFixed(2));
+        min = Math.max(2, Math.round(data.routes[0].duration / 60));
+        coordsLine = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+      }
+    } catch (e) {}
 
-  function calculateVehiclePriceUsd(serviceKey, km) {
-    const t = appState.tariffs;
-    const sur = getScheduleSurchargeInfo();
-    let baseDayUsd = Number(t.motoMin);
-    if (serviceKey === 'Carro Go') baseDayUsd = Math.max(Number(t.carroMin), km * Number(t.carroKm));
-    else if (serviceKey === 'Envío Express') baseDayUsd = Math.max(Number(t.envioMin), km * Number(t.envioKm));
-    else baseDayUsd = Math.max(Number(t.motoMin), km * Number(t.motoKm));
-    return baseDayUsd * sur.mult;
-  }
+    currentTripMetrics = { km, min };
+    if (routePolyline && passMap) passMap.removeLayer(routePolyline);
+    routePolyline = L.polyline(coordsLine, { color: '#00b14f', weight: 5 }).addTo(passMap);
+    passMap.fitBounds(routePolyline.getBounds(), { padding: [55, 190] });
 
-  function selectPassengerPaymentMethod(method) {
-    document.getElementById('pass-payment-method').value = method;
-    const btnCash = document.getElementById('pay-btn-cash');
-    const btnPm = document.getElementById('pay-btn-pm');
-    if (method === 'Efectivo USD') {
-      btnCash.className = 'py-2.5 px-2 rounded-2xl border-2 border-[#00b14f] bg-[#00b14f]/15 text-xs font-black text-[#00b14f] flex items-center justify-center gap-1.5 shadow-sm transition';
-      btnPm.className = 'py-2.5 px-2 rounded-2xl border-2 border-gray-200 bg-gray-50 text-xs font-extrabold text-[#11131a] flex items-center justify-center gap-1.5 transition';
-    } else if (method === 'Pago Móvil') {
-      btnPm.className = 'py-2.5 px-2 rounded-2xl border-2 border-[#00b14f] bg-[#00b14f]/15 text-xs font-black text-[#00b14f] flex items-center justify-center gap-1.5 shadow-sm transition';
-      btnCash.className = 'py-2.5 px-2 rounded-2xl border-2 border-gray-200 bg-gray-50 text-xs font-extrabold text-[#11131a] flex items-center justify-center gap-1.5 transition';
-    }
-  }
-
-  function renderHiddenTariffVehicles() {
-    const sur = getScheduleSurchargeInfo();
-    const surchargeBadge = sur.pct > 0
-      ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-black">+' + sur.pct + '% Nocturno</span>'
-      : '';
-
-    const options = [
-      { key: 'Moto Go', icon: '🏍️', title: 'Moto Go', desc: 'Rápido en moto · 1 pasajero' },
-      { key: 'Carro Go', icon: '🚗', title: 'Carro Go', desc: 'Confort en vehículo · hasta 4 pasajeros' },
-      { key: 'Envío Express', icon: '📦', title: 'Envío Express', desc: 'Paquetes, compras o encomiendas' }
-    ];
-
-    document.getElementById('vehicle-options-list').innerHTML = options.map(opt => {
-      const usd = calculateVehiclePriceUsd(opt.key, currentTripMetrics.km);
-      const bs = formatUsdToBs(usd);
-      const active = selectedServiceKey === opt.key;
-      return '<button type="button" onclick="selectServiceOption(\'' + opt.key + '\')" class="w-full p-3 rounded-2xl border-2 ' + (active ? 'border-[#00b14f] bg-[#00b14f]/10' : 'border-gray-200 bg-white') + ' flex items-center justify-between text-left transition">' +
-        '<div class="flex items-center gap-2.5"><span class="text-xl">' + opt.icon + '</span><div><p class="text-xs font-black">' + opt.title + surchargeBadge + '</p><p class="text-[10px] text-gray-500">' + opt.desc + '</p></div></div>' +
-        '<div class="text-right"><p class="text-sm font-black text-[#11131a]">$' + usd.toFixed(2) + '</p><p class="text-[11px] font-extrabold text-[#00b14f]">Bs. ' + bs + '</p></div>' +
-      '</button>';
-    }).join('');
-
-    const chosenUsd = calculateVehiclePriceUsd(selectedServiceKey, currentTripMetrics.km);
-    const chosenBs = formatUsdToBs(chosenUsd);
-    const reqBtn = document.getElementById('btn-request-ride-now');
-    if (reqBtn) {
-      reqBtn.textContent = 'Pedir ' + selectedServiceKey + ' · $' + chosenUsd.toFixed(2) + ' (Bs. ' + chosenBs + ')';
-    }
-  }
-
-  function selectServiceOption(key) {
-    selectedServiceKey = key;
+    document.getElementById('pass-step-destination').classList.add('hidden');
+    document.getElementById('pass-step-vehicles').classList.remove('hidden');
+    document.getElementById('pass-trip-note').value = '';
+    selectPassengerPaymentMethod('');
     renderHiddenTariffVehicles();
   }
 
@@ -3745,18 +3731,87 @@
     document.getElementById('pass-step-destination').classList.remove('hidden');
   }
 
+  function calcServicePriceUsd(key) {
+    const t = appState.tariffs;
+    const km = currentTripMetrics.km;
+    const sched = getScheduleSurchargeInfo();
+    let baseDayUsd = 1.10;
+    if (key === 'Moto Go') baseDayUsd = Math.max(Number(t.motoMin), +(km * Number(t.motoKm)).toFixed(2));
+    else if (key === 'Carro Go') baseDayUsd = Math.max(Number(t.carroMin), +(km * Number(t.carroKm)).toFixed(2));
+    else baseDayUsd = Math.max(Number(t.envioMin), +(km * Number(t.envioKm)).toFixed(2));
+    return +(baseDayUsd * sched.mult).toFixed(2);
+  }
+
+  function selectPassengerPaymentMethod(method) {
+    const hiddenInput = document.getElementById('pass-payment-method');
+    const btnCash = document.getElementById('pay-btn-cash');
+    const btnPm = document.getElementById('pay-btn-pm');
+    if (!hiddenInput || !btnCash || !btnPm) return;
+
+    hiddenInput.value = method;
+    if (method === 'Efectivo USD') {
+      btnCash.className = 'py-2.5 px-2 rounded-2xl border-2 border-[#00b14f] bg-[#00b14f]/10 text-xs font-black text-[#11131a] flex items-center justify-center gap-1.5 shadow-sm transition';
+      btnPm.className = 'py-2.5 px-2 rounded-2xl border-2 border-gray-200 bg-gray-50 text-xs font-extrabold text-[#11131a] flex items-center justify-center gap-1.5 transition';
+    } else if (method === 'Pago Móvil') {
+      btnPm.className = 'py-2.5 px-2 rounded-2xl border-2 border-[#00b14f] bg-[#00b14f]/10 text-xs font-black text-[#11131a] flex items-center justify-center gap-1.5 shadow-sm transition';
+      btnCash.className = 'py-2.5 px-2 rounded-2xl border-2 border-gray-200 bg-gray-50 text-xs font-extrabold text-[#11131a] flex items-center justify-center gap-1.5 transition';
+    } else {
+      btnCash.className = 'py-2.5 px-2 rounded-2xl border-2 border-gray-200 bg-gray-50 text-xs font-extrabold text-[#11131a] flex items-center justify-center gap-1.5 transition';
+      btnPm.className = 'py-2.5 px-2 rounded-2xl border-2 border-gray-200 bg-gray-50 text-xs font-extrabold text-[#11131a] flex items-center justify-center gap-1.5 transition';
+    }
+    updateRequestRideButtonText();
+  }
+
+  function updateRequestRideButtonText() {
+    const btn = document.getElementById('btn-request-ride-now');
+    if (!btn) return;
+    const usd = calcServicePriceUsd(selectedServiceKey);
+    const bs = formatUsdToBs(usd);
+    const payMethod = document.getElementById('pass-payment-method')?.value || '';
+    const payTag = payMethod ? (' · ' + (payMethod === 'Pago Móvil' ? 'Pago Móvil' : 'Efectivo')) : '';
+    btn.textContent = 'Pedir ' + selectedServiceKey + payTag + ' · $' + usd.toFixed(2) + ' (Bs. ' + bs + ')';
+  }
+
+  function renderHiddenTariffVehicles() {
+    const sched = getScheduleSurchargeInfo();
+    const surchargeBadge = sched.pct > 0 ? (' · 🌙 +' + sched.pct + '%') : '';
+    document.getElementById('trip-summary-metrics').textContent =
+      currentTripMetrics.km + ' km · ~' + currentTripMetrics.min + ' min · Tasa BCV: Bs. ' + Number(appState.bcvRate).toFixed(2) + surchargeBadge;
+
+    const services = [
+      { key: 'Moto Go', icon: '🏍️', title: 'Moto Go', sub: 'Rápido · 1 pasajero' },
+      { key: 'Carro Go', icon: '🚗', title: 'Carro Go', sub: 'Confort · Hasta 4 pasajeros' },
+      { key: 'Envío Express', icon: '📦', title: 'Envío Express', sub: 'Paquetes y encomiendas' }
+    ];
+
+    const listEl = document.getElementById('vehicle-options-list');
+    listEl.innerHTML = '';
+    services.forEach(s => {
+      const usd = calcServicePriceUsd(s.key);
+      const bs = formatUsdToBs(usd);
+      const active = selectedServiceKey === s.key;
+      const div = document.createElement('div');
+      div.className = 'p-3 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition ' + (active ? 'border-[#00b14f] bg-[#00b14f]/5' : 'border-gray-200 bg-white');
+      div.onclick = () => { selectedServiceKey = s.key; renderHiddenTariffVehicles(); };
+      div.innerHTML = '<div class="flex items-center gap-2.5"><span class="text-2xl">' + s.icon + '</span><div><p class="text-xs font-black">' + s.title + '</p><p class="text-[10px] text-gray-500">' + s.sub + '</p></div></div><div class="text-right"><p class="text-sm font-black text-[#11131a]">$' + usd.toFixed(2) + '</p><p class="text-[10px] font-bold text-[#00b14f]">Bs. ' + bs + '</p></div>';
+      listEl.appendChild(div);
+    });
+    updateRequestRideButtonText();
+  }
+
   async function requestRideNow() {
     const u = getActiveUser();
     if (!u || !destCoords) return;
 
-    const payMethod = document.getElementById('pass-payment-method').value;
-    if (!payMethod) {
-      triggerAlertTone('msg');
-      return showToast('⚠️ Selecciona Efectivo ($) o Pago Móvil (Bs) antes de pedir');
-    }
+    const payMethod = document.getElementById('pass-payment-method')?.value || '';
+    if (!payMethod) return showToast('⚠️ Selecciona primero Efectivo ($) o Pago Móvil (Bs)');
 
-    const usd = calculateVehiclePriceUsd(selectedServiceKey, currentTripMetrics.km);
-    const sur = getScheduleSurchargeInfo();
+    const btn = document.getElementById('btn-request-ride-now');
+    btn.disabled = true;
+    btn.textContent = 'Enviando solicitud...';
+
+    const priceUsd = calcServicePriceUsd(selectedServiceKey);
+    const sched = getScheduleSurchargeInfo();
     const noteText = document.getElementById('pass-trip-note')?.value.trim() || '';
 
     const trip = {
@@ -3764,162 +3819,165 @@
       passengerId: u.id,
       passengerName: u.name,
       passengerPhone: u.phone,
-      driverId: null,
-      driverName: '',
-      driverPhone: '',
-      driverPlate: '',
-      driverVehicle: '',
-      driverVehicleType: '',
-      driverPagoMovil: null,
       service: selectedServiceKey,
+      paymentMethod: payMethod,
+      tripNote: noteText,
       originText: document.getElementById('input-origin').value,
       destinationText: document.getElementById('input-destination').value,
-      tripNote: noteText,
       originCoords: originCoords,
       destCoords: destCoords,
-      distanceKm: currentTripMetrics.km.toFixed(1),
-      durationMin: currentTripMetrics.min,
-      priceUsd: usd.toFixed(2),
-      surchargePct: sur.pct,
-      paymentMethod: payMethod,
-      paymentProof: null,
+      distanceKm: currentTripMetrics.km,
+      priceUsd: priceUsd,
+      surchargePct: sched.pct,
       status: 'searching',
+      driverId: null,
+      driverName: null,
+      driverPhone: null,
+      driverVehicle: null,
+      driverVehicleType: null,
+      driverPlate: null,
+      driverPagoMovil: null,
+      paymentProof: null,
       messages: {},
       createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
 
-    appState.trips.unshift(trip);
-    await cloudPut('trips/' + trip.id, trip);
-    saveLocalOnly();
+    const ok = await cloudPut('trips/' + trip.id, trip);
+    btn.disabled = false;
+    updateRequestRideButtonText();
 
-    document.getElementById('pass-step-vehicles').classList.add('hidden');
+    if (!ok) return showToast('No se pudo conectar al servidor.');
+
+    appState.trips.unshift(trip);
+    saveLocalOnly();
     syncPassengerTripUI();
-    showToast('Buscando conductor cercano...');
+    showToast('Solicitud enviada a conductores ✓');
   }
 
   function syncPassengerTripUI() {
     const u = getActiveUser();
     if (!u) return;
+
     const activeTrip = appState.trips.find(t => t.passengerId === u.id && ['searching', 'accepted', 'heading_pickup', 'arrived_pickup', 'in_progress'].includes(t.status));
-    const box = document.getElementById('pass-step-active-trip');
-    const content = document.getElementById('active-trip-content');
+    const stepDest = document.getElementById('pass-step-destination');
+    const stepVeh = document.getElementById('pass-step-vehicles');
+    const stepActive = document.getElementById('pass-step-active-trip');
 
     if (!activeTrip) {
-      box.classList.add('hidden');
-      if (driverLiveMarkerOnPassMap && passMap) {
-        passMap.removeLayer(driverLiveMarkerOnPassMap);
-        driverLiveMarkerOnPassMap = null;
-      }
+      if (driverLiveMarkerOnPassMap && passMap) { passMap.removeLayer(driverLiveMarkerOnPassMap); driverLiveMarkerOnPassMap = null; }
+      stepActive.classList.add('hidden');
+      if (stepVeh.classList.contains('hidden') && !isPinPickerActive) stepDest.classList.remove('hidden');
       return;
+    }
+
+    if (lastNotifiedTripStatus[activeTrip.id] !== activeTrip.status) {
+      lastNotifiedTripStatus[activeTrip.id] = activeTrip.status;
+      if (activeTrip.status === 'accepted') notifyUserEvent('¡Un conductor aceptó tu viaje!', 'msg');
+      else if (activeTrip.status === 'heading_pickup') notifyUserEvent('Tu conductor va en camino a buscarte', 'msg');
+      else if (activeTrip.status === 'arrived_pickup') notifyUserEvent('¡Tu conductor ya llegó al punto de recogida!', 'ride');
+      else if (activeTrip.status === 'in_progress') notifyUserEvent('Viaje iniciado hacia tu destino', 'msg');
     }
 
     checkNewChatNotification(activeTrip);
 
-    if (lastNotifiedTripStatus[activeTrip.id] !== activeTrip.status) {
-      lastNotifiedTripStatus[activeTrip.id] = activeTrip.status;
-      if (activeTrip.status === 'accepted') notifyUserEvent('¡Conductor asignado! Viene en camino', 'ride');
-      else if (activeTrip.status === 'arrived_pickup') notifyUserEvent('📍 ¡Tu conductor ha llegado al punto de recogida!', 'ride');
-      else if (activeTrip.status === 'in_progress') notifyUserEvent('🚀 Viaje iniciado hacia el destino', 'msg');
-    }
+    stepDest.classList.add('hidden');
+    stepVeh.classList.add('hidden');
+    stepActive.classList.remove('hidden');
 
-    document.getElementById('pass-step-destination').classList.add('hidden');
-    document.getElementById('pass-step-vehicles').classList.add('hidden');
-    box.classList.remove('hidden');
-
-    const bsPrice = formatUsdToBs(activeTrip.priceUsd);
+    const box = document.getElementById('active-trip-content');
+    const payLabel = activeTrip.paymentMethod === 'Pago Móvil' ? '📲 Pago Móvil (Bs)' : '💵 Efectivo ($)';
+    const bsTotal = formatUsdToBs(activeTrip.priceUsd);
+    const noteBadge = activeTrip.tripNote ? '<p class="text-[11px] bg-amber-50 border border-amber-200 text-amber-900 px-2.5 py-1.5 rounded-xl font-bold">📝 Nota: ' + activeTrip.tripNote + '</p>' : '';
 
     if (activeTrip.status === 'searching') {
-      content.innerHTML =
-        '<div class="text-center space-y-2 py-2">' +
-          '<div class="w-10 h-10 rounded-full border-4 border-[#00b14f] border-t-transparent animate-spin mx-auto"></div>' +
-          '<h4 class="text-sm font-black">Buscando ' + activeTrip.service + '...</h4>' +
-          '<p class="text-xs text-gray-500">Tarifa: <b>$' + activeTrip.priceUsd + '</b> · <b class="text-[#00b14f]">Bs. ' + bsPrice + '</b> · ' + activeTrip.paymentMethod + '</p>' +
-          '<button type="button" onclick="handlePassengerCancelClick(\'' + activeTrip.id + '\')" class="w-full py-3 rounded-2xl bg-red-500/15 text-red-600 text-xs font-extrabold">Cancelar Solicitud</button>' +
-        '</div>';
-    } else {
-      const drv = appState.users.find(d => d.id === activeTrip.driverId) || {};
-      const drvLat = activeTrip.driverLat || drv.lat;
-      const drvLng = activeTrip.driverLng || drv.lng;
-      const vehEmoji = getVehicleEmojiForTrip(activeTrip, drv);
-
-      if (drvLat && drvLng && passMap) {
-        if (!driverLiveMarkerOnPassMap) {
-          driverLiveMarkerOnPassMap = L.marker([drvLat, drvLng], { icon: createVehicleLeafletIcon(vehEmoji) }).addTo(passMap);
-        } else {
-          driverLiveMarkerOnPassMap.setLatLng([drvLat, drvLng]);
-          driverLiveMarkerOnPassMap.setIcon(createVehicleLeafletIcon(vehEmoji));
-        }
-      }
-
-      const statusLabels = {
-        accepted: '🏍️ Conductor asignado · En camino',
-        heading_pickup: '🏍️ Conductor en camino a buscarte',
-        arrived_pickup: '📍 ¡Tu conductor llegó al punto!',
-        in_progress: '🚀 En viaje hacia tu destino'
-      };
-
-      const unread = getUnreadChatCount(activeTrip);
-      const chatBadge = unread > 0 ? '<span class="ml-1 px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[10px]">' + unread + '</span>' : '';
-      const drvPhone = drv.phone || activeTrip.driverPhone || '';
-      const pmData = activeTrip.driverPagoMovil || drv.pagoMovil || {};
-      const proof = activeTrip.paymentProof || null;
-
-      let pagoMovilCardHtml = '';
-      if (activeTrip.paymentMethod === 'Pago Móvil') {
-        let proofStatusBadge = '';
-        if (proof && proof.status === 'verified') {
-          proofStatusBadge = '<p class="text-[10px] font-black text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-lg text-center">✓ Pago verificado por el conductor (Ref: ' + proof.reference + ')</p>';
-        } else if (proof && proof.status === 'pending_review') {
-          proofStatusBadge = '<p class="text-[10px] font-black text-amber-800 bg-amber-100 px-2.5 py-1 rounded-lg text-center">⏳ Capture enviado (Ref: ' + proof.reference + ') · Esperando validación</p>';
-        }
-
-        pagoMovilCardHtml =
-          '<div class="p-3 rounded-2xl bg-[#00b14f]/10 border border-[#00b14f]/40 space-y-2">' +
-            '<div class="flex items-center justify-between">' +
-              '<span class="text-[10px] font-black uppercase text-[#00b14f]">📲 Pago Móvil Conductor</span>' +
-              '<span class="text-xs font-black text-[#11131a]">Bs. ' + bsPrice + ' ($' + activeTrip.priceUsd + ')</span>' +
-            '</div>' +
-            '<p class="text-[11px] text-gray-700 font-bold leading-snug">' +
-              (pmData.bank || 'Banco no cargado') + ' · CI: <b>' + (pmData.ci || drv.cedula || '---') + '</b> · Tel: <b>' + (pmData.phone || drvPhone) + '</b>' +
-            '</p>' +
-            proofStatusBadge +
-            '<div class="grid grid-cols-2 gap-1.5">' +
-              '<button type="button" onclick="openDriverPmCardModal(\'' + activeTrip.id + '\')" class="py-2 rounded-xl bg-white border border-gray-300 text-[#11131a] text-[11px] font-extrabold">📋 Ver / Copiar</button>' +
-              '<button type="button" onclick="openPassengerUploadPaymentModal(\'' + activeTrip.id + '\')" class="py-2 rounded-xl bg-[#00b14f] text-white text-[11px] font-extrabold shadow">✅ Ya pagué</button>' +
-            '</div>' +
-          '</div>';
-      }
-
-      content.innerHTML =
-        '<div class="space-y-2.5">' +
-          '<div class="px-3 py-2 rounded-xl bg-[#00b14f]/15 text-[#00b14f] text-xs font-black text-center">' + (statusLabels[activeTrip.status] || 'En curso') + '</div>' +
-          '<div class="flex items-center justify-between">' +
-            '<div><p class="text-sm font-black">' + (activeTrip.driverName || drv.name) + '</p><p class="text-[11px] text-gray-500">' + (activeTrip.driverVehicle || drv.vehicleModel || '') + ' · Placa: <b>' + (activeTrip.driverPlate || drv.plate || '') + '</b></p></div>' +
-            '<div class="text-right"><p class="text-sm font-black text-[#11131a]">$' + activeTrip.priceUsd + '</p><p class="text-xs font-black text-[#00b14f]">Bs. ' + bsPrice + '</p></div>' +
-          '</div>' +
-          pagoMovilCardHtml +
-          '<div class="grid grid-cols-3 gap-2">' +
-            '<button type="button" onclick="openTripChatModal(\'' + activeTrip.id + '\')" class="py-3 rounded-2xl bg-[#11131a] text-white text-xs font-extrabold flex items-center justify-center gap-1">💬 Chat' + chatBadge + '</button>' +
-            '<button type="button" onclick="dialPhoneNumber(\'' + drvPhone + '\')" class="py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold flex items-center justify-center gap-1 shadow">📞 Llamar</button>' +
-            '<button type="button" onclick="handlePassengerCancelClick(\'' + activeTrip.id + '\')" class="py-3 rounded-2xl bg-red-500/15 text-red-600 text-xs font-extrabold">✕ Cancelar</button>' +
-          '</div>' +
-        '</div>';
+      box.innerHTML =
+        '<div class="flex items-center gap-3">' +
+          '<div class="w-10 h-10 rounded-full bg-[#00b14f]/15 text-[#00b14f] flex items-center justify-center text-lg animate-pulse">📡</div>' +
+          '<div class="flex-1"><p class="text-xs font-black">Buscando conductor cercano...</p><p class="text-[11px] text-gray-500">' + activeTrip.service + ' · ' + payLabel + ' · <b>$' + Number(activeTrip.priceUsd).toFixed(2) + '</b> (<span class="text-[#00b14f]">Bs. ' + bsTotal + '</span>)</p></div>' +
+        '</div>' +
+        noteBadge +
+        '<button type="button" onclick="handlePassengerCancelClick(\'' + activeTrip.id + '\')" class="w-full py-2.5 rounded-xl bg-red-500/10 text-red-600 text-xs font-extrabold">Cancelar solicitud</button>';
+      return;
     }
+
+    const drv = appState.users.find(x => x.id === activeTrip.driverId) || {};
+    const vehEmoji = getVehicleEmojiForTrip(activeTrip, drv);
+    if (drv.lat && drv.lng && passMap) {
+      if (!driverLiveMarkerOnPassMap) {
+        driverLiveMarkerOnPassMap = L.marker([drv.lat, drv.lng], { icon: createVehicleLeafletIcon(vehEmoji) }).addTo(passMap);
+      } else {
+        driverLiveMarkerOnPassMap.setLatLng([drv.lat, drv.lng]);
+        driverLiveMarkerOnPassMap.setIcon(createVehicleLeafletIcon(vehEmoji));
+      }
+    }
+
+    const statusLabels = {
+      accepted: '✓ Conductor asignado',
+      heading_pickup: vehEmoji + ' Conductor en camino hacia ti',
+      arrived_pickup: '📍 ¡Tu conductor llegó y te espera!',
+      in_progress: '🛣️ Viaje en curso hacia destino'
+    };
+
+    const unreadCount = getUnreadChatCount(activeTrip);
+    const chatBadgeHtml = unreadCount > 0 ? '<span class="ml-1 px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[10px]">' + unreadCount + '</span>' : '';
+
+    const pmProof = activeTrip.paymentProof || null;
+    let pmActionBtnHtml = '';
+    if (activeTrip.paymentMethod === 'Pago Móvil') {
+      if (pmProof && pmProof.status === 'verified') {
+        pmActionBtnHtml = '<div class="w-full py-2.5 px-3 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-700 text-xs font-black text-center">✅ Pago Móvil Verificado (Ref: ' + pmProof.reference + ')</div>';
+      } else if (pmProof && pmProof.status === 'pending_review') {
+        pmActionBtnHtml = '<button type="button" onclick="openDriverPmCardModal(\'' + activeTrip.id + '\')" class="w-full py-2.5 px-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-800 text-xs font-black text-center">⏳ Pago enviado (Ref: ' + pmProof.reference + ') · Ver datos</button>';
+      } else {
+        pmActionBtnHtml = '<button type="button" onclick="openDriverPmCardModal(\'' + activeTrip.id + '\')" class="w-full py-3 rounded-2xl bg-[#11131a] text-[#27e838] border-2 border-[#00b14f] text-xs font-black shadow flex items-center justify-center gap-1.5">📲 Ver Datos de Pago Móvil (Bs. ' + bsTotal + ')</button>';
+      }
+    }
+
+    const driverAvatarHtml = drv.selfieImg
+      ? '<img src="' + drv.selfieImg + '" class="w-11 h-11 rounded-full object-cover border-2 border-[#00b14f] shrink-0" />'
+      : '<div class="w-11 h-11 rounded-full bg-[#11131a] text-white font-black flex items-center justify-center shrink-0">' + (activeTrip.driverName || 'C')[0] + '</div>';
+
+    box.innerHTML =
+      '<div class="flex items-center justify-between gap-2">' +
+        '<span class="px-3 py-1 rounded-full bg-[#00b14f]/15 text-[#00b14f] text-[11px] font-black truncate">' + (statusLabels[activeTrip.status] || 'En servicio') + '</span>' +
+        '<div class="text-right shrink-0"><span class="text-xs font-black text-[#11131a]">$' + Number(activeTrip.priceUsd).toFixed(2) + '</span> <span class="text-[11px] font-extrabold text-[#00b14f]">(Bs. ' + bsTotal + ')</span></div>' +
+      '</div>' +
+      '<div class="p-3 rounded-2xl bg-gray-50 border border-gray-200 flex items-center justify-between gap-2">' +
+        '<div class="flex items-center gap-2.5 min-w-0">' +
+          driverAvatarHtml +
+          '<div class="min-w-0">' +
+            '<p class="text-xs font-black truncate">' + (activeTrip.driverName || drv.name || 'Conductor') + '</p>' +
+            '<p class="text-[11px] text-gray-600 truncate">' + (activeTrip.driverVehicle || drv.vehicleModel || 'Vehículo') + ' · <b>' + (activeTrip.driverPlate || drv.plate || '') + '</b></p>' +
+            '<p class="text-[10px] font-bold text-gray-500">Pago: ' + payLabel + '</p>' +
+          '</div>' +
+        '</div>' +
+        '<div class="flex items-center gap-1.5 shrink-0">' +
+          '<button type="button" onclick="dialPhoneNumber(\'' + (activeTrip.driverPhone || drv.phone || '') + '\')" class="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center text-sm shadow">📞</button>' +
+          '<button type="button" onclick="openTripChatModal(\'' + activeTrip.id + '\')" class="px-3.5 py-2.5 rounded-full bg-[#00b14f] text-white text-xs font-extrabold flex items-center justify-center shadow">💬 Chat' + chatBadgeHtml + '</button>' +
+        '</div>' +
+      '</div>' +
+      noteBadge +
+      pmActionBtnHtml +
+      '<button type="button" onclick="handlePassengerCancelClick(\'' + activeTrip.id + '\')" class="w-full py-2.5 rounded-xl bg-red-500/10 text-red-600 text-xs font-extrabold">Cancelar servicio</button>';
   }
 
-  // MAPA Y PANEL DEL CONDUCTOR
+  // MAPA CONDUCTOR + OFERTA 10S
   let drvMap = null;
   let drvSelfMarker = null;
+  let drvGpsWatchId = null;
+  let drvRouteLine = null;
   let drvPickupMarker = null;
   let drvDestMarker = null;
-  let drvPickupPolyline = null;
-  let drvTripPolyline = null;
-  let drvGpsWatchId = null;
 
   function initDriverOwnMap() {
+    const u = getActiveUser();
+    const initialEmoji = u && getDriverActiveVehicle(u).type === 'Carro' ? '🚗' : '🏍️';
     if (!drvMap) {
       drvMap = L.map('map-driver', { zoomControl: false }).setView([10.2016, -71.3148], 15);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(drvMap);
+      drvSelfMarker = L.marker([10.2016, -71.3148], { icon: createVehicleLeafletIcon(initialEmoji) }).addTo(drvMap);
+    } else if (drvSelfMarker) {
+      drvSelfMarker.setIcon(createVehicleLeafletIcon(initialEmoji));
     }
     setTimeout(() => drvMap.invalidateSize(), 200);
   }
@@ -3931,73 +3989,49 @@
 
   function clearDriverRouteLines() {
     if (!drvMap) return;
-    [drvPickupMarker, drvDestMarker, drvPickupPolyline, drvTripPolyline].forEach(layer => {
-      if (layer) drvMap.removeLayer(layer);
-    });
-    drvPickupMarker = drvDestMarker = drvPickupPolyline = drvTripPolyline = null;
-    document.getElementById('drv-map-route-badge').classList.add('hidden');
+    if (drvRouteLine) { drvMap.removeLayer(drvRouteLine); drvRouteLine = null; }
+    if (drvPickupMarker) { drvMap.removeLayer(drvPickupMarker); drvPickupMarker = null; }
+    if (drvDestMarker) { drvMap.removeLayer(drvDestMarker); drvDestMarker = null; }
+    document.getElementById('drv-map-route-badge')?.classList.add('hidden');
   }
 
-  function drawDriverCompleteTripMap(trip, driverCoords) {
-    if (!drvMap || !trip || !trip.originCoords || !trip.destCoords) return;
+  async function drawDriverRouteOnOwnMap(fromCoords, toCoords, colorHex, labelText) {
+    if (!drvMap || !fromCoords || !toCoords) return;
+    clearDriverRouteLines();
 
-    if (!drvPickupMarker) {
-      drvPickupMarker = L.circleMarker(trip.originCoords, { radius: 9, color: '#ffffff', weight: 3, fillColor: '#00b14f', fillOpacity: 1 }).addTo(drvMap);
-    } else drvPickupMarker.setLatLng(trip.originCoords);
+    drvPickupMarker = L.circleMarker(fromCoords, { radius: 8, color: '#ffffff', weight: 3, fillColor: '#00b14f', fillOpacity: 1 }).addTo(drvMap);
+    drvDestMarker = L.circleMarker(toCoords, { radius: 8, color: '#ffffff', weight: 3, fillColor: '#e51d2e', fillOpacity: 1 }).addTo(drvMap);
 
-    if (!drvDestMarker) {
-      drvDestMarker = L.circleMarker(trip.destCoords, { radius: 9, color: '#ffffff', weight: 3, fillColor: '#e51d2e', fillOpacity: 1 }).addTo(drvMap);
-    } else drvDestMarker.setLatLng(trip.destCoords);
+    let lineCoords = [fromCoords, toCoords];
+    try {
+      const url = 'https://router.project-osrm.org/route/v1/driving/' + fromCoords[1] + ',' + fromCoords[0] + ';' + toCoords[1] + ',' + toCoords[0] + '?overview=full&geometries=geojson';
+      const r = await fetch(url);
+      const data = await r.json();
+      if (data && data.routes && data.routes[0]) {
+        lineCoords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+      }
+    } catch (e) {}
 
-    if (drvTripPolyline) drvMap.removeLayer(drvTripPolyline);
-    drvTripPolyline = L.polyline([trip.originCoords, trip.destCoords], { color: '#00b14f', weight: 5 }).addTo(drvMap);
-
-    if (driverCoords && trip.status !== 'in_progress') {
-      if (drvPickupPolyline) drvMap.removeLayer(drvPickupPolyline);
-      drvPickupPolyline = L.polyline([driverCoords, trip.originCoords], { color: '#3b82f6', weight: 4, dashArray: '8,8' }).addTo(drvMap);
-    } else if (drvPickupPolyline) {
-      drvMap.removeLayer(drvPickupPolyline);
-      drvPickupPolyline = null;
-    }
+    drvRouteLine = L.polyline(lineCoords, { color: colorHex || '#00b14f', weight: 6 }).addTo(drvMap);
+    drvMap.fitBounds(drvRouteLine.getBounds(), { padding: [70, 260] });
 
     const badge = document.getElementById('drv-map-route-badge');
-    badge.classList.remove('hidden');
-    badge.textContent = '🟢 Recogida: ' + trip.originText + '  →  🔴 Destino: ' + trip.destinationText;
-
-    const pts = [trip.originCoords, trip.destCoords];
-    if (driverCoords) pts.push(driverCoords);
-    drvMap.fitBounds(L.latLngBounds(pts), { padding: [55, 190] });
+    if (badge && labelText) {
+      badge.textContent = labelText;
+      badge.classList.remove('hidden');
+    }
   }
 
   function startDriverGpsBroadcast() {
-    if (!navigator.geolocation || drvGpsWatchId) return;
+    const u = getActiveUser();
+    if (!u || !navigator.geolocation) return;
+    if (drvGpsWatchId) navigator.geolocation.clearWatch(drvGpsWatchId);
     drvGpsWatchId = navigator.geolocation.watchPosition(
-      async pos => {
-        const u = getActiveUser();
-        if (!u || getEffectiveRole(u) !== 'driver') return;
-        const coords = [pos.coords.latitude, pos.coords.longitude];
-        u.lat = coords[0];
-        u.lng = coords[1];
-
-        const activeVeh = getDriverActiveVehicle(u);
-        const vehEmoji = activeVeh.type === 'Carro' ? '🚗' : '🏍️';
-
-        if (drvMap) {
-          if (!drvSelfMarker) {
-            drvSelfMarker = L.marker(coords, { icon: createVehicleLeafletIcon(vehEmoji) }).addTo(drvMap);
-            drvMap.setView(coords, 16);
-          } else {
-            drvSelfMarker.setLatLng(coords);
-            drvSelfMarker.setIcon(createVehicleLeafletIcon(vehEmoji));
-          }
-        }
-
-        await cloudPatch('users/' + u.id, { lat: coords[0], lng: coords[1], online: u.online !== false });
-        const activeTrip = appState.trips.find(t => t.driverId === u.id && ['accepted', 'heading_pickup', 'arrived_pickup', 'in_progress'].includes(t.status));
-        if (activeTrip) {
-          await cloudPatch('trips/' + activeTrip.id, { driverLat: coords[0], driverLng: coords[1] });
-          drawDriverCompleteTripMap(activeTrip, coords);
-        }
+      pos => {
+        u.lat = pos.coords.latitude;
+        u.lng = pos.coords.longitude;
+        if (drvSelfMarker) drvSelfMarker.setLatLng([u.lat, u.lng]);
+        cloudPatch('users/' + u.id, { lat: u.lat, lng: u.lng });
       },
       () => {},
       { enableHighAccuracy: true, maximumAge: 5000 }
@@ -4007,14 +4041,15 @@
   async function toggleDriverOnline() {
     const u = getActiveUser();
     if (!u) return;
-    const nextState = !(u.online !== false && !driverManualOffline);
-    u.online = nextState;
-    driverManualOffline = !nextState;
-    if (!nextState) stopOfferCountdown();
-    await cloudPatch('users/' + u.id, { online: nextState });
+    const currentlyOnline = u.online !== false && !driverManualOffline;
+    const nextOnline = !currentlyOnline;
+    driverManualOffline = !nextOnline;
+    u.online = nextOnline;
+    if (!nextOnline) stopOfferCountdown();
+    await cloudPatch('users/' + u.id, { online: u.online });
     saveLocalOnly();
     renderDriverDashboard();
-    showToast(nextState ? '🟢 Estás Conectado' : '🔴 Estás Desconectado');
+    showToast(u.online ? '🟢 Conectado para recibir carreras' : '🔴 Desconectado');
   }
 
   function stopOfferCountdown() {
@@ -4023,52 +4058,21 @@
       offerCountdownInterval = null;
     }
     currentOfferTripId = null;
-  }
-
-  function startOfferCountdownForTrip(trip) {
-    if (currentOfferTripId === trip.id && offerCountdownInterval) return;
-    stopOfferCountdown();
-    currentOfferTripId = trip.id;
     offerSecondsLeft = 10;
-
-    offerCountdownInterval = setInterval(() => {
-      offerSecondsLeft--;
-      const timerEl = document.getElementById('offer-timer-num');
-      const barEl = document.getElementById('offer-timer-bar');
-      if (timerEl) timerEl.textContent = offerSecondsLeft + 's';
-      if (barEl) barEl.style.width = ((offerSecondsLeft / 10) * 100) + '%';
-
-      if (offerSecondsLeft <= 0) {
-        const expiredId = currentOfferTripId;
-        stopOfferCountdown();
-        if (expiredId) {
-          declinedTripIds[expiredId] = true;
-          renderDriverDashboard();
-          showToast('⏱️ Solicitud pasada al siguiente conductor');
-        }
-      }
-    }, 1000);
-  }
-
-  function driverDeclineOffer(tripId) {
-    declinedTripIds[tripId] = true;
-    stopOfferCountdown();
-    renderDriverDashboard();
-    showToast('Solicitud rechazada');
   }
 
   function dismissDriverBroadcast() {
-    if (appState.driverBroadcast) {
-      dismissedBroadcastId = appState.driverBroadcast.id;
-    }
-    document.getElementById('drv-broadcast-banner')?.classList.add('hidden');
+    if (appState.driverBroadcast) dismissedBroadcastId = appState.driverBroadcast.id;
+    document.getElementById('drv-broadcast-banner').classList.add('hidden');
   }
 
   function renderDriverDashboard() {
     const u = getActiveUser();
     if (!u) return;
 
-    // Aviso del dueño para conectarse
+    const isOnline = u.online !== false && !driverManualOffline;
+    const activeVeh = getDriverActiveVehicle(u);
+
     const bBanner = document.getElementById('drv-broadcast-banner');
     const bText = document.getElementById('drv-broadcast-text');
     if (appState.driverBroadcast && appState.driverBroadcast.id !== dismissedBroadcastId) {
@@ -4078,324 +4082,385 @@
       bBanner.classList.add('hidden');
     }
 
-    const isOnline = u.online !== false && !driverManualOffline;
+    const collapsedStatusEl = document.getElementById('drv-collapsed-status');
     const toggleBtn = document.getElementById('drv-online-toggle');
     if (toggleBtn) {
-      toggleBtn.className = 'px-5 py-2 rounded-full ' + (isOnline ? 'bg-[#00b14f]' : 'bg-red-600') + ' text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow active:scale-95 transition';
       toggleBtn.textContent = isOnline ? '🟢 Conectado' : '🔴 Desconectado';
+      toggleBtn.className = 'px-5 py-2 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 shadow active:scale-95 transition ' + (isOnline ? 'bg-[#00b14f] text-white' : 'bg-red-600 text-white');
     }
 
-    const collapsedStatus = document.getElementById('drv-collapsed-status');
-    if (collapsedStatus) {
-      collapsedStatus.textContent = isOnline ? '🟢 Conectado · Toca o desliza arriba' : '🔴 Desconectado · Toca o desliza arriba';
-    }
-
+    const drvDebtUsd = Number(u.debtUsd || 0);
     document.getElementById('drv-stat-trips').textContent = u.tripsCount || 0;
     document.getElementById('drv-stat-earned').textContent = '$' + Number(u.earnedUsd || 0).toFixed(2);
-    const debtUsd = Number(u.debtUsd || 0);
-    document.getElementById('drv-stat-debt').textContent = '$' + debtUsd.toFixed(2);
+    document.getElementById('drv-stat-debt').textContent = '$' + drvDebtUsd.toFixed(2);
 
-    const activeVeh = getDriverActiveVehicle(u);
-    const allowedServices = activeVeh.type === 'Carro' ? ['Carro Go', 'Envío Express'] : ['Moto Go', 'Envío Express'];
-    const myTrip = appState.trips.find(t => t.driverId === u.id && ['accepted', 'heading_pickup', 'arrived_pickup', 'in_progress'].includes(t.status));
+    const myActiveTrip = appState.trips.find(t => t.driverId === u.id && ['accepted', 'heading_pickup', 'arrived_pickup', 'in_progress'].includes(t.status));
     const activeBox = document.getElementById('drv-active-trip-box');
     const offerBox = document.getElementById('drv-incoming-offer-box');
     const standbyBox = document.getElementById('drv-standby-box');
 
-    if (myTrip) {
+    if (myActiveTrip) {
       stopOfferCountdown();
-      checkNewChatNotification(myTrip);
-      checkDriverIncomingPaymentProof(myTrip);
+      setDriverSheetCollapsed(false);
+      checkNewChatNotification(myActiveTrip);
+      checkDriverIncomingPaymentProof(myActiveTrip);
 
+      if (collapsedStatusEl) collapsedStatusEl.textContent = '🛣️ Viaje en curso · ' + myActiveTrip.passengerName;
+      activeBox.classList.remove('hidden');
       offerBox.classList.add('hidden');
       standbyBox.classList.add('hidden');
-      activeBox.classList.remove('hidden');
 
-      if (collapsedStatus) collapsedStatus.textContent = '🚖 Viaje en curso · ' + myTrip.passengerName + ' ($' + myTrip.priceUsd + ')';
-
-      const driverPos = (u.lat && u.lng) ? [u.lat, u.lng] : null;
-      drawDriverCompleteTripMap(myTrip, driverPos);
-
-      let nextActionBtn = '';
-      if (myTrip.status === 'accepted' || myTrip.status === 'heading_pickup') {
-        nextActionBtn = '<button type="button" onclick="updateDriverTripStatus(\'' + myTrip.id + '\', \'arrived_pickup\')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow-lg">📍 Ya llegué a buscar al pasajero</button>';
-      } else if (myTrip.status === 'arrived_pickup') {
-        nextActionBtn = '<button type="button" onclick="updateDriverTripStatus(\'' + myTrip.id + '\', \'in_progress\')" class="w-full py-3.5 rounded-2xl bg-[#11131a] text-white text-xs font-extrabold shadow-lg">🚀 Iniciar Viaje al Destino</button>';
-      } else if (myTrip.status === 'in_progress') {
-        nextActionBtn = '<button type="button" onclick="completeDriverTrip(\'' + myTrip.id + '\')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow-lg">✅ Finalizar y Cobrar $' + myTrip.priceUsd + ' (Bs. ' + formatUsdToBs(myTrip.priceUsd) + ')</button>';
-      }
-
-      const unread = getUnreadChatCount(myTrip);
-      const chatBadge = unread > 0 ? '<span class="ml-1 px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[10px]">' + unread + '</span>' : '';
-      const passPhone = myTrip.passengerPhone || '';
-      const bsTripPrice = formatUsdToBs(myTrip.priceUsd);
-
-      let proofAlertBanner = '';
-      if (myTrip.paymentMethod === 'Pago Móvil' && myTrip.paymentProof) {
-        if (myTrip.paymentProof.status === 'pending_review') {
-          proofAlertBanner = '<button type="button" onclick="openDriverVerifyPaymentModal(\'' + myTrip.id + '\')" class="w-full py-2.5 px-3 rounded-xl bg-amber-400 text-[#11131a] text-xs font-black flex items-center justify-between shadow animate-pulse"><span>💰 Capture Pago Móvil recibido (Ref: ' + myTrip.paymentProof.reference + ')</span><span>Ver →</span></button>';
-        } else if (myTrip.paymentProof.status === 'verified') {
-          proofAlertBanner = '<div class="py-2 px-3 rounded-xl bg-emerald-100 text-emerald-800 text-[11px] font-black text-center">✓ Pago Móvil aceptado (Ref: ' + myTrip.paymentProof.reference + ')</div>';
+      if (window._lastDriverDrawnRoute !== myActiveTrip.id + '_' + myActiveTrip.status) {
+        window._lastDriverDrawnRoute = myActiveTrip.id + '_' + myActiveTrip.status;
+        if (myActiveTrip.status === 'in_progress') {
+          drawDriverRouteOnOwnMap(myActiveTrip.originCoords, myActiveTrip.destCoords, '#00b14f', '🛣️ Ruta hacia destino del pasajero');
+        } else {
+          const startPt = (u.lat && u.lng) ? [u.lat, u.lng] : myActiveTrip.originCoords;
+          drawDriverRouteOnOwnMap(startPt, myActiveTrip.originCoords, '#11131a', '📍 Ruta hacia punto de recogida');
         }
       }
 
-      const noteBanner = myTrip.tripNote
-        ? '<p class="text-[11px] bg-amber-50 border border-amber-200 text-amber-900 px-2.5 py-1.5 rounded-xl font-bold">📝 Nota: ' + myTrip.tripNote + '</p>'
-        : '';
+      const flowMap = {
+        accepted: { next: 'heading_pickup', btn: '🏍️ Voy en camino a recoger' },
+        heading_pickup: { next: 'arrived_pickup', btn: '📍 Ya llegué al punto de recogida' },
+        arrived_pickup: { next: 'in_progress', btn: '▶️ Iniciar viaje al destino' },
+        in_progress: { next: 'completed', btn: '✅ Finalizar viaje y cobrar' }
+      };
+      const step = flowMap[myActiveTrip.status];
+      const unreadCount = getUnreadChatCount(myActiveTrip);
+      const chatBadgeHtml = unreadCount > 0 ? '<span class="ml-1 px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[10px]">' + unreadCount + '</span>' : '';
+      const payTag = myActiveTrip.paymentMethod === 'Pago Móvil' ? '📲 Pago Móvil (Bs)' : '💵 Efectivo ($)';
+      const tripBs = formatUsdToBs(myActiveTrip.priceUsd);
+      const noteHtml = myActiveTrip.tripNote ? '<p class="text-[11px] bg-amber-50 border border-amber-200 text-amber-900 p-2 rounded-xl font-bold">📝 Nota del pasajero: ' + myActiveTrip.tripNote + '</p>' : '';
+
+      let pmStatusAlertHtml = '';
+      if (myActiveTrip.paymentMethod === 'Pago Móvil') {
+        const pr = myActiveTrip.paymentProof;
+        if (pr && pr.status === 'verified') {
+          pmStatusAlertHtml = '<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-700 text-[11px] font-black text-center">✅ Pago Móvil Verificado · Ref: ' + pr.reference + ' (Bs. ' + pr.amountBs + ')</div>';
+        } else if (pr && pr.status === 'pending_review') {
+          pmStatusAlertHtml = '<button type="button" onclick="openDriverVerifyPaymentModal(\'' + myActiveTrip.id + '\')" class="w-full py-2.5 rounded-xl bg-amber-500 text-[#11131a] text-xs font-black shadow animate-pulse">🔔 ¡Revisar Capture Pago Móvil! (Ref: ' + pr.reference + ')</button>';
+        } else {
+          pmStatusAlertHtml = '<div class="p-2 rounded-xl bg-gray-100 text-gray-600 text-[11px] font-bold text-center">⏳ Esperando capture Pago Móvil del pasajero (Bs. ' + tripBs + ')</div>';
+        }
+      }
 
       activeBox.innerHTML =
-        '<div class="space-y-2.5">' +
-          '<div class="flex items-center justify-between"><div><span class="px-2.5 py-0.5 rounded-full bg-[#00b14f]/15 text-[#00b14f] text-[10px] font-black">' + myTrip.service + ' · ' + myTrip.paymentMethod + '</span><h4 class="text-sm font-black mt-0.5">' + myTrip.passengerName + '</h4></div><div class="text-right"><p class="text-base font-black text-[#11131a]">$' + myTrip.priceUsd + '</p><p class="text-xs font-black text-[#00b14f]">Bs. ' + bsTripPrice + '</p></div></div>' +
-          proofAlertBanner +
-          noteBanner +
-          '<div class="text-[11px] text-gray-600 space-y-0.5"><p>🟢 <b>Recogida:</b> ' + myTrip.originText + '</p><p>🔴 <b>Destino:</b> ' + myTrip.destinationText + '</p></div>' +
-          nextActionBtn +
-          '<div class="grid grid-cols-3 gap-2">' +
-            '<button type="button" onclick="openTripChatModal(\'' + myTrip.id + '\')" class="py-2.5 rounded-xl bg-[#11131a] text-white text-xs font-extrabold flex items-center justify-center gap-1">💬 Chat' + chatBadge + '</button>' +
-            '<button type="button" onclick="dialPhoneNumber(\'' + passPhone + '\')" class="py-2.5 rounded-xl bg-[#00b14f] text-white text-xs font-extrabold flex items-center justify-center gap-1 shadow">📞 Llamar</button>' +
-            '<button type="button" onclick="openCancelReasonModal(\'' + myTrip.id + '\', \'driver\')" class="py-2.5 rounded-xl bg-red-500/15 text-red-600 text-xs font-extrabold">✕ Cancelar</button>' +
+        '<div class="p-4 rounded-3xl bg-white border-2 border-[#00b14f] shadow-lg space-y-2.5">' +
+          '<div class="flex items-center justify-between"><span class="px-2.5 py-1 rounded-full bg-[#00b14f]/15 text-[#00b14f] text-[10px] font-black uppercase">Servicio en curso</span><span class="text-sm font-black">$' + Number(myActiveTrip.priceUsd).toFixed(2) + ' <span class="text-xs text-[#00b14f]">(Bs. ' + tripBs + ')</span></span></div>' +
+          '<div class="flex items-center justify-between gap-2">' +
+            '<div class="min-w-0"><p class="text-xs font-black truncate">🧍 ' + myActiveTrip.passengerName + '</p><p class="text-[10px] font-bold text-gray-600">Método de pago: <b>' + payTag + '</b></p></div>' +
+            '<div class="flex items-center gap-1.5 shrink-0">' +
+              '<button type="button" onclick="dialPhoneNumber(\'' + (myActiveTrip.passengerPhone || '') + '\')" class="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center text-sm shadow">📞</button>' +
+              '<button type="button" onclick="openTripChatModal(\'' + myActiveTrip.id + '\')" class="px-3 py-2 rounded-full bg-[#11131a] text-white text-[11px] font-extrabold shadow">💬 Chat' + chatBadgeHtml + '</button>' +
+            '</div>' +
           '</div>' +
+          '<p class="text-[11px] text-gray-700">🟢 <b>Recoger:</b> ' + myActiveTrip.originText + '</p>' +
+          '<p class="text-[11px] text-gray-700">🔴 <b>Destino:</b> ' + myActiveTrip.destinationText + '</p>' +
+          noteHtml +
+          pmStatusAlertHtml +
+          '<button type="button" onclick="advanceDriverTripStatus(\'' + myActiveTrip.id + '\', \'' + step.next + '\')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow">' + step.btn + '</button>' +
+          '<button type="button" onclick="openCancelReasonModal(\'' + myActiveTrip.id + '\', \'driver\')" class="w-full py-2.5 rounded-xl bg-red-500/10 text-red-600 text-xs font-extrabold">✕ Cancelar servicio</button>' +
         '</div>';
       return;
     }
 
+    window._lastDriverDrawnRoute = null;
     clearDriverRouteLines();
     activeBox.classList.add('hidden');
 
-    const incomingTrip = isOnline
-      ? appState.trips.find(t => t.status === 'searching' && allowedServices.includes(t.service) && !declinedTripIds[t.id])
-      : null;
+    const allowedServices = activeVeh.type === 'Carro' ? ['Carro Go', 'Envío Express'] : ['Moto Go', 'Envío Express'];
+    const pendingTrips = isOnline
+      ? appState.trips.filter(t => t.status === 'searching' && allowedServices.includes(t.service) && !declinedTripIds[t.id])
+      : [];
 
-    if (incomingTrip) {
-      startOfferCountdownForTrip(incomingTrip);
-      standbyBox.classList.add('hidden');
-      offerBox.classList.remove('hidden');
+    if (pendingTrips.length === 0) {
+      stopOfferCountdown();
+      offerBox.classList.add('hidden');
+      standbyBox.classList.remove('hidden');
 
-      const bsOffer = formatUsdToBs(incomingTrip.priceUsd);
-      const kmToPickup = (u.lat && u.lng && incomingTrip.originCoords)
-        ? haversineKm([u.lat, u.lng], incomingTrip.originCoords).toFixed(1) + ' km de ti'
-        : 'Cerca de tu zona';
+      if (collapsedStatusEl) {
+        collapsedStatusEl.textContent = isOnline
+          ? ('🟢 Conectado (' + activeVeh.type + ') · Toca o desliza arriba')
+          : '🔴 Desconectado · Toca o desliza arriba';
+      }
 
-      const noteLine = incomingTrip.tripNote
-        ? '<p class="text-[11px] bg-amber-50 border border-amber-200 text-amber-900 px-2.5 py-1.5 rounded-xl font-bold">📝 ' + incomingTrip.tripNote + '</p>'
-        : '';
-
-      offerBox.innerHTML =
-        '<div class="p-4 rounded-3xl bg-[#11131a] text-white border-2 border-[#00b14f] space-y-3 shadow-2xl">' +
-          '<div class="flex items-center justify-between">' +
-            '<span class="px-3 py-1 rounded-full bg-[#00b14f] text-white text-[11px] font-black uppercase">🔔 ' + incomingTrip.service + '</span>' +
-            '<span id="offer-timer-num" class="px-3 py-1 rounded-full bg-amber-400 text-[#11131a] text-xs font-black">' + offerSecondsLeft + 's</span>' +
-          '</div>' +
-          '<div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">' +
-            '<div id="offer-timer-bar" class="h-full bg-[#27e838] transition-all duration-1000" style="width:' + ((offerSecondsLeft / 10) * 100) + '%"></div>' +
-          '</div>' +
-          '<div class="flex items-center justify-between">' +
-            '<div>' +
-              '<p class="text-sm font-black">' + incomingTrip.passengerName + '</p>' +
-              '<p class="text-[11px] text-gray-400 font-bold">📍 ' + kmToPickup + ' · Viaje: ' + incomingTrip.distanceKm + ' km</p>' +
-            '</div>' +
-            '<div class="text-right">' +
-              '<p class="text-xl font-black text-[#27e838]">$' + incomingTrip.priceUsd + '</p>' +
-              '<p class="text-xs font-extrabold text-white">Bs. ' + bsOffer + '</p>' +
-            '</div>' +
-          '</div>' +
-          '<div class="p-2.5 rounded-2xl bg-white/10 text-[11px] space-y-1">' +
-            '<p class="truncate">🟢 <b>Recoger:</b> ' + incomingTrip.originText + '</p>' +
-            '<p class="truncate">🔴 <b>Destino:</b> ' + incomingTrip.destinationText + '</p>' +
-            '<p class="text-[#27e838] font-extrabold">💳 Pago: ' + incomingTrip.paymentMethod + '</p>' +
-          '</div>' +
-          noteLine +
-          '<div class="grid grid-cols-2 gap-2.5 pt-1">' +
-            '<button type="button" onclick="driverDeclineOffer(\'' + incomingTrip.id + '\')" class="py-3.5 rounded-2xl bg-red-600/25 border border-red-500/40 text-red-300 text-xs font-black active:scale-95 transition">✕ Rechazar</button>' +
-            '<button type="button" onclick="acceptRideRequest(\'' + incomingTrip.id + '\')" class="py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black shadow-lg active:scale-95 transition">✓ Aceptar Carrera</button>' +
-          '</div>' +
-        '</div>';
+      document.getElementById('drv-requests-list').innerHTML = !isOnline
+        ? '<p class="text-center text-xs text-red-500 font-bold py-2">Estás desconectado. Toca el botón arriba para recibir viajes.</p>'
+        : '<p class="text-center text-xs text-gray-400 font-bold py-2">Buscando pasajeros cercanos (' + activeVeh.type + ')...</p>';
       return;
     }
 
-    stopOfferCountdown();
-    offerBox.classList.add('hidden');
-    standbyBox.classList.remove('hidden');
+    const nextTrip = pendingTrips[0];
+    setDriverSheetCollapsed(false);
+    standbyBox.classList.add('hidden');
+    offerBox.classList.remove('hidden');
+    if (collapsedStatusEl) collapsedStatusEl.textContent = '🔔 ¡Solicitud entrante! ' + nextTrip.service;
 
-    const reqListEl = document.getElementById('drv-requests-list');
-    if (!isOnline) {
-      reqListEl.innerHTML = '<div class="p-3 rounded-2xl bg-red-50 border border-red-200 text-center text-xs font-bold text-red-700">Estás desconectado. Toca el botón rojo arriba para recibir solicitudes.</div>';
-      return;
+    if (currentOfferTripId !== nextTrip.id) {
+      stopOfferCountdown();
+      currentOfferTripId = nextTrip.id;
+      offerSecondsLeft = 10;
+
+      offerCountdownInterval = setInterval(() => {
+        offerSecondsLeft--;
+        const secEl = document.getElementById('offer-timer-sec');
+        const barEl = document.getElementById('offer-timer-bar');
+        if (secEl) secEl.textContent = Math.max(0, offerSecondsLeft) + 's';
+        if (barEl) barEl.style.width = Math.max(0, (offerSecondsLeft / 10) * 100) + '%';
+
+        if (offerSecondsLeft <= 0) {
+          const expiredId = currentOfferTripId;
+          stopOfferCountdown();
+          if (expiredId) declinedTripIds[expiredId] = true;
+          renderDriverDashboard();
+        }
+      }, 1000);
     }
 
-    reqListEl.innerHTML = '<div class="p-3 rounded-2xl bg-gray-50 border border-gray-200 text-center text-xs font-bold text-gray-500">Esperando solicitudes de ' + allowedServices.join(' o ') + '...</div>';
+    const payTag = nextTrip.paymentMethod === 'Pago Móvil' ? '📲 Pago Móvil (Bs)' : '💵 Efectivo ($)';
+    const nextBs = formatUsdToBs(nextTrip.priceUsd);
+    const noteOfferHtml = nextTrip.tripNote ? '<p class="text-[11px] bg-amber-50 border border-amber-200 text-amber-900 p-2 rounded-xl font-bold">📝 Nota: ' + nextTrip.tripNote + '</p>' : '';
+
+    offerBox.innerHTML =
+      '<div class="p-4 rounded-3xl bg-white border-2 border-[#00b14f] shadow-xl space-y-3">' +
+        '<div class="space-y-1">' +
+          '<div class="flex items-center justify-between text-xs font-black"><span class="text-[#00b14f] uppercase">🔔 Solicitud · ' + nextTrip.service + '</span><span id="offer-timer-sec" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-black">' + offerSecondsLeft + 's</span></div>' +
+          '<div class="w-full h-2 bg-gray-200 rounded-full overflow-hidden"><div id="offer-timer-bar" class="h-full bg-[#00b14f] transition-all duration-700" style="width:' + ((offerSecondsLeft / 10) * 100) + '%"></div></div>' +
+        '</div>' +
+        '<div class="flex items-center justify-between">' +
+          '<div><p class="text-sm font-black">' + nextTrip.passengerName + '</p><p class="text-[11px] font-bold text-gray-600">' + payTag + ' · ' + nextTrip.distanceKm + ' km</p></div>' +
+          '<div class="text-right"><p class="text-lg font-black text-[#11131a]">$' + Number(nextTrip.priceUsd).toFixed(2) + '</p><p class="text-xs font-extrabold text-[#00b14f]">Bs. ' + nextBs + '</p></div>' +
+        '</div>' +
+        '<div class="p-2.5 rounded-2xl bg-gray-50 border border-gray-200 space-y-1 text-[11px]">' +
+          '<p>🟢 <b>Recoger:</b> ' + nextTrip.originText + '</p>' +
+          '<p>🔴 <b>Destino:</b> ' + nextTrip.destinationText + '</p>' +
+        '</div>' +
+        noteOfferHtml +
+        '<div class="grid grid-cols-2 gap-2">' +
+          '<button type="button" onclick="declineIncomingOffer(\'' + nextTrip.id + '\')" class="py-3.5 rounded-2xl bg-gray-200 text-[#11131a] text-xs font-black">✕ Rechazar</button>' +
+          '<button type="button" onclick="driverAcceptTrip(\'' + nextTrip.id + '\')" class="py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black shadow-lg">✓ Aceptar</button>' +
+        '</div>' +
+      '</div>';
   }
 
-  async function acceptRideRequest(tripId) {
+  function declineIncomingOffer(tripId) {
+    stopOfferCountdown();
+    declinedTripIds[tripId] = true;
+    renderDriverDashboard();
+    showToast('Solicitud omitida');
+  }
+
+  async function driverAcceptTrip(tripId) {
     const u = getActiveUser();
     const trip = appState.trips.find(t => t.id === tripId);
-    if (!u || !trip) return;
+    if (!u || !trip || trip.status !== 'searching') {
+      stopOfferCountdown();
+      renderDriverDashboard();
+      return showToast('Esta carrera ya no está disponible');
+    }
 
     stopOfferCountdown();
     const activeVeh = getDriverActiveVehicle(u);
-    const drvPm = u.pagoMovil || { bank: '', ci: u.cedula || '', phone: u.phone || '' };
+    const driverPmSnapshot = {
+      bank: (u.pagoMovil && u.pagoMovil.bank) ? u.pagoMovil.bank : 'Consultar en chat',
+      ci: (u.pagoMovil && u.pagoMovil.ci) ? u.pagoMovil.ci : (u.cedula || ''),
+      phone: (u.pagoMovil && u.pagoMovil.phone) ? u.pagoMovil.phone : (u.phone || '')
+    };
 
+    trip.status = 'accepted';
     trip.driverId = u.id;
     trip.driverName = u.name;
     trip.driverPhone = u.phone;
-    trip.driverPlate = activeVeh.plate;
     trip.driverVehicle = activeVeh.model;
     trip.driverVehicleType = activeVeh.type;
-    trip.driverPagoMovil = drvPm;
-    trip.status = 'accepted';
+    trip.driverPlate = activeVeh.plate;
+    trip.driverPagoMovil = driverPmSnapshot;
 
     await cloudPatch('trips/' + tripId, {
+      status: 'accepted',
       driverId: u.id,
       driverName: u.name,
       driverPhone: u.phone,
-      driverPlate: activeVeh.plate,
       driverVehicle: activeVeh.model,
       driverVehicleType: activeVeh.type,
-      driverPagoMovil: drvPm,
-      status: 'accepted',
-      driverLat: u.lat || null,
-      driverLng: u.lng || null
+      driverPlate: activeVeh.plate,
+      driverPagoMovil: driverPmSnapshot
     });
 
     saveLocalOnly();
     renderDriverDashboard();
-    showToast('¡Carrera aceptada! En camino al pasajero');
+    showToast('¡Carrera aceptada! Dirígete al pasajero');
   }
 
-  async function updateDriverTripStatus(tripId, newStatus) {
+  async function advanceDriverTripStatus(tripId, nextStatus) {
     const trip = appState.trips.find(t => t.id === tripId);
-    if (trip) trip.status = newStatus;
-    await cloudPatch('trips/' + tripId, { status: newStatus });
-    saveLocalOnly();
-    renderDriverDashboard();
-    showToast(newStatus === 'arrived_pickup' ? 'Pasajero notificado de tu llegada' : 'Viaje en curso');
-  }
-
-  async function completeDriverTrip(tripId) {
     const u = getActiveUser();
-    const trip = appState.trips.find(t => t.id === tripId);
-    if (!u || !trip) return;
+    if (!trip || !u) return;
 
-    const price = Number(trip.priceUsd || 0);
-    const commUsd = price * (Number(appState.commissionPct) / 100);
+    trip.status = nextStatus;
+    await cloudPatch('trips/' + tripId, { status: nextStatus });
 
-    trip.status = 'completed';
-    u.tripsCount = (u.tripsCount || 0) + 1;
-    u.earnedUsd = Number(u.earnedUsd || 0) + price;
-    u.debtUsd = Number(u.debtUsd || 0) + commUsd;
+    if (nextStatus === 'completed') {
+      const fee = +(Number(trip.priceUsd) * (Number(appState.commissionPct) / 100)).toFixed(2);
+      u.tripsCount = (u.tripsCount || 0) + 1;
+      u.earnedUsd = +(Number(u.earnedUsd || 0) + Number(trip.priceUsd)).toFixed(2);
+      u.debtUsd = +(Number(u.debtUsd || 0) + fee).toFixed(2);
+      await cloudPatch('users/' + u.id, { tripsCount: u.tripsCount, earnedUsd: u.earnedUsd, debtUsd: u.debtUsd });
+      clearDriverRouteLines();
+      showToast('¡Viaje finalizado! Comisión generada: $' + fee.toFixed(2) + ' (Bs. ' + formatUsdToBs(fee) + ')');
+    } else {
+      showToast('Estado actualizado ✓');
+    }
 
-    await cloudPatch('trips/' + tripId, { status: 'completed' });
-    await cloudPatch('users/' + u.id, { tripsCount: u.tripsCount, earnedUsd: u.earnedUsd, debtUsd: u.debtUsd });
     saveLocalOnly();
-    clearDriverRouteLines();
     renderDriverDashboard();
-    showToast('¡Viaje finalizado! Comisión sumada: $' + commUsd.toFixed(2));
+  }
+
+  // HISTORIAL Y COMISIÓN
+  function openHistoryModal(role) {
+    const u = getActiveUser();
+    if (!u) return;
+    const list = appState.trips.filter(t => role === 'passenger' ? t.passengerId === u.id : t.driverId === u.id);
+
+    const statusTextMap = {
+      completed: '✅ Completado',
+      cancelled: '❌ Cancelado',
+      searching: '📡 Buscando',
+      accepted: '✓ Aceptado',
+      heading_pickup: '🏍️ En camino',
+      arrived_pickup: '📍 En punto',
+      in_progress: '🛣️ En curso'
+    };
+
+    const html = list.length === 0
+      ? '<p class="py-8 text-center text-gray-400 text-xs font-bold">Aún no tienes viajes registrados</p>'
+      : list.map(t => {
+          const statusLabel = statusTextMap[t.status] || t.status;
+          const badgeClass = t.status === 'completed'
+            ? 'text-[#00b14f]'
+            : (t.status === 'cancelled' ? 'text-red-600' : 'text-amber-600');
+          return '<div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 space-y-1 text-xs">' +
+            '<div class="flex justify-between font-black"><span>' + t.service + ' · ' + t.distanceKm + ' km</span><span class="' + badgeClass + '">$' + Number(t.priceUsd).toFixed(2) + ' (Bs. ' + formatUsdToBs(t.priceUsd) + ')</span></div>' +
+            '<p class="text-[11px] font-bold ' + badgeClass + '">' + statusLabel + '</p>' +
+            '<p class="text-[11px] text-gray-600">🟢 ' + t.originText + '</p>' +
+            '<p class="text-[11px] text-gray-600">🔴 ' + t.destinationText + '</p>' +
+            (t.status === 'cancelled' && t.cancelReason ? '<p class="text-[10px] text-red-600">Motivo: ' + t.cancelReason + '</p>' : '') +
+            '<p class="text-[10px] text-gray-400">' + (t.createdAt || '') + '</p>' +
+          '</div>';
+        }).join('');
+
+    document.getElementById('modal-history')?.remove();
+    document.body.insertAdjacentHTML('beforeend',
+      '<div id="modal-history" class="fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-0 sm:p-4">' +
+        '<div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[82vh] flex flex-col shadow-2xl overflow-hidden">' +
+          '<div class="px-5 py-4 bg-[#11131a] text-white flex items-center justify-between"><h3 class="text-sm font-black">🕒 Mi Historial de Viajes</h3><button type="button" onclick="document.getElementById(\'modal-history\').remove()" class="w-8 h-8 rounded-full bg-white/15 text-xs font-bold">✕</button></div>' +
+          '<div class="p-5 overflow-y-auto space-y-2.5">' + html + '</div>' +
+        '</div>' +
+      '</div>'
+    );
   }
 
   function openDriverCommissionModal() {
     const u = getActiveUser();
     if (!u) return;
+    const pay = appState.ownerPayment;
     const debtUsd = Number(u.debtUsd || 0);
     const debtBs = formatUsdToBs(debtUsd);
-    const pay = appState.ownerPayment;
-    document.getElementById('modal-drv-comm')?.remove();
 
+    document.getElementById('modal-drv-comm')?.remove();
     document.body.insertAdjacentHTML('beforeend',
-      '<div id="modal-drv-comm" class="fixed inset-0 z-[80] bg-black/80 flex items-center justify-center p-4">' +
-        '<div class="bg-white rounded-3xl p-5 max-w-sm w-full space-y-3.5 shadow-2xl">' +
+      '<div id="modal-drv-comm" class="fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-0 sm:p-4">' +
+        '<div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md p-5 space-y-3 shadow-2xl">' +
           '<div class="flex items-center justify-between"><h3 class="text-sm font-black">💳 Liquidar Comisión (' + appState.commissionPct + '%)</h3><button type="button" onclick="document.getElementById(\'modal-drv-comm\').remove()" class="w-8 h-8 rounded-full bg-gray-100 text-xs font-bold">✕</button></div>' +
-          '<div class="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-center space-y-0.5"><p class="text-[11px] font-bold text-red-700">Saldo Pendiente a Pagar</p><p class="text-2xl font-black text-red-600">$' + debtUsd.toFixed(2) + '</p><p class="text-xs font-black text-[#11131a]">Bs. ' + debtBs + ' <span class="text-[10px] font-normal text-gray-500">(Tasa BCV: ' + Number(appState.bcvRate).toFixed(2) + ')</span></p></div>' +
-          '<div class="p-3 rounded-2xl bg-gray-100 text-xs space-y-1.5">' +
-            '<div class="flex items-center justify-between"><p class="font-black text-[#00b14f]">Datos Pago Móvil TaxiGo:</p><button type="button" onclick="copyOwnerPagoMovilData()" class="px-2.5 py-1 rounded-lg bg-[#11131a] text-white text-[10px] font-extrabold shadow active:scale-95 transition">📋 Copiar Datos</button></div>' +
-            '<p>Banco: <b>' + pay.bank + '</b></p><p>Teléfono: <b>' + pay.phone + '</b></p><p>Cédula/RIF: <b>' + pay.ci + '</b></p><p>Monto en Bs: <b class="text-[#00b14f]">Bs. ' + debtBs + '</b></p>' +
+          '<div class="p-4 rounded-2xl bg-red-50 border border-red-200 text-center">' +
+            '<p class="text-[11px] font-bold text-red-600">Saldo Pendiente por Pagar</p>' +
+            '<p class="text-2xl font-black text-red-600">$' + debtUsd.toFixed(2) + '</p>' +
+            '<p class="text-sm font-extrabold text-gray-800">Bs. ' + debtBs + ' <span class="text-[10px] font-normal text-gray-500">(Tasa BCV: Bs. ' + Number(appState.bcvRate).toFixed(2) + ')</span></p>' +
           '</div>' +
-          '<input type="number" step="0.01" id="comm-pay-amount" value="' + debtUsd.toFixed(2) + '" placeholder="Monto pagado ($)" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold" />' +
-          '<input type="text" id="comm-pay-ref" placeholder="Número de Referencia Pago Móvil" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold" />' +
-          '<button type="button" onclick="submitCommissionPayment()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold">Enviar Reporte de Pago</button>' +
+          '<div class="p-3.5 rounded-2xl bg-gray-100 text-xs space-y-1.5">' +
+            '<div class="flex items-center justify-between"><p class="font-black text-[#00b14f]">📲 Datos Pago Móvil TaxiGo:</p><button type="button" onclick="copyOwnerPagoMovilData()" class="px-2.5 py-1 rounded-lg bg-[#11131a] text-white text-[10px] font-extrabold shadow">📋 Copiar Datos</button></div>' +
+            '<p>• Banco: <b>' + pay.bank + '</b></p>' +
+            '<p>• Teléfono: <b>' + pay.phone + '</b></p>' +
+            '<p>• Cédula/RIF: <b>' + pay.ci + '</b></p>' +
+            '<p>• Titular: <b>' + pay.name + '</b></p>' +
+          '</div>' +
+          '<input type="number" step="0.01" id="comm-pay-amount" value="' + debtUsd.toFixed(2) + '" placeholder="Monto pagado en $" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold" />' +
+          '<input type="text" id="comm-pay-ref" placeholder="Número de Referencia Pago Móvil *" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs" />' +
+          '<button type="button" onclick="submitDriverCommissionReport()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold">📤 Reportar Pago al Dueño</button>' +
         '</div>' +
       '</div>'
     );
   }
 
-  async function submitCommissionPayment() {
+  async function submitDriverCommissionReport() {
     const u = getActiveUser();
     const amount = parseFloat(document.getElementById('comm-pay-amount').value);
     const ref = document.getElementById('comm-pay-ref').value.trim();
-    if (!u || !amount || amount <= 0 || !ref) return showToast('Ingresa monto y número de referencia');
+    if (!u || isNaN(amount) || amount <= 0 || !ref) return showToast('Completa monto y referencia');
 
-    const rep = { id: 'rep-' + Date.now(), driverId: u.id, driverName: u.name, amountUsd: amount.toFixed(2), reference: ref, date: new Date().toLocaleDateString(), status: 'pending' };
+    const rep = {
+      id: 'comm-' + Date.now(),
+      driverId: u.id,
+      driverName: u.name,
+      amountUsd: amount,
+      reference: ref,
+      status: 'pending',
+      date: new Date().toLocaleDateString()
+    };
+
+    const ok = await cloudPut('commissionReports/' + rep.id, rep);
+    if (!ok) return showToast('No se pudo conectar al servidor.');
+
     appState.commissionReports.unshift(rep);
-    await cloudPut('commissionReports/' + rep.id, rep);
     saveLocalOnly();
     document.getElementById('modal-drv-comm')?.remove();
-    showToast('Reporte enviado al dueño para aprobación');
+    showToast('Reporte enviado al dueño para validación ✓');
   }
 
-  function openHistoryModal(role) {
-    const u = getActiveUser();
-    if (!u) return;
-    const list = role === 'driver' ? appState.trips.filter(t => t.driverId === u.id) : appState.trips.filter(t => t.passengerId === u.id);
-    document.getElementById('modal-history')?.remove();
-
-    const itemsHtml = list.length === 0
-      ? '<p class="py-6 text-center text-gray-400 font-bold text-xs">Aún no tienes viajes registrados</p>'
-      : list.map(t => {
-          const isCompleted = t.status === 'completed';
-          const isCancelled = t.status === 'cancelled';
-          const statusBadge = isCompleted
-            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black">✓ Completado</span>'
-            : (isCancelled
-                ? '<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-black">✕ Cancelado</span>'
-                : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black">⏳ En curso</span>');
-
-          return '<div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 text-xs space-y-1">' +
-            '<div class="flex justify-between items-center font-black"><span>' + t.service + '</span><span class="text-[#00b14f]">$' + t.priceUsd + ' · Bs. ' + formatUsdToBs(t.priceUsd) + '</span></div>' +
-            '<p class="text-[11px] text-gray-600">🟢 <b>Origen:</b> ' + t.originText + '</p>' +
-            '<p class="text-[11px] text-gray-600">🔴 <b>Destino:</b> ' + t.destinationText + '</p>' +
-            '<div class="flex items-center justify-between pt-1">' +
-              '<span class="text-[10px] text-gray-400">' + t.createdAt + ' · ' + (t.paymentMethod || '') + '</span>' +
-              statusBadge +
-            '</div>' +
-          '</div>';
-        }).join('');
-
-    document.body.insertAdjacentHTML('beforeend',
-      '<div id="modal-history" class="fixed inset-0 z-[80] bg-black/80 flex items-center justify-center p-4">' +
-        '<div class="bg-white rounded-3xl p-5 max-w-md w-full space-y-3 shadow-2xl max-h-[82vh] flex flex-col">' +
-          '<div class="flex items-center justify-between"><h3 class="text-sm font-black">🕒 Historial de Viajes (' + list.length + ')</h3><button type="button" onclick="document.getElementById(\'modal-history\').remove()" class="w-8 h-8 rounded-full bg-gray-100 text-xs font-bold">✕</button></div>' +
-          '<div class="overflow-y-auto space-y-2 flex-1">' + itemsHtml + '</div>' +
-        '</div>' +
-      '</div>'
-    );
-  }
-
-  // INICIALIZACIÓN
-  loadLocalSession();
-
-  auth.onAuthStateChanged(async firebaseUser => {
-    if (firebaseUser) {
-      if (firebaseUser.uid === OWNER_UID) {
-        appState.activeUserId = OWNER_UID;
-      } else if (!appState.activeUserId) {
-        appState.activeUserId = firebaseUser.uid;
+  // ARRANQUE SEGURO
+  window.addEventListener('DOMContentLoaded', () => {
+    try {
+      if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.ready();
+        window.Telegram.WebApp.expand();
       }
-      saveLocalOnly();
-      await syncFromCloud();
-      routeUserScreen();
-    } else {
-      appState.activeUserId = null;
-      appState.viewModeOverride = null;
-      saveLocalOnly();
-      routeUserScreen();
-    }
+    } catch (e) {}
+
+    loadLocalSession();
+
+    auth.onAuthStateChanged(async firebaseUser => {
+      if (firebaseUser) {
+        if (firebaseUser.uid === OWNER_UID) {
+          appState.activeUserId = OWNER_UID;
+          appState.viewModeOverride = null;
+          saveLocalOnly();
+          await syncFromCloud();
+          routeUserScreen();
+        } else {
+          appState.activeUserId = firebaseUser.uid;
+          saveLocalOnly();
+          await syncFromCloud();
+          const u = appState.users.find(x => x.id === firebaseUser.uid);
+          if (!u) {
+            const remote = await cloudGet('users/' + firebaseUser.uid);
+            if (remote && remote.id) { appState.users.push(remote); saveLocalOnly(); }
+          }
+          routeUserScreen();
+        }
+      } else {
+        appState.activeUserId = null;
+        appState.viewModeOverride = null;
+        saveLocalOnly();
+        routeUserScreen();
+      }
+    });
+
+    setInterval(syncFromCloud, 3500);
   });
 
-  setInterval(() => {
-    if (appState.activeUserId && auth.currentUser) syncFromCloud();
-  }, 4000);
-
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 </script>
 </body>
