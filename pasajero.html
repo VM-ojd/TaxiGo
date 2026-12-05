@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TaxiGo - Pasajero</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Leaflet Mapas -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Firebase SDK v9 compat -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <style>
+    #map { height: 54vh; width: 100%; z-index: 1; }
+  </style>
+</head>
+<body class="bg-slate-950 text-white min-h-screen flex flex-col font-sans">
+
+  <!-- Barra superior -->
+  <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between z-10">
+    <div>
+      <h1 class="text-xl font-extrabold">Taxi<span class="text-emerald-400">Go</span></h1>
+      <p id="pax-saludo" class="text-xs text-slate-400">Cargando perfil...</p>
+    </div>
+    <button onclick="cerrarSesionTaxiGo()" class="text-xs bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-300 px-3 py-1.5 rounded-lg border border-slate-700 transition">
+      Salir
+    </button>
+  </header>
+
+  <!-- Mapa interactivo -->
+  <div class="relative">
+    <div id="map"></div>
+    <button onclick="usarMiUbicacion()" class="absolute bottom-3 right-3 z-[400] bg-slate-900/90 border border-slate-700 text-emerald-400 text-xs font-bold px-3 py-2 rounded-xl shadow-lg">
+      📍 Mi GPS
+    </button>
+  </div>
+
+  <!-- Panel inferior: Solicitud o Viaje Activo -->
+  <main class="flex-1 bg-slate-900 border-t border-slate-800 p-4 rounded-t-2xl -mt-3 z-10 space-y-3">
+
+    <!-- ESTADO 1: Solicitar Viaje -->
+    <div id="panel-solicitar" class="space-y-3">
+      <div class="flex gap-2">
+        <button id="btn-modo-origen" onclick="seleccionarPunto('origen')"
+          class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-left truncate">
+          🟢 Origen: <span id="lbl-origen">Toca en el mapa</span>
+        </button>
+        <button id="btn-modo-destino" onclick="seleccionarPunto('destino')"
+          class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-slate-950 border border-slate-800 text-slate-300 text-left truncate">
+          🏁 Destino: <span id="lbl-destino">Toca en el mapa</span>
+        </button>
+      </div>
+
+      <!-- Selector Moto Go / Carro Go -->
+      <div class="grid grid-cols-2 gap-2">
+        <button id="card-moto" onclick="elegirVehiculo('moto')"
+          class="p-3 rounded-xl border border-emerald-400 bg-emerald-500/10 text-left transition">
+          <div class="flex justify-between items-center">
+            <span class="font-bold text-sm">🏍️ Moto Go</span>
+            <span id="precio-moto-usd" class="font-extrabold text-emerald-400 text-base">$1.10</span>
+          </div>
+          <p id="precio-moto-bs" class="text-xs text-slate-400 mt-0.5">Bs. 0.00</p>
+        </button>
+
+        <button id="card-carro" onclick="elegirVehiculo('carro')"
+          class="p-3 rounded-xl border border-slate-800 bg-slate-950 text-left transition">
+          <div class="flex justify-between items-center">
+            <span class="font-bold text-sm">🚗 Carro Go</span>
+            <span id="precio-carro-usd" class="font-extrabold text-white text-base">$2.80</span>
+          </div>
+          <p id="precio-carro-bs" class="text-xs text-slate-400 mt-0.5">Bs. 0.00</p>
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between text-xs text-slate-400 px-1">
+        <span id="info-distancia">Distancia: 0.00 km</span>
+        <span id="info-recargo" class="text-amber-400 font-medium">Tarifa Diurna</span>
+      </div>
+
+      <button id="btn-pedir-viaje" onclick="pedirViaje()" disabled
+        class="w-full bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-extrabold py-3.5 rounded-xl text-sm transition">
+        Marca Origen y Destino en el mapa
+      </button>
+    </div>
+
+    <!-- ESTADO 2: Viaje en curso / Buscando conductor -->
+    <div id="panel-viaje-activo" class="hidden space-y-3">
+      <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+        <div class="flex items-center justify-between">
+          <span id="viaje-estado-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300">
+            Buscando conductor...
+          </span>
+          <span id="viaje-monto-total" class="text-sm font-extrabold text-emerald-400">$0.00</span>
+        </div>
+
+        <div id="viaje-datos-conductor" class="hidden pt-2 border-t border-slate-800 text-xs space-y-1">
+          <p class="font-bold text-white text-sm" id="cond-nombre">Conductor</p>
+          <p class="text-slate-400" id="cond-vehiculo">Vehículo • Placa</p>
+          <p class="text-emerald-400 font-medium" id="cond-telefono">Tel: ---</p>
+          <div id="cond-pagomovil" class="mt-2 p-2.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300"></div>
+        </div>
+      </div>
+
+      <button id="btn-cancelar-viaje" onclick="cancelarViajeActivo()"
+        class="w-full bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-300 font-bold py-3 rounded-xl text-xs transition">
+        Cancelar Solicitud
+      </button>
+    </div>
+
+  </main>
+
+  <script src="firebase-core.js"></script>
+  <script src="tarifas-rutas.js"></script>
+  <script>
+    let usuarioActual = null;
+    let tarifasConfig = null;
+    let map = null;
+    let markerOrigen = null;
+    let markerDestino = null;
+    let lineaRuta = null;
+
+    let modoSeleccion = 'origen';
+    let coordOrigen = null;
+    let coordDestino = null;
+    let vehiculoElegido = 'moto';
+    let cotizacionActual = { moto: null, carro: null };
+    let viajeActivoId = null;
+
+    // 1. Proteger pantalla para pasajeros
+    protegerPantalla('passenger', async (user, perfil) => {
+      usuarioActual = perfil;
+      document.getElementById('pax-saludo').textContent = `Hola, ${perfil.name}`;
+      tarifasConfig = await cargarTarifasConfig();
+      iniciarMapa();
+      escucharMiViajeActivo(perfil.id);
+    });
+
+    // 2. Inicializar mapa centrado en Ciudad Ojeda
+    function iniciarMapa() {
+      map = L.map('map').setView([10.2015, -71.3145], 14);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap'
+      }).addTo(map);
+
+      map.on('click', async (e) => {
+        if (viajeActivoId) return;
+        const { lat, lng } = e.latlng;
+        if (modoSeleccion === 'origen') {
+          fijarOrigen(lat, lng);
+          seleccionarPunto('destino');
+        } else {
+          fijarDestino(lat, lng);
+        }
+        await actualizarCotizacion();
+      });
+
+      usarMiUbicacion();
+    }
+
+    function seleccionarPunto(modo) {
+      modoSeleccion = modo;
+      document.getElementById('btn-modo-origen').className = modo === 'origen'
+        ? 'flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-left truncate'
+        : 'flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-slate-950 border border-slate-800 text-slate-300 text-left truncate';
+      document.getElementById('btn-modo-destino').className = modo === 'destino'
+        ? 'flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-left truncate'
+        : 'flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-slate-950 border border-slate-800 text-slate-300 text-left truncate';
+    }
+
+    function fijarOrigen(lat, lng) {
+      coordOrigen = { lat, lng };
+      document.getElementById('lbl-origen').textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      if (markerOrigen) markerOrigen.setLatLng([lat, lng]);
+      else markerOrigen = L.marker([lat, lng]).addTo(map).bindPopup('Origen').openPopup();
+    }
+
+    function fijarDestino(lat, lng) {
+      coordDestino = { lat, lng };
+      document.getElementById('lbl-destino').textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      if (markerDestino) markerDestino.setLatLng([lat, lng]);
+      else markerDestino = L.marker([lat, lng]).addTo(map).bindPopup('Destino').openPopup();
+    }
+
+    function usarMiUbicacion() {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        const { latitude, longitude } = pos.coords;
+        map.setView([latitude, longitude], 15);
+        if (!coordOrigen && !viajeActivoId) {
+          fijarOrigen(latitude, longitude);
+          seleccionarPunto('destino');
+          await actualizarCotizacion();
+        }
+      });
+    }
+
+    function elegirVehiculo(tipo) {
+      vehiculoElegido = tipo;
+      document.getElementById('card-moto').className = tipo === 'moto'
+        ? 'p-3 rounded-xl border border-emerald-400 bg-emerald-500/10 text-left transition'
+        : 'p-3 rounded-xl border border-slate-800 bg-slate-950 text-left transition';
+      document.getElementById('card-carro').className = tipo === 'carro'
+        ? 'p-3 rounded-xl border border-emerald-400 bg-emerald-500/10 text-left transition'
+        : 'p-3 rounded-xl border border-slate-800 bg-slate-950 text-left transition';
+    }
+
+    async function actualizarCotizacion() {
+      if (!coordOrigen || !coordDestino) return;
+      const btn = document.getElementById('btn-pedir-viaje');
+      btn.disabled = true;
+      btn.textContent = 'Calculando ruta y tarifa...';
+
+      const ruta = await calcularRutaYDistancia(coordOrigen.lat, coordOrigen.lng, coordDestino.lat, coordDestino.lng);
+      if (lineaRuta) map.removeLayer(lineaRuta);
+      lineaRuta = L.polyline(ruta.coordenadas, { color: '#10b981', weight: 5 }).addTo(map);
+      map.fitBounds(lineaRuta.getBounds(), { padding: [30, 30] });
+
+      cotizacionActual.moto = await calcularPrecioCarrera('moto', ruta.distanciaKm, tarifasConfig);
+      cotizacionActual.carro = await calcularPrecioCarrera('carro', ruta.distanciaKm, tarifasConfig);
+
+      document.getElementById('precio-moto-usd').textContent = `$${cotizacionActual.moto.usd.toFixed(2)}`;
+      document.getElementById('precio-moto-bs').textContent = cotizacionActual.moto.bs > 0 ? `Bs. ${cotizacionActual.moto.bs.toFixed(2)}` : 'Tasa BCV pendiente';
+
+      document.getElementById('precio-carro-usd').textContent = `$${cotizacionActual.carro.usd.toFixed(2)}`;
+      document.getElementById('precio-carro-bs').textContent = cotizacionActual.carro.bs > 0 ? `Bs. ${cotizacionActual.carro.bs.toFixed(2)}` : 'Tasa BCV pendiente';
+
+      document.getElementById('info-distancia').textContent = `Distancia: ${ruta.distanciaKm} km (~${ruta.duracionMin} min)`;
+      document.getElementById('info-recargo').textContent = cotizacionActual.moto.recargoEtiqueta;
+
+      btn.disabled = false;
+      btn.textContent = 'Pedir TaxiGo Ahora';
+    }
+
+    // 3. Crear viaje en Firebase
+    async function pedirViaje() {
+      if (!coordOrigen || !coordDestino || !cotizacionActual[vehiculoElegido]) return;
+      const btn = document.getElementById('btn-pedir-viaje');
+      btn.disabled = true;
+      btn.textContent = 'Enviando solicitud...';
+
+      const coti = cotizacionActual[vehiculoElegido];
+      const nuevoRef = db.ref('trips').push();
+      await nuevoRef.set({
+        id: nuevoRef.key,
+        passengerId: usuarioActual.id,
+        passengerName: usuarioActual.name,
+        passengerPhone: usuarioActual.phone,
+        vehicleType: vehiculoElegido,
+        origin: coordOrigen,
+        destination: coordDestino,
+        distanceKm: coti.distanciaKm,
+        priceUsd: coti.usd,
+        priceBs: coti.bs,
+        bcvRate: coti.tasaBCV,
+        surchargePct: coti.recargoPorcentaje,
+        status: 'searching',
+        createdAt: Date.now()
+      });
+    }
+
+    // 4. Escuchar SOLO los viajes de este pasajero (usando índice passengerId)
+    function escucharMiViajeActivo(passengerId) {
+      db.ref('trips').orderByChild('passengerId').equalTo(passengerId).on('value', (snap) => {
+        let activo = null;
+        snap.forEach((child) => {
+          const t = child.val();
+          if (['searching', 'accepted', 'arrived', 'in_progress'].includes(t.status)) {
+            activo = t;
+          }
+        });
+
+        if (!activo) {
+          viajeActivoId = null;
+          document.getElementById('panel-solicitar').classList.remove('hidden');
+          document.getElementById('panel-viaje-activo').classList.add('hidden');
+          return;
+        }
+
+        viajeActivoId = activo.id;
+        document.getElementById('panel-solicitar').classList.add('hidden');
+        document.getElementById('panel-viaje-activo').classList.remove('hidden');
+
+        const estadosTexto = {
+          searching: '🔍 Buscando conductor cercano...',
+          accepted: '🏍️ Conductor en camino a buscarte',
+          arrived: '📍 ¡Tu conductor llegó al punto!',
+          in_progress: '🚀 Viaje en curso hacia tu destino'
+        };
+
+        document.getElementById('viaje-estado-badge').textContent = estadosTexto[activo.status] || activo.status;
+        document.getElementById('viaje-monto-total').textContent =
+          `$${Number(activo.priceUsd).toFixed(2)}` + (activo.priceBs > 0 ? ` / Bs. ${Number(activo.priceBs).toFixed(2)}` : '');
+
+        const boxCond = document.getElementById('viaje-datos-conductor');
+        const btnCancel = document.getElementById('btn-cancelar-viaje');
+
+        if (activo.driverId) {
+          boxCond.classList.remove('hidden');
+          document.getElementById('cond-nombre').textContent = `Conductor: ${activo.driverName}`;
+          document.getElementById('cond-vehiculo').textContent = `${activo.driverVehicle || 'Vehículo'} • Placa: ${activo.driverPlate || '---'}`;
+          document.getElementById('cond-telefono').textContent = `WhatsApp / Tel: ${activo.driverPhone || '---'}`;
+
+          if (activo.driverPagoMovil) {
+            const pm = activo.driverPagoMovil;
+            document.getElementById('cond-pagomovil').innerHTML =
+              `<strong>Pago Móvil del Conductor:</strong><br>Banco: ${pm.bank} • C.I.: ${pm.ci} • Tel: ${pm.phone}`;
+          }
+        } else {
+          boxCond.classList.add('hidden');
+        }
+
+        btnCancel.classList.toggle('hidden', activo.status === 'in_progress');
+      });
+    }
+
+    async function cancelarViajeActivo() {
+      if (!viajeActivoId) return;
+      await db.ref('trips/' + viajeActivoId).update({ status: 'cancelled', cancelledAt: Date.now() });
+    }
+  </script>
+</body>
+</html>
