@@ -8,23 +8,32 @@ function formatUsdToBs(usdAmount) {
 function getScheduleSurchargeInfo(dateObj) {
   const d = dateObj instanceof Date ? dateObj : new Date();
   const h = d.getHours();
-  if (h >= 19 && h <= 20) return { pct: 25, mult: 1.25, label: 'Recargo +25% (7pm - 9pm)' };
-  if (h >= 21 && h <= 23) return { pct: 50, mult: 1.50, label: 'Recargo +50% (9pm - 12am)' };
-  if (h >= 0 && h <= 5) return { pct: 75, mult: 1.75, label: 'Recargo +75% (12am - 6am)' };
-  return { pct: 0, mult: 1.00, label: 'Tarifa Diurna' };
+  if (h >= 0 && h < 6) return { pct: 75, mult: 1.75, label: 'Recargo +75% (12am - 6am)' };
+  if (h >= 6 && h < 9) return { pct: 25, mult: 1.25, label: 'Recargo +25% (6am - 9am)' };
+  if (h >= 9 && h < 12) return { pct: 50, mult: 1.50, label: 'Recargo +50% (9am - 12pm)' };
+  return { pct: 0, mult: 1.00, label: 'Tarifa Estándar' };
 }
 
 function getServicePriceUsd(serviceKey, km) {
-  const t = appState.tariffs;
+  const t = appState.tariffs || {};
   const sched = getScheduleSurchargeInfo(new Date());
-  let base = 0;
-  if (serviceKey === 'Moto Go') {
-    base = Math.max(Number(t.motoMin), Number(t.motoMin) + (km * Number(t.motoKm)));
-  } else if (serviceKey === 'Carro Go') {
-    base = Math.max(Number(t.carroMin), Number(t.carroMin) + (km * Number(t.carroKm)));
+  const distKm = Math.max(0, Number(km) || 0);
+
+  let minFare = 1.1;
+  let perKm = 0.35;
+
+  if (serviceKey === 'Carro Go') {
+    minFare = Number(t.carroMin) || 2.0;
+    perKm = Number(t.carroKm) || 0.65;
+  } else if (serviceKey === 'Envío Express') {
+    minFare = Number(t.envioMin) || 1.3;
+    perKm = Number(t.envioKm) || 0.45;
   } else {
-    base = Math.max(Number(t.envioMin), Number(t.envioMin) + (km * Number(t.envioKm)));
+    minFare = Number(t.motoMin) || 1.1;
+    perKm = Number(t.motoKm) || 0.35;
   }
+
+  const base = Math.max(minFare, distKm * perKm);
   return Number((base * sched.mult).toFixed(2));
 }
 
