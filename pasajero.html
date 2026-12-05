@@ -243,6 +243,7 @@
     let ratedTripsSet = new Set();
     let pendingRateTripId = null, selectedDrvStarVal = 5;
     let openPasChatTripId = null, lastPasChatCount = 0;
+    let pasSyncTimer = null;
 
     function applyPasSheetHeight(modeOrExpand) {
       const expand = typeof modeOrExpand === 'boolean'
@@ -507,7 +508,7 @@
         status: 'searching',
         createdAt: new Date().toLocaleString()
       });
-      await syncFromCloud(renderPassengerScreen);
+      await refreshPassengerData(true);
       showToast('Buscando conductor cercano...');
     }
 
@@ -515,8 +516,34 @@
       if (!confirm('¿Cancelar la solicitud?')) return;
       closePasTripChat();
       await cloudPatch('trips/' + tripId, { status: 'cancelled', cancelledBy: 'passenger', completedAt: new Date().toLocaleString() });
-      await syncFromCloud(renderPassengerScreen);
+      await refreshPassengerData(true);
       showToast('Solicitud cancelada');
+    }
+
+    function renderPasHistoryContent() {
+      const me = getActiveUser();
+      if (!me) return;
+      const myTrips = (appState.trips || []).filter(t => t.passengerId === me.id && ['completed', 'cancelled'].includes(t.status));
+      document.getElementById('pas-acc-name').textContent = me.name || 'Pasajero';
+      document.getElementById('pas-acc-phone').textContent = me.phone || '';
+      if (me.selfieImg) document.getElementById('pas-avatar').src = me.selfieImg;
+      document.getElementById('btn-back-to-driver').classList.toggle('hidden', me.role !== 'driver');
+      document.getElementById('pas-acc-trips').textContent = `${myTrips.filter(t => t.status === 'completed').length} viajes realizados`;
+
+      const listEl = document.getElementById('pas-history-list');
+      if (listEl) {
+        listEl.innerHTML = myTrips.length
+          ? myTrips.map(t => `
+            <div class="bg-white/5 border border-white/10 rounded-2xl p-3 flex items-center justify-between text-xs">
+              <div class="truncate pr-2">
+                <p class="font-black truncate">${t.originText} → ${t.destText}</p>
+                <p class="text-[11px] text-gray-400">${t.createdAt || ''}</p>
+              </div>
+              <span class="font-black ${t.status === 'completed' ? 'text-[#27e838]' : 'text-red-400'}">${t.status === 'completed' ? '$' + Number(t.priceUsd).toFixed(2) : 'Cancelado'}</span>
+            </div>
+          `).join('')
+          : '<p class="text-xs text-gray-500">Aún no tienes viajes en tu historial.</p>';
+      }
     }
 
     function renderPassengerScreen() {
@@ -589,6 +616,25 @@
           document.getElementById('rate-driver-modal').classList.remove('hidden');
         }
       }
+
+      if (!document.getElementById('pas-account-drawer').classList.contains('hidden')) {
+        renderPasHistoryContent();
+      }
+    }
+
+    async function refreshPassengerData(forceRender = false) {
+      if (forceRender) renderPassengerScreen();
+      if (typeof syncFromCloud === 'function') {
+        try {
+          await syncFromCloud(() => {
+            renderPassengerScreen();
+          });
+        } catch (_) {
+          renderPassengerScreen();
+        }
+      } else {
+        renderPassengerScreen();
+      }
     }
 
     function openPasTripChat(tripId) {
@@ -647,7 +693,7 @@
       await cloudPut('trips/' + tripId + '/chat/' + msgId, {
         id: msgId, from: 'passenger', text, time, ts: Date.now(), readByDriver: false, readByPassenger: true
       });
-      await syncFromCloud(renderPassengerScreen);
+      await refreshPassengerData(true);
     }
 
     function selectDrvStar(val) {
@@ -659,33 +705,16 @@
       if (pendingRateTripId) await cloudPatch('trips/' + pendingRateTripId, { driverRating: selectedDrvStarVal });
       document.getElementById('rate-driver-modal').classList.add('hidden');
       showToast('¡Gracias por calificar! (' + selectedDrvStarVal + ' ★)');
+      await refreshPassengerData(true);
     }
 
-    function openPasMenu() {
+    async function openPasMenu() {
       const me = getActiveUser();
       if (!me) return;
-      document.getElementById('pas-acc-name').textContent = me.name || 'Pasajero';
-      document.getElementById('pas-acc-phone').textContent = me.phone || '';
-      if (me.selfieImg) document.getElementById('pas-avatar').src = me.selfieImg;
-      document.getElementById('btn-back-to-driver').classList.toggle('hidden', me.role !== 'driver');
-
-      const myTrips = (appState.trips || []).filter(t => t.passengerId === me.id && ['completed', 'cancelled'].includes(t.status));
-      document.getElementById('pas-acc-trips').textContent = `${myTrips.filter(t => t.status === 'completed').length} viajes realizados`;
-
-      const listEl = document.getElementById('pas-history-list');
-      listEl.innerHTML = myTrips.length
-        ? myTrips.map(t => `
-          <div class="bg-white/5 border border-white/10 rounded-2xl p-3 flex items-center justify-between text-xs">
-            <div class="truncate pr-2">
-              <p class="font-black truncate">${t.originText} → ${t.destText}</p>
-              <p class="text-[11px] text-gray-400">${t.createdAt || ''}</p>
-            </div>
-            <span class="font-black ${t.status === 'completed' ? 'text-[#27e838]' : 'text-red-400'}">${t.status === 'completed' ? '$' + Number(t.priceUsd).toFixed(2) : 'Cancelado'}</span>
-          </div>
-        `).join('')
-        : '<p class="text-xs text-gray-500">Aún no tienes viajes en tu historial.</p>';
-
+      renderPasHistoryContent();
       document.getElementById('pas-account-drawer').classList.remove('hidden');
+      await refreshPassengerData(false);
+      renderPasHistoryContent();
     }
 
     function closePasMenu() {
@@ -702,17 +731,28 @@
     setupPasSheetDrag();
     initPassengerMap();
     if (typeof loadLocalSession === 'function') loadLocalSession();
+    renderPassengerScreen();
+
     if (typeof auth !== 'undefined') {
       auth.onAuthStateChanged(async user => {
         if (!user) { window.location.href = 'index.html'; return; }
         appState.activeUserId = user.uid;
-        await syncFromCloud(() => {
-          const me = getActiveUser();
-          if (!me || !me.approved || me.blocked) { window.location.href = 'index.html'; return; }
-          renderPassengerScreen();
-        });
+        await refreshPassengerData(true);
+        const me = getActiveUser();
+        if (!me || !me.approved || me.blocked) { window.location.href = 'index.html'; return; }
+        renderPassengerScreen();
       });
-      setInterval(() => { if (auth.currentUser) syncFromCloud(renderPassengerScreen); }, 4000);
+      clearInterval(pasSyncTimer);
+      pasSyncTimer = setInterval(() => {
+        if (typeof auth !== 'undefined' && auth.currentUser) {
+          refreshPassengerData(false);
+        } else {
+          renderPassengerScreen();
+        }
+      }, 3000);
+    } else {
+      clearInterval(pasSyncTimer);
+      pasSyncTimer = setInterval(() => refreshPassengerData(false), 3000);
     }
   </script>
 </body>
