@@ -5,13 +5,13 @@
 const OWNER_UID = '9ZBIUfBl1VX6ubsQA6m0wcCu68u2';
 
 const firebaseConfig = {
-  apiKey: "AIzaSyD-REEMPLAZA-CON-TU-API-KEY-REAL",
+  apiKey: "AIzaSyCeemA2DDXDg-wp2BWfnErEAtrOmjiZq8w",
   authDomain: "taxigo-ojeda.firebaseapp.com",
   databaseURL: "https://taxigo-ojeda-default-rtdb.firebaseio.com",
   projectId: "taxigo-ojeda",
-  storageBucket: "taxigo-ojeda.appspot.com",
-  messagingSenderId: "TU_SENDER_ID",
-  appId: "TU_APP_ID"
+  storageBucket: "taxigo-ojeda.firebasestorage.app",
+  messagingSenderId: "555461919124",
+  appId: "1:555461919124:web:74b9bfbc580e869895cf81"
 };
 
 if (!firebase.apps.length) {
