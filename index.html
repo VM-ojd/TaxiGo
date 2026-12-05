@@ -80,14 +80,14 @@
         </div>
       </div>
 
-      <!-- Foto de Perfil (Para Pasajero y Conductor) -->
+      <!-- Foto de Perfil -->
       <div>
-        <label class="block text-xs text-slate-400 mb-1">📸 Foto de Perfil (Opcional para pasajero / Obligatoria conductor)</label>
+        <label class="block text-xs text-slate-400 mb-1">📸 1. Foto de Perfil (Obligatoria para conductor)</label>
         <input id="reg-photo-profile" type="file" accept="image/*"
-          class="w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-emerald-400 bg-slate-950 border border-slate-800 rounded-xl p-1.5" />
+          class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-emerald-400 bg-slate-950 border border-slate-800 rounded-xl p-1.5" />
       </div>
 
-      <!-- Campos y Fotos exclusivos si elige Conductor -->
+      <!-- Datos y 6 Documentos obligatorios si elige Conductor -->
       <div id="driver-extra-fields" class="hidden space-y-3 pt-2 border-t border-slate-800">
         <div class="grid grid-cols-2 gap-2">
           <div>
@@ -109,15 +109,38 @@
           <input id="reg-veh-model" type="text" placeholder="Ej. Bera SBR Azul"
             class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-400" />
         </div>
+
+        <p class="text-xs font-bold text-emerald-400 pt-1">Documentación Obligatoria del Conductor:</p>
+
         <div>
-          <label class="block text-xs text-slate-400 mb-1">🪪 Foto Cédula / Licencia de Conducir</label>
-          <input id="reg-photo-doc" type="file" accept="image/*"
-            class="w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-emerald-400 bg-slate-950 border border-slate-800 rounded-xl p-1.5" />
+          <label class="block text-xs text-slate-400 mb-1">🪪 2. Foto de Cédula de Identidad</label>
+          <input id="reg-photo-cedula" type="file" accept="image/*"
+            class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-emerald-400 bg-slate-950 border border-slate-800 rounded-xl p-1.5" />
         </div>
         <div>
-          <label class="block text-xs text-slate-400 mb-1">🏍️ Foto del Vehículo (que se vea la placa)</label>
+          <label class="block text-xs text-slate-400 mb-1">🚘 3. Foto de Licencia de Conducir</label>
+          <input id="reg-photo-licencia" type="file" accept="image/*"
+            class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-emerald-400 bg-slate-950 border border-slate-800 rounded-xl p-1.5" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">🩺 4. Foto de Carta Médica</label>
+          <input id="reg-photo-medica" type="file" accept="image/*"
+            class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-emerald-400 bg-slate-950 border border-slate-800 rounded-xl p-1.5" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">📄 5. Foto de Título / Carnet de Circulación</label>
+          <input id="reg-photo-titulo" type="file" accept="image/*"
+            class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-emerald-400 bg-slate-950 border border-slate-800 rounded-xl p-1.5" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">🛡️ 6. Foto de RCV (Seguro Responsabilidad Civil)</label>
+          <input id="reg-photo-rcv" type="file" accept="image/*"
+            class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-emerald-400 bg-slate-950 border border-slate-800 rounded-xl p-1.5" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">🏍️ 7. Foto del Vehículo donde se vea la Placa</label>
           <input id="reg-photo-vehicle" type="file" accept="image/*"
-            class="w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-emerald-400 bg-slate-950 border border-slate-800 rounded-xl p-1.5" />
+            class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-emerald-400 bg-slate-950 border border-slate-800 rounded-xl p-1.5" />
         </div>
       </div>
 
@@ -172,7 +195,6 @@
       document.getElementById('driver-extra-fields').classList.toggle('hidden', !esConductor);
     }
 
-    // Comprimir imagen antes de guardar en Firebase
     function comprimirFoto(inputId) {
       return new Promise((resolve) => {
         const input = document.getElementById(inputId);
@@ -185,7 +207,7 @@
           const img = new Image();
           img.onload = () => {
             const canvas = document.createElement('canvas');
-            const max = 650;
+            const max = 600;
             let w = img.width;
             let h = img.height;
             if (w > max || h > max) {
@@ -195,7 +217,7 @@
             canvas.width = w;
             canvas.height = h;
             canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL('image/jpeg', 0.65));
+            resolve(canvas.toDataURL('image/jpeg', 0.60));
           };
           img.onerror = () => resolve('');
           img.src = ev.target.result;
@@ -233,24 +255,45 @@
       document.getElementById('auth-msg').classList.add('hidden');
 
       if (role === 'driver') {
-        if (!document.getElementById('reg-photo-profile').files[0] ||
-            !document.getElementById('reg-photo-doc').files[0] ||
-            !document.getElementById('reg-photo-vehicle').files[0]) {
-          mostrarError('Como conductor debes subir las 3 fotos: perfil, cédula/licencia y vehículo.');
+        const faltan = [
+          'reg-photo-profile',
+          'reg-photo-cedula',
+          'reg-photo-licencia',
+          'reg-photo-medica',
+          'reg-photo-titulo',
+          'reg-photo-rcv',
+          'reg-photo-vehicle'
+        ].some((id) => !document.getElementById(id).files[0]);
+
+        if (faltan) {
+          mostrarError('Debes subir las 7 fotos: Perfil, Cédula, Licencia, Carta Médica, Título, RCV y Vehículo con Placa.');
           return;
         }
       }
 
       btn.disabled = true;
-      btn.textContent = 'Subiendo fotos y creando cuenta...';
+      btn.textContent = 'Subiendo documentos y creando cuenta...';
 
       try {
         const email = document.getElementById('reg-email').value.trim();
         const pass = document.getElementById('reg-pass').value;
 
         const photoProfile = await comprimirFoto('reg-photo-profile');
-        const photoDoc = role === 'driver' ? await comprimirFoto('reg-photo-doc') : '';
-        const photoVehicle = role === 'driver' ? await comprimirFoto('reg-photo-vehicle') : '';
+        let docsConductor = {};
+
+        if (role === 'driver') {
+          docsConductor = {
+            vehicleType: document.getElementById('reg-veh-type').value,
+            plate: document.getElementById('reg-plate').value.trim().toUpperCase(),
+            vehicleModel: document.getElementById('reg-veh-model').value.trim(),
+            photoCedula: await comprimirFoto('reg-photo-cedula'),
+            photoLicencia: await comprimirFoto('reg-photo-licencia'),
+            photoMedica: await comprimirFoto('reg-photo-medica'),
+            photoTitulo: await comprimirFoto('reg-photo-titulo'),
+            photoRcv: await comprimirFoto('reg-photo-rcv'),
+            photoVehicle: await comprimirFoto('reg-photo-vehicle')
+          };
+        }
 
         const cred = await auth.createUserWithEmailAndPassword(email, pass);
         const uid = cred.user.uid;
@@ -262,19 +305,12 @@
           email,
           role,
           photoProfile,
+          ...docsConductor,
           approved: role === 'passenger',
           blocked: false,
           online: false,
           createdAt: Date.now()
         };
-
-        if (role === 'driver') {
-          nuevoPerfil.vehicleType = document.getElementById('reg-veh-type').value;
-          nuevoPerfil.plate = document.getElementById('reg-plate').value.trim().toUpperCase();
-          nuevoPerfil.vehicleModel = document.getElementById('reg-veh-model').value.trim();
-          nuevoPerfil.photoDoc = photoDoc;
-          nuevoPerfil.photoVehicle = photoVehicle;
-        }
 
         await db.ref('users/' + uid).set(nuevoPerfil);
         redirigirPorRol(uid, nuevoPerfil);
