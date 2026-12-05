@@ -33,12 +33,12 @@
       transition: max-height 0.22s ease, height 0.22s ease !important;
     }
     .pas-sheet-compact {
-      max-height: 62vh !important;
+      max-height: 46vh !important;
       height: auto !important;
     }
     .pas-sheet-full {
-      max-height: 92vh !important;
-      height: 92vh !important;
+      max-height: 88vh !important;
+      height: 88vh !important;
     }
   </style>
 </head>
@@ -64,85 +64,133 @@
     </button>
   </header>
 
-  <!-- PANEL INFERIOR DEL PASAJERO -->
-  <div id="pas-bottom-sheet" class="pas-sheet-compact fixed bottom-0 inset-x-0 z-30 bg-white rounded-t-3xl shadow-[0_-12px_35px_rgba(0,0,0,0.45)] border-t border-gray-200 px-5 pt-2.5 pb-5 max-w-lg mx-auto overflow-y-auto">
-    <div id="pas-sheet-handle" onclick="togglePasSheetTop()" class="py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer">
-      <div class="w-12 h-1.5 bg-gray-300 rounded-full"></div>
-      <span id="pas-sheet-hint" class="text-[10px] font-bold text-gray-400">▲ Toca o desliza para expandir</span>
+  <!-- PANEL INFERIOR COMPACTO EN 3 PASOS -->
+  <div id="pas-bottom-sheet" class="pas-sheet-compact fixed bottom-0 inset-x-0 z-30 bg-white rounded-t-3xl shadow-[0_-12px_35px_rgba(0,0,0,0.45)] border-t border-gray-200 px-4 pt-2 pb-4 max-w-lg mx-auto overflow-y-auto">
+    <!-- BARRA DE EXPANSIÓN + INDICADOR DE 3 PASOS -->
+    <div id="pas-sheet-handle" onclick="togglePasSheetTop()" class="py-1 flex flex-col items-center justify-center gap-1 cursor-pointer">
+      <div class="w-10 h-1 bg-gray-300 rounded-full"></div>
+      <div id="pas-steps-dots" class="flex items-center gap-1.5 pt-0.5">
+        <span id="step-dot-1" class="h-1.5 w-6 rounded-full bg-[#00b14f] transition-all"></span>
+        <span id="step-dot-2" class="h-1.5 w-2 rounded-full bg-gray-300 transition-all"></span>
+        <span id="step-dot-3" class="h-1.5 w-2 rounded-full bg-gray-300 transition-all"></span>
+      </div>
     </div>
 
-    <!-- VISTA SOLICITAR CARRERA -->
-    <div id="pas-request-view" class="space-y-3 mt-1">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-base font-black text-gray-900">¿A dónde vas hoy?</h2>
-          <p class="text-[11px] text-gray-500 font-semibold">Toca el mapa o escribe las direcciones</p>
-        </div>
-        <div class="flex bg-gray-100 p-1 rounded-xl text-[11px] font-black">
-          <button type="button" id="pin-mode-origin" onclick="setMapTapTarget('origin')" class="px-2.5 py-1 rounded-lg bg-[#00b14f] text-white">Pin A</button>
-          <button type="button" id="pin-mode-dest" onclick="setMapTapTarget('dest')" class="px-2.5 py-1 rounded-lg text-gray-600">Pin B</button>
-        </div>
-      </div>
+    <!-- FLUJO DE SOLICITUD EN 3 PANTALLAS -->
+    <div id="pas-request-view" class="mt-1">
 
-      <div class="space-y-2">
-        <div class="relative">
-          <span class="absolute left-3.5 top-3 text-xs">🟢</span>
-          <input type="text" id="pas-origin-input" oninput="handleAddressTyping('origin')" placeholder="Punto de recogida (ej. Plaza Bolívar)" class="w-full pl-9 pr-16 py-2.5 rounded-2xl bg-gray-100 border border-gray-200 text-xs font-bold text-gray-900 focus:outline-none focus:border-[#00b14f]" />
-          <button type="button" onclick="useCurrentGpsAsOrigin()" class="absolute right-2 top-1.5 px-2.5 py-1 rounded-xl bg-white border border-gray-200 text-[10px] font-black text-[#00b14f]">Mi GPS</button>
+      <!-- PANTALLA 1: SELECCIONAR ORIGEN Y DESTINO -->
+      <div id="pas-step-1" class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-black text-gray-900">1. ¿A dónde vas hoy?</h2>
+            <p class="text-[10px] text-gray-500 font-semibold">Toca el mapa o escribe la dirección</p>
+          </div>
+          <div class="flex bg-gray-100 p-0.5 rounded-xl text-[10px] font-black">
+            <button type="button" id="pin-mode-origin" onclick="setMapTapTarget('origin')" class="px-2.5 py-1 rounded-lg bg-[#00b14f] text-white">Pin A</button>
+            <button type="button" id="pin-mode-dest" onclick="setMapTapTarget('dest')" class="px-2.5 py-1 rounded-lg text-gray-600">Pin B</button>
+          </div>
         </div>
 
-        <div class="relative">
-          <span class="absolute left-3.5 top-3 text-xs">🟠</span>
-          <input type="text" id="pas-dest-input" oninput="handleAddressTyping('dest')" placeholder="¿A dónde vas? (ej. CC Tamare, Las Morochas)" class="w-full pl-9 pr-3 py-2.5 rounded-2xl bg-gray-100 border border-gray-200 text-xs font-bold text-gray-900 focus:outline-none focus:border-[#00b14f]" />
+        <div class="space-y-1.5">
+          <div class="relative">
+            <span class="absolute left-3 top-2.5 text-xs">🟢</span>
+            <input type="text" id="pas-origin-input" oninput="handleAddressTyping('origin')" placeholder="Punto de recogida (ej. Plaza Bolívar)" class="w-full pl-8 pr-14 py-2 rounded-xl bg-gray-100 border border-gray-200 text-xs font-bold text-gray-900 focus:outline-none focus:border-[#00b14f]" />
+            <button type="button" onclick="useCurrentGpsAsOrigin()" class="absolute right-1.5 top-1 px-2 py-1 rounded-lg bg-white border border-gray-200 text-[10px] font-black text-[#00b14f]">Mi GPS</button>
+          </div>
+
+          <div class="relative">
+            <span class="absolute left-3 top-2.5 text-xs">🟠</span>
+            <input type="text" id="pas-dest-input" oninput="handleAddressTyping('dest')" placeholder="¿A dónde vas? (ej. CC Tamare, Las Morochas)" class="w-full pl-8 pr-3 py-2 rounded-xl bg-gray-100 border border-gray-200 text-xs font-bold text-gray-900 focus:outline-none focus:border-[#00b14f]" />
+          </div>
+
+          <div id="pas-address-suggestions" class="hidden bg-white border border-gray-200 rounded-xl shadow-lg divide-y divide-gray-100 max-h-28 overflow-y-auto text-xs"></div>
         </div>
 
-        <div id="pas-address-suggestions" class="hidden bg-white border border-gray-200 rounded-2xl shadow-lg divide-y divide-gray-100 max-h-36 overflow-y-auto text-xs"></div>
-      </div>
-
-      <!-- 3 BOTONES DE VEHÍCULO / SERVICIO: MOTO, CARRO Y ENVÍO -->
-      <div class="grid grid-cols-3 gap-2">
-        <button type="button" id="srv-moto" onclick="selectPasService('Moto')" class="p-2.5 rounded-2xl border-2 border-[#00b14f] bg-[#00b14f]/10 text-center flex flex-col items-center justify-between">
-          <span class="text-lg">🏍️</span>
-          <p class="text-xs font-black text-gray-900 mt-0.5">Moto</p>
-          <p class="text-[9px] font-bold text-gray-500">Min $1.10</p>
-          <span id="srv-moto-price" class="text-xs font-black text-[#00b14f] mt-1">$1.10</span>
-        </button>
-
-        <button type="button" id="srv-carro" onclick="selectPasService('Carro')" class="p-2.5 rounded-2xl border border-gray-200 bg-gray-50 text-center flex flex-col items-center justify-between">
-          <span class="text-lg">🚗</span>
-          <p class="text-xs font-black text-gray-900 mt-0.5">Carro</p>
-          <p class="text-[9px] font-bold text-gray-500">Min $2.90</p>
-          <span id="srv-carro-price" class="text-xs font-black text-gray-800 mt-1">$2.90</span>
-        </button>
-
-        <button type="button" id="srv-envio" onclick="selectPasService('Envío')" class="p-2.5 rounded-2xl border border-gray-200 bg-gray-50 text-center flex flex-col items-center justify-between">
-          <span class="text-lg">📦</span>
-          <p class="text-xs font-black text-gray-900 mt-0.5">Envío</p>
-          <p class="text-[9px] font-bold text-gray-500">Delivery</p>
-          <span id="srv-envio-price" class="text-xs font-black text-gray-800 mt-1">$1.20</span>
+        <button type="button" onclick="goToPasStep(2)" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-black shadow-md active:scale-95 transition">
+          Siguiente: Elegir Vehículo →
         </button>
       </div>
 
-      <!-- MÉTODO DE PAGO Y TARIFA -->
-      <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3 flex items-center justify-between gap-2">
-        <div>
-          <p class="text-[10px] font-bold text-gray-400 uppercase">Tarifa (<span id="pas-est-km">1.0 km</span> · <span id="pas-srv-label">Moto</span>)</p>
-          <p class="text-lg font-black text-gray-900"><span id="pas-est-usd">$1.10</span> <span class="text-xs font-bold text-gray-500">/ Bs. <span id="pas-est-bs">49.50</span></span></p>
+      <!-- PANTALLA 2: SELECCIONAR VEHÍCULO O SERVICIO -->
+      <div id="pas-step-2" class="hidden space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-black text-gray-900">2. Elige vehículo o servicio</h2>
+            <p id="step2-route-summary" class="text-[10px] text-gray-500 font-semibold truncate max-w-[230px]">Distancia: 1.00 km</p>
+          </div>
+          <span id="step2-km-badge" class="px-2.5 py-1 rounded-full bg-gray-100 text-[10px] font-black text-gray-700">1.00 km</span>
         </div>
-        <select id="pas-payment-method" class="px-3 py-2 rounded-xl bg-white border border-gray-300 text-xs font-black text-gray-900 focus:outline-none">
-          <option value="Pago Móvil">📲 Pago Móvil</option>
-          <option value="Efectivo USD">💵 Efectivo $</option>
-          <option value="Efectivo Bs">💴 Efectivo Bs.</option>
-        </select>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" id="srv-moto" onclick="selectPasService('Moto')" class="p-2.5 rounded-2xl border-2 border-[#00b14f] bg-[#00b14f]/10 text-center flex flex-col items-center justify-between">
+            <span class="text-xl">🏍️</span>
+            <p class="text-xs font-black text-gray-900 mt-0.5">Moto</p>
+            <p class="text-[9px] font-bold text-gray-500">Min $1.10</p>
+            <span id="srv-moto-price" class="text-xs font-black text-[#00b14f] mt-1">$1.10</span>
+          </button>
+
+          <button type="button" id="srv-carro" onclick="selectPasService('Carro')" class="p-2.5 rounded-2xl border border-gray-200 bg-gray-50 text-center flex flex-col items-center justify-between">
+            <span class="text-xl">🚗</span>
+            <p class="text-xs font-black text-gray-900 mt-0.5">Carro</p>
+            <p class="text-[9px] font-bold text-gray-500">Min $2.90</p>
+            <span id="srv-carro-price" class="text-xs font-black text-gray-800 mt-1">$2.90</span>
+          </button>
+
+          <button type="button" id="srv-envio" onclick="selectPasService('Envío')" class="p-2.5 rounded-2xl border border-gray-200 bg-gray-50 text-center flex flex-col items-center justify-between">
+            <span class="text-xl">📦</span>
+            <p class="text-xs font-black text-gray-900 mt-0.5">Envío</p>
+            <p class="text-[9px] font-bold text-gray-500">Delivery</p>
+            <span id="srv-envio-price" class="text-xs font-black text-gray-800 mt-1">$1.20</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-12 gap-2">
+          <button type="button" onclick="goToPasStep(1)" class="col-span-4 py-3 rounded-2xl bg-gray-100 text-gray-700 text-xs font-black active:scale-95">
+            ← Atrás
+          </button>
+          <button type="button" onclick="goToPasStep(3)" class="col-span-8 py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-black shadow-md active:scale-95">
+            Siguiente: Método de Pago →
+          </button>
+        </div>
       </div>
 
-      <button type="button" id="btn-request-ride" onclick="submitPassengerRideRequest()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg active:scale-95 transition">
-        Pedir Moto TaxiGo Ahora
-      </button>
+      <!-- PANTALLA 3: DATOS DE PAGO Y CONFIRMAR SOLICITUD -->
+      <div id="pas-step-3" class="hidden space-y-2.5">
+        <div class="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-2xl px-3.5 py-2.5">
+          <div>
+            <p class="text-[10px] font-bold text-gray-400 uppercase">Total (<span id="pas-est-km">1.00 km</span> · <span id="pas-srv-label">Moto</span>)</p>
+            <p class="text-base font-black text-gray-900"><span id="pas-est-usd">$1.10</span> <span class="text-xs font-bold text-gray-500">/ Bs. <span id="pas-est-bs">49.50</span></span></p>
+          </div>
+          <span class="px-2.5 py-1 rounded-xl bg-[#00b14f]/15 text-[#00b14f] text-[10px] font-black">Paso 3 de 3</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" id="pay-btn-pm" onclick="selectPasPaymentMethod('Pago Móvil')" class="py-2.5 px-2 rounded-xl border-2 border-[#00b14f] bg-[#00b14f]/10 text-[11px] font-black text-gray-900 text-center">
+            📲 Pago Móvil
+          </button>
+          <button type="button" id="pay-btn-usd" onclick="selectPasPaymentMethod('Efectivo USD')" class="py-2.5 px-2 rounded-xl border border-gray-200 bg-gray-50 text-[11px] font-black text-gray-700 text-center">
+            💵 Efectivo $
+          </button>
+          <button type="button" id="pay-btn-bs" onclick="selectPasPaymentMethod('Efectivo Bs')" class="py-2.5 px-2 rounded-xl border border-gray-200 bg-gray-50 text-[11px] font-black text-gray-700 text-center">
+            💴 Efectivo Bs.
+          </button>
+        </div>
+
+        <div class="grid grid-cols-12 gap-2">
+          <button type="button" onclick="goToPasStep(2)" class="col-span-4 py-3 rounded-2xl bg-gray-100 text-gray-700 text-xs font-black active:scale-95">
+            ← Atrás
+          </button>
+          <button type="button" id="btn-request-ride" onclick="submitPassengerRideRequest()" class="col-span-8 py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-black shadow-md active:scale-95">
+            Pedir Moto Ahora
+          </button>
+        </div>
+      </div>
+
     </div>
 
     <!-- VISTA VIAJE EN CURSO / BUSCANDO -->
-    <div id="pas-active-view" class="hidden space-y-3 mt-1"></div>
+    <div id="pas-active-view" class="hidden space-y-2.5 mt-1"></div>
   </div>
 
   <!-- MODAL DESPLEGABLE DE PAGO MÓVIL Y REPORTE DE CAPTURE -->
@@ -380,7 +428,9 @@
     let originCoords = { lat: 10.2008, lng: -71.3125 };
     let destCoords = { lat: 10.2145, lng: -71.3040 };
     let mapTapTarget = 'dest';
+    let currentBookingStep = 1;
     let selectedService = 'Moto';
+    let selectedPaymentMethod = 'Pago Móvil';
     let estimatedKm = 1.0;
     let estimatedUsd = 1.10;
     let lastPasRouteKey = '';
@@ -393,10 +443,6 @@
     let isSubmittingTrip = false;
     let selectedProofDataUrl = '';
 
-    // Cálculo de respaldo idéntico al de tarifas-rutas.js:
-    // Moto: $1.10 hasta 1 km + $0.75 por cada km adicional
-    // Carro: $2.90 hasta 1 km + $1.15 por cada km adicional
-    // Envío: $1.20 hasta 1 km + $0.75 por cada km adicional
     function computeLocalFallbackFare(km, srv) {
       const d = Math.max(0, Number(km) || 0);
       if (srv === 'Carro') {
@@ -408,13 +454,46 @@
       return Number((d <= 1 ? 1.10 : 1.10 + (d - 1) * 0.75).toFixed(2));
     }
 
+    // ==================== NAVEGACIÓN DE 3 PASOS COMPACTOS ====================
+    function goToPasStep(step) {
+      if (step === 2) {
+        const originText = document.getElementById('pas-origin-input').value.trim();
+        const destText = document.getElementById('pas-dest-input').value.trim();
+        if (!originText || !destText) {
+          showToast('Escribe o marca origen y destino primero');
+          return;
+        }
+        document.getElementById('step2-route-summary').textContent = `${originText} → ${destText}`;
+        recalcPasQuoteAndRoute();
+      }
+
+      currentBookingStep = step;
+      [1, 2, 3].forEach(s => {
+        document.getElementById('pas-step-' + s).classList.toggle('hidden', s !== step);
+        const dot = document.getElementById('step-dot-' + s);
+        dot.className = s === step
+          ? 'h-1.5 w-6 rounded-full bg-[#00b14f] transition-all'
+          : 'h-1.5 w-2 rounded-full bg-gray-300 transition-all';
+      });
+
+      if (pasMap) setTimeout(() => pasMap.invalidateSize(), 120);
+    }
+
+    function selectPasPaymentMethod(method) {
+      selectedPaymentMethod = method;
+      const activeCls = 'py-2.5 px-2 rounded-xl border-2 border-[#00b14f] bg-[#00b14f]/10 text-[11px] font-black text-gray-900 text-center';
+      const inactiveCls = 'py-2.5 px-2 rounded-xl border border-gray-200 bg-gray-50 text-[11px] font-black text-gray-700 text-center';
+
+      document.getElementById('pay-btn-pm').className = method === 'Pago Móvil' ? activeCls : inactiveCls;
+      document.getElementById('pay-btn-usd').className = method === 'Efectivo USD' ? activeCls : inactiveCls;
+      document.getElementById('pay-btn-bs').className = method === 'Efectivo Bs' ? activeCls : inactiveCls;
+    }
+
     function togglePasSheetTop() {
       pasSheetExpanded = !pasSheetExpanded;
       const el = document.getElementById('pas-bottom-sheet');
-      const hint = document.getElementById('pas-sheet-hint');
       el.classList.toggle('pas-sheet-full', pasSheetExpanded);
       el.classList.toggle('pas-sheet-compact', !pasSheetExpanded);
-      hint.textContent = pasSheetExpanded ? '▼ Toca o desliza para bajar' : '▲ Toca o desliza para expandir';
       if (pasMap) setTimeout(() => pasMap.invalidateSize(), 240);
     }
 
@@ -520,7 +599,7 @@
           }
           box.innerHTML = list.map(item => {
             const shortName = item.display_name.split(',').slice(0, 3).join(', ');
-            return `<button type="button" onclick="pickSuggestedAddress('${field}', ${item.lat}, ${item.lon}, '${shortName.replace(/'/g, "\\'")}')" class="w-full px-3.5 py-2.5 text-left font-bold text-gray-800 hover:bg-gray-100 truncate">📍 ${shortName}</button>`;
+            return `<button type="button" onclick="pickSuggestedAddress('${field}', ${item.lat}, ${item.lon}, '${shortName.replace(/'/g, "\\'")}')" class="w-full px-3 py-2 text-left font-bold text-gray-800 hover:bg-gray-100 truncate">📍 ${shortName}</button>`;
           }).join('');
           box.classList.remove('hidden');
         } catch (_) {}
@@ -582,10 +661,10 @@
 
       document.getElementById('pas-srv-label').textContent = srv;
       document.getElementById('btn-request-ride').textContent = srv === 'Carro'
-        ? 'Pedir Carro TaxiGo Ahora'
+        ? 'Pedir Carro Ahora'
         : srv === 'Envío'
-          ? 'Pedir Delivery TaxiGo Ahora'
-          : 'Pedir Moto TaxiGo Ahora';
+          ? 'Pedir Envío Ahora'
+          : 'Pedir Moto Ahora';
 
       recalcPasQuoteAndRoute();
     }
@@ -648,6 +727,7 @@
       document.getElementById('srv-carro-price').textContent = '$' + Number(carroUsd).toFixed(2);
       document.getElementById('srv-envio-price').textContent = '$' + Number(envioUsd).toFixed(2);
 
+      document.getElementById('step2-km-badge').textContent = estimatedKm.toFixed(2) + ' km';
       document.getElementById('pas-est-km').textContent = estimatedKm.toFixed(2) + ' km';
       document.getElementById('pas-est-usd').textContent = '$' + Number(estimatedUsd).toFixed(2);
       document.getElementById('pas-est-bs').textContent = typeof formatUsdToBs === 'function'
@@ -671,6 +751,7 @@
       const originText = document.getElementById('pas-origin-input').value.trim();
       const destText = document.getElementById('pas-dest-input').value.trim();
       if (!originText || !destText) {
+        goToPasStep(1);
         showToast('Escribe origen y destino primero');
         return;
       }
@@ -679,11 +760,10 @@
       const btn = document.getElementById('btn-request-ride');
       const prevLabel = btn.textContent;
       btn.disabled = true;
-      btn.textContent = 'Buscando conductor...';
+      btn.textContent = 'Buscando...';
 
       try {
         const tripId = 'trip-' + Date.now();
-        const paymentMethod = document.getElementById('pas-payment-method').value;
         const newTrip = {
           id: tripId,
           status: 'searching',
@@ -693,7 +773,7 @@
           passengerAvatar: me.selfieImg || '',
           passengerRating: Number(me.rating || 5.0),
           serviceType: selectedService,
-          paymentMethod,
+          paymentMethod: selectedPaymentMethod,
           originText,
           destText,
           originLat: originCoords.lat,
@@ -707,6 +787,7 @@
         };
 
         await cloudPut('trips/' + tripId, newTrip);
+        goToPasStep(1);
         await syncFromCloud(renderPassengerScreen);
         showToast(`Solicitud de ${selectedService} enviada ✓`);
       } finally {
@@ -843,9 +924,11 @@
       const activeTrip = getMyActivePasTrip();
       const reqView = document.getElementById('pas-request-view');
       const actView = document.getElementById('pas-active-view');
+      const dots = document.getElementById('pas-steps-dots');
 
       if (!activeTrip) {
         reqView.classList.remove('hidden');
+        dots.classList.remove('hidden');
         actView.classList.add('hidden');
         pasLastChatCount = 0;
         if (pasDriverMarker && pasMap) {
@@ -856,16 +939,17 @@
       }
 
       reqView.classList.add('hidden');
+      dots.classList.add('hidden');
       actView.classList.remove('hidden');
 
       if (activeTrip.status === 'searching') {
         actView.innerHTML = `
-          <div class="text-center py-3 space-y-2.5">
-            <div class="w-12 h-12 mx-auto rounded-full border-4 border-[#00b14f] border-t-transparent animate-spin"></div>
-            <h3 class="text-base font-black text-gray-900">Buscando ${activeTrip.serviceType || 'conductor'} cercano...</h3>
-            <p class="text-xs text-gray-500 font-semibold">${activeTrip.originText} → ${activeTrip.destText}</p>
-            <p class="text-sm font-black text-[#00b14f]">$${Number(activeTrip.priceUsd).toFixed(2)} · Bs. ${formatUsdToBs(activeTrip.priceUsd)} (${activeTrip.paymentMethod})</p>
-            <button type="button" onclick="cancelPassengerTrip('${activeTrip.id}')" class="mt-2 px-5 py-2.5 rounded-2xl bg-red-50 text-red-600 border border-red-200 text-xs font-black">
+          <div class="text-center py-2 space-y-2">
+            <div class="w-10 h-10 mx-auto rounded-full border-4 border-[#00b14f] border-t-transparent animate-spin"></div>
+            <h3 class="text-sm font-black text-gray-900">Buscando ${activeTrip.serviceType || 'conductor'} cercano...</h3>
+            <p class="text-[11px] text-gray-500 font-semibold truncate">${activeTrip.originText} → ${activeTrip.destText}</p>
+            <p class="text-xs font-black text-[#00b14f]">$${Number(activeTrip.priceUsd).toFixed(2)} · Bs. ${formatUsdToBs(activeTrip.priceUsd)} (${activeTrip.paymentMethod})</p>
+            <button type="button" onclick="cancelPassengerTrip('${activeTrip.id}')" class="px-5 py-2 rounded-xl bg-red-50 text-red-600 border border-red-200 text-xs font-black">
               Cancelar búsqueda
             </button>
           </div>
@@ -907,27 +991,27 @@
 
       const pmActionBtn = !isCashOnly
         ? activeTrip.paymentConfirmedByDriver
-          ? `<div class="w-full py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-black text-center">✓ Pago Móvil confirmado por el conductor</div>`
+          ? `<div class="w-full py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-black text-center">✓ Pago Móvil confirmado por el conductor</div>`
           : activeTrip.paymentProofImg
-            ? `<button type="button" onclick="openPasPagoMovilModal()" class="w-full py-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-800 text-xs font-black text-center">⏳ Capture enviado · Esperando confirmación (Ver / Cambiar)</button>`
-            : `<button type="button" onclick="openPasPagoMovilModal()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black shadow-md active:scale-95">📲 Ver Datos Pago Móvil y Reportar Pago</button>`
+            ? `<button type="button" onclick="openPasPagoMovilModal()" class="w-full py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-xs font-black text-center">⏳ Capture enviado · Ver / Cambiar</button>`
+            : `<button type="button" onclick="openPasPagoMovilModal()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white text-xs font-black shadow-md active:scale-95">📲 Ver Datos Pago Móvil y Reportar Pago</button>`
         : '';
 
       actView.innerHTML = `
-        <div class="space-y-2.5">
+        <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <span class="px-3 py-1 rounded-full bg-[#00b14f]/15 text-[#00b14f] text-[11px] font-black">${stageBadge}</span>
+            <span class="px-2.5 py-1 rounded-full bg-[#00b14f]/15 text-[#00b14f] text-[10px] font-black">${stageBadge}</span>
             <span class="text-xs font-black text-gray-900">$${Number(activeTrip.priceUsd).toFixed(2)} · Bs. ${bsAmount}</span>
           </div>
 
-          <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3 flex items-center justify-between gap-2">
+          <div class="bg-gray-50 border border-gray-200 rounded-2xl p-2.5 flex items-center justify-between gap-2">
             <div>
-              <h3 class="text-sm font-black text-gray-900">${activeTrip.driverName || 'Conductor'}</h3>
-              <p class="text-xs font-bold text-gray-500">${activeTrip.driverVehicleType || activeTrip.serviceType || 'Moto'} ${activeTrip.driverVehicleModel || ''} · Placa: <span class="text-gray-900">${activeTrip.driverPlate || 'N/A'}</span></p>
+              <h3 class="text-xs font-black text-gray-900">${activeTrip.driverName || 'Conductor'}</h3>
+              <p class="text-[11px] font-bold text-gray-500">${activeTrip.driverVehicleType || activeTrip.serviceType || 'Moto'} ${activeTrip.driverVehicleModel || ''} · Placa: <span class="text-gray-900">${activeTrip.driverPlate || 'N/A'}</span></p>
             </div>
             <div class="flex gap-1.5">
-              <button type="button" onclick="dialPhoneNumber('${activeTrip.driverPhone || ''}')" class="w-10 h-10 rounded-xl bg-white border border-gray-200 flex items-center justify-center text-sm shadow-sm">📞</button>
-              <button type="button" onclick="openPasChat('${activeTrip.id}')" class="relative w-10 h-10 rounded-xl bg-[#00b14f] text-white flex items-center justify-center text-sm shadow-sm">
+              <button type="button" onclick="dialPhoneNumber('${activeTrip.driverPhone || ''}')" class="w-9 h-9 rounded-xl bg-white border border-gray-200 flex items-center justify-center text-sm shadow-sm">📞</button>
+              <button type="button" onclick="openPasChat('${activeTrip.id}')" class="relative w-9 h-9 rounded-xl bg-[#00b14f] text-white flex items-center justify-center text-sm shadow-sm">
                 💬
                 ${unreadFromDrv > 0 ? `<span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] font-black flex items-center justify-center">${unreadFromDrv}</span>` : ''}
               </button>
@@ -937,7 +1021,7 @@
           ${pmActionBtn}
 
           ${activeTrip.status === 'accepted' ? `
-            <button type="button" onclick="cancelPassengerTrip('${activeTrip.id}')" class="w-full py-2 text-center text-xs font-bold text-gray-400 hover:text-red-500">
+            <button type="button" onclick="cancelPassengerTrip('${activeTrip.id}')" class="w-full py-1.5 text-center text-[11px] font-bold text-gray-400 hover:text-red-500">
               Cancelar viaje
             </button>
           ` : ''}
