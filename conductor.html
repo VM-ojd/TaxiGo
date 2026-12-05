@@ -14,7 +14,22 @@
   <style>
     * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
     html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; }
-    #driver-map { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
+    #driver-map {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      background-color: #16222c;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+    .leaflet-container { z-index: 1 !important; width: 100% !important; height: 100% !important; }
+    .sheet-compact { max-height: 36vh; }
+    .sheet-mid { max-height: 62vh; }
+    .sheet-full { max-height: 88vh; }
   </style>
 </head>
 <body class="bg-[#0d1117] text-white select-none">
@@ -23,23 +38,28 @@
   <div id="driver-map"></div>
 
   <!-- CABECERA FLOTANTE TAXIGO -->
-  <header class="fixed top-3 left-3 right-3 z-20 flex items-center justify-between pointer-events-none">
+  <header class="fixed top-3 left-3 right-3 z-30 flex items-center justify-between pointer-events-none">
     <button type="button" onclick="openAccountDrawer()" class="pointer-events-auto px-3.5 py-2.5 rounded-2xl bg-[#11161f]/95 backdrop-blur border border-white/15 shadow-xl flex items-center gap-2 text-xs font-black text-white active:scale-95">
       <span class="text-[#00b14f] text-base">☰</span> Menú
     </button>
 
-    <div class="pointer-events-auto px-4 py-2 rounded-2xl bg-[#11161f]/95 backdrop-blur border border-white/15 shadow-xl flex items-center gap-2">
+    <div class="pointer-events-auto px-3.5 py-2 rounded-2xl bg-[#11161f]/95 backdrop-blur border border-white/15 shadow-xl flex items-center gap-2.5">
       <span class="font-black text-sm tracking-tight">Taxi<span class="text-[#00b14f]">Go</span></span>
       <span class="w-1.5 h-1.5 rounded-full bg-[#00b14f]"></span>
       <button type="button" onclick="openDriverSupportModal()" class="text-xs font-extrabold text-gray-300">🎧 Ayuda</button>
     </div>
 
-    <button type="button" onclick="centerDriverGps()" class="pointer-events-auto w-11 h-11 rounded-2xl bg-[#11161f]/95 backdrop-blur border border-white/15 shadow-xl flex items-center justify-center text-base text-[#00b14f] active:scale-95">
-      📍
-    </button>
+    <div class="pointer-events-auto flex items-center gap-1.5">
+      <button type="button" onclick="focusMapRouteOrDriver()" class="px-3 py-2.5 rounded-2xl bg-[#11161f]/95 backdrop-blur border border-[#00b14f]/40 shadow-xl flex items-center gap-1 text-xs font-black text-[#27e838] active:scale-95">
+        🗺️ Mapa
+      </button>
+      <button type="button" onclick="centerDriverGps()" class="w-10 h-10 rounded-2xl bg-[#11161f]/95 backdrop-blur border border-white/15 shadow-xl flex items-center justify-center text-base text-[#00b14f] active:scale-95">
+        📍
+      </button>
+    </div>
   </header>
 
-  <!-- ALERTA DESPLEGABLE DE CARRERA ENTRANTE (TEMPORIZADOR 5 SEGUNDOS) -->
+  <!-- ALERTA DESPLEGABLE DE CARRERA ENTRANTE (5 SEGUNDOS) -->
   <div id="incoming-ride-sheet" class="hidden fixed inset-x-3 top-16 z-40 bg-[#11161f] text-white rounded-3xl p-4 shadow-2xl border-2 border-[#00b14f]">
     <div class="flex items-center justify-between mb-2">
       <div class="flex items-center gap-2">
@@ -77,12 +97,16 @@
     </div>
   </div>
 
-  <!-- PANEL INFERIOR -->
-  <div id="driver-bottom-sheet" class="fixed bottom-0 inset-x-0 z-20 bg-[#11161f]/98 backdrop-blur rounded-t-3xl shadow-[0_-10px_35px_rgba(0,0,0,0.55)] border-t border-white/10 px-5 pt-3 pb-5 max-w-lg mx-auto">
-    <div onclick="toggleBottomSheetExpand()" class="w-12 h-1 bg-white/20 rounded-full mx-auto mb-3.5 cursor-pointer"></div>
+  <!-- PANEL INFERIOR DESLIZABLE DE 3 ALTURAS FIJAS -->
+  <div id="driver-bottom-sheet" class="sheet-compact fixed bottom-0 inset-x-0 z-30 bg-[#11161f]/98 backdrop-blur rounded-t-3xl shadow-[0_-10px_35px_rgba(0,0,0,0.65)] border-t border-white/10 px-5 pt-2.5 pb-5 max-w-lg mx-auto overflow-y-auto transition-[max-height] duration-200">
+    <!-- MANIJA ARRASTRABLE / CLICKEABLE PARA SUBIR HASTA ARRIBA O BAJAR -->
+    <div id="drv-sheet-handle" onclick="cycleDriverSheetHeight()" class="py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer">
+      <div class="w-12 h-1.5 bg-white/25 rounded-full"></div>
+      <span id="drv-sheet-state-hint" class="text-[10px] font-bold text-gray-400">▲ Toca o desliza para expandir</span>
+    </div>
 
     <!-- VISTA EN ESPERA -->
-    <div id="sheet-idle-view" class="space-y-3.5">
+    <div id="sheet-idle-view" class="space-y-3.5 mt-1">
       <div class="flex items-center justify-between gap-3">
         <div>
           <p id="waiting-status-text" class="text-sm font-black text-white">🟢 En línea · Buscando carreras</p>
@@ -108,11 +132,11 @@
         </div>
       </div>
 
-      <div id="expanded-pending-list" class="hidden max-h-44 overflow-y-auto space-y-2 pt-2 border-t border-white/10"></div>
+      <div id="expanded-pending-list" class="space-y-2 pt-2 border-t border-white/10"></div>
     </div>
 
-    <!-- VISTA VIAJE ACTIVO (DISEÑO TAXIGO COMPLETO) -->
-    <div id="sheet-active-trip-view" class="hidden space-y-3"></div>
+    <!-- VISTA VIAJE ACTIVO -->
+    <div id="sheet-active-trip-view" class="hidden space-y-3 mt-1"></div>
   </div>
 
   <!-- CHAT INTERNO EN TIEMPO REAL DEL VIAJE -->
@@ -129,10 +153,8 @@
       <button type="button" id="chat-call-btn" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-extrabold">📞 Llamar</button>
     </div>
 
-    <!-- Mensajes -->
     <div id="chat-messages-box" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
 
-    <!-- Respuestas rápidas + Caja de texto -->
     <div class="p-3 bg-[#161b26] border-t border-white/10 space-y-2.5">
       <div class="flex gap-1.5 overflow-x-auto pb-0.5">
         <button type="button" onclick="sendQuickChatMsg('Voy en camino 🏍️')" class="px-3 py-1.5 rounded-full bg-white/10 text-xs font-bold whitespace-nowrap active:bg-[#00b14f]">Voy en camino</button>
@@ -290,54 +312,195 @@
 
   <!-- MODAL CALIFICAR PASAJERO -->
   <div id="rate-passenger-modal" class="hidden fixed inset-0 z-[70] bg-black/85 flex items-center justify-center p-4">
-    <div class="bg-[#161b26] border border-white/15 text-white rounded-3xl p-5 max-w-sm w-full text-center space-y-3 shadow-2xl">
-      <p class="text-[10px] font-extrabold uppercase text-[#27e838]">Carrera Completada</p>
-      <h3 class="text-base font-black">Califica al Pasajero</h3>
-      <p id="rate-pas-name" class="text-xs text-gray-400">Pasajero</p>
-      <div class="flex justify-center gap-2 text-2xl py-2" id="rate-stars-row">
-        <button type="button" onclick="selectRateStar(1)">⭐</button>
-        <button type="button" onclick="selectRateStar(2)">⭐</button>
-        <button type="button" onclick="selectRateStar(3)">⭐</button>
-        <button type="button" onclick="selectRateStar(4)">⭐</button>
-        <button type="button" onclick="selectRateStar(5)">⭐</button>
+    <div class="bg-[#161b26] border border-white/15 text-white rounded-3xl p-5 max-w-sm w-full space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black">Califica a tu pasajero</h3>
+        <button type="button" onclick="skipPassengerRating()" class="w-8 h-8 rounded-xl bg-white/10 text-gray-300 text-xs font-black">✕</button>
       </div>
-      <button type="button" onclick="submitPassengerRating()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black">Guardar Calificación</button>
+
+      <div class="flex items-center gap-3">
+        <div id="rate-pas-initials" class="w-11 h-11 rounded-full bg-[#00b14f]/20 border border-[#00b14f]/40 text-[#27e838] font-black text-sm flex items-center justify-center shrink-0">
+          PA
+        </div>
+        <div class="min-w-0">
+          <p id="rate-pas-name" class="text-sm font-black text-white truncate">Pasajero</p>
+          <p class="text-xs text-gray-400">¿Cómo fue el viaje con este pasajero?</p>
+        </div>
+      </div>
+
+      <div class="text-center space-y-1.5 py-1">
+        <div class="flex justify-center gap-2 text-3xl" id="rate-stars-row">
+          <button type="button" onclick="selectRateStar(1)" class="transition active:scale-110">★</button>
+          <button type="button" onclick="selectRateStar(2)" class="transition active:scale-110">★</button>
+          <button type="button" onclick="selectRateStar(3)" class="transition active:scale-110">★</button>
+          <button type="button" onclick="selectRateStar(4)" class="transition active:scale-110">★</button>
+          <button type="button" onclick="selectRateStar(5)" class="transition active:scale-110">★</button>
+        </div>
+        <p id="rate-star-label" class="text-xs font-extrabold text-[#27e838]">5 estrellas: Excelente</p>
+      </div>
+
+      <div class="space-y-1">
+        <label class="block text-[11px] font-bold text-gray-400">Comentario Opcional</label>
+        <textarea id="rate-pas-comment" rows="2" placeholder="¿Algo que quieras comentar?" class="w-full px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/15 text-xs text-white focus:outline-none focus:border-[#00b14f]"></textarea>
+      </div>
+
+      <button type="button" onclick="submitPassengerRating()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black shadow-lg active:scale-95">
+        Enviar calificación y terminar
+      </button>
     </div>
   </div>
 
-  <div id="global-toast" class="hidden fixed top-16 left-4 right-4 mx-auto max-w-sm z-[9999] px-4 py-2.5 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow-2xl text-center"></div>
+  <div id="global-toast" class="hidden fixed top-20 left-4 right-4 mx-auto max-w-sm z-[9999] px-4 py-2.5 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow-2xl text-center"></div>
 
   <script src="firebase-core.js"></script>
   <script src="tarifas-rutas.js"></script>
   <script>
-    let driverMap, myMarker;
+    let driverMap, myMarker, originMarker, destMarker, driverRouteLine;
     let driverCoords = { lat: 10.2008, lng: -71.3125 };
+    let currentActiveTripRef = null;
+    let sheetHeightMode = 'compact'; // 'compact' | 'mid' | 'full'
     let incomingRide = null, incomingTimer = null, incomingMsLeft = 5000;
     let ignoredRideIds = new Set();
     let histDateFilter = 'today', histStatusFilter = 'all';
     let ratingTripId = null, selectedStarValue = 5;
     let openChatTripId = null, lastSeenChatCount = 0;
 
+    const RATING_LABELS = {
+      1: '1 estrella: Muy malo',
+      2: '2 estrellas: Malo',
+      3: '3 estrellas: Regular',
+      4: '4 estrellas: Muy bueno',
+      5: '5 estrellas: Excelente'
+    };
+
+    function applyDriverSheetHeight(mode) {
+      sheetHeightMode = mode;
+      const el = document.getElementById('driver-bottom-sheet');
+      const hint = document.getElementById('drv-sheet-state-hint');
+      if (!el) return;
+      el.classList.remove('sheet-compact', 'sheet-mid', 'sheet-full');
+      if (mode === 'compact') {
+        el.classList.add('sheet-compact');
+        if (hint) hint.textContent = '▲ Toca para subir a medio / arriba';
+      } else if (mode === 'mid') {
+        el.classList.add('sheet-mid');
+        if (hint) hint.textContent = '▲ Toca para subir hasta arriba';
+      } else {
+        el.classList.add('sheet-full');
+        if (hint) hint.textContent = '▼ Toca para bajar';
+      }
+      if (driverMap) setTimeout(() => driverMap.invalidateSize(), 220);
+    }
+
+    function cycleDriverSheetHeight() {
+      if (sheetHeightMode === 'compact') applyDriverSheetHeight('mid');
+      else if (sheetHeightMode === 'mid') applyDriverSheetHeight('full');
+      else applyDriverSheetHeight('compact');
+    }
+
+    function setupDriverSheetDrag() {
+      const handle = document.getElementById('drv-sheet-handle');
+      if (!handle) return;
+      let startY = 0;
+      handle.addEventListener('touchstart', e => {
+        startY = e.touches[0].clientY;
+      }, { passive: true });
+      handle.addEventListener('touchend', e => {
+        const dy = e.changedTouches[0].clientY - startY;
+        if (dy < -28) {
+          applyDriverSheetHeight(sheetHeightMode === 'compact' ? 'mid' : 'full');
+        } else if (dy > 28) {
+          applyDriverSheetHeight(sheetHeightMode === 'full' ? 'mid' : 'compact');
+        }
+      }, { passive: true });
+    }
+
+    function getInitials(name) {
+      const parts = String(name || 'P').trim().split(/\s+/);
+      return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'P';
+    }
+
+    function createMapBadge(symbol, bgHex) {
+      return L.divIcon({
+        className: '',
+        html: `<div style="background:${bgHex};color:#fff;font-weight:900;font-size:13px;width:32px;height:32px;border-radius:9999px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,0.6);">${symbol}</div>`,
+        iconSize: [32, 32],
+        iconAnchor: [16, 16]
+      });
+    }
+
     function initDriverMap() {
+      if (typeof L === 'undefined') return;
       driverMap = L.map('driver-map', { zoomControl: false }).setView([driverCoords.lat, driverCoords.lng], 15);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { attribution: '© OSM' }).addTo(driverMap);
-      myMarker = L.marker([driverCoords.lat, driverCoords.lng], { icon: createVehicleLeafletIcon('🏍️') }).addTo(driverMap);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap'
+      }).addTo(driverMap);
+
+      myMarker = L.marker([driverCoords.lat, driverCoords.lng], {
+        icon: createMapBadge('🏍️', '#00b14f')
+      }).addTo(driverMap).bindPopup('Tu ubicación');
+
+      setTimeout(() => driverMap.invalidateSize(), 150);
+      setTimeout(() => driverMap.invalidateSize(), 600);
       centerDriverGps();
+    }
+
+    function updateTripMapOverlays(trip) {
+      if (!driverMap || typeof L === 'undefined') return;
+      if (originMarker) { driverMap.removeLayer(originMarker); originMarker = null; }
+      if (destMarker) { driverMap.removeLayer(destMarker); destMarker = null; }
+      if (driverRouteLine) { driverMap.removeLayer(driverRouteLine); driverRouteLine = null; }
+
+      if (!trip) return;
+
+      const pts = [[driverCoords.lat, driverCoords.lng]];
+      if (trip.originLat && trip.originLng) {
+        originMarker = L.marker([trip.originLat, trip.originLng], {
+          icon: createMapBadge('A', '#00b14f')
+        }).addTo(driverMap).bindPopup('Recogida: ' + (trip.originText || ''));
+        if (trip.status !== 'in_progress') pts.push([trip.originLat, trip.originLng]);
+      }
+      if (trip.destLat && trip.destLng) {
+        destMarker = L.marker([trip.destLat, trip.destLng], {
+          icon: createMapBadge('B', '#f59e0b')
+        }).addTo(driverMap).bindPopup('Destino: ' + (trip.destText || ''));
+        if (trip.status === 'in_progress') pts.push([trip.destLat, trip.destLng]);
+      }
+
+      if (pts.length >= 2) {
+        driverRouteLine = L.polyline(pts, { color: '#00b14f', weight: 4, dashArray: '6,6' }).addTo(driverMap);
+        driverMap.fitBounds(L.latLngBounds(pts).pad(0.28));
+      }
+    }
+
+    function focusMapRouteOrDriver() {
+      if (!driverMap) return;
+      applyDriverSheetHeight('compact');
+      driverMap.invalidateSize();
+      if (currentActiveTripRef) {
+        updateTripMapOverlays(currentActiveTripRef);
+        showToast('Mapa centrado en la ruta ✓');
+      } else {
+        driverMap.setView([driverCoords.lat, driverCoords.lng], 16);
+        showToast('Mapa centrado en tu moto ✓');
+      }
     }
 
     function centerDriverGps() {
       if (!navigator.geolocation) return;
       navigator.geolocation.getCurrentPosition(pos => {
         driverCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        if (driverMap) driverMap.setView([driverCoords.lat, driverCoords.lng], 16);
+        if (driverMap) {
+          driverMap.invalidateSize();
+          driverMap.setView([driverCoords.lat, driverCoords.lng], 16);
+        }
         if (myMarker) myMarker.setLatLng([driverCoords.lat, driverCoords.lng]);
-        const me = getActiveUser();
-        if (me) cloudPatch('users/' + me.id, { lat: driverCoords.lat, lng: driverCoords.lng });
+        if (typeof getActiveUser === 'function' && typeof cloudPatch === 'function') {
+          const me = getActiveUser();
+          if (me) cloudPatch('users/' + me.id, { lat: driverCoords.lat, lng: driverCoords.lng });
+        }
       });
-    }
-
-    function toggleBottomSheetExpand() {
-      document.getElementById('expanded-pending-list').classList.toggle('hidden');
     }
 
     function triggerIncomingRideAlert(trip) {
@@ -356,7 +519,7 @@
       document.getElementById('inc-countdown-bar').style.width = '100%';
 
       document.getElementById('incoming-ride-sheet').classList.remove('hidden');
-      triggerAlertTone('ride');
+      if (typeof triggerAlertTone === 'function') triggerAlertTone('ride');
 
       clearInterval(incomingTimer);
       incomingTimer = setInterval(() => {
@@ -415,6 +578,9 @@
       document.getElementById('stat-rating').textContent = '★ ' + Number(me.rating || 5.0).toFixed(1);
 
       const activeTrip = allMyTrips.find(t => ['accepted', 'arrived', 'in_progress'].includes(t.status));
+      currentActiveTripRef = activeTrip || null;
+      updateTripMapOverlays(activeTrip || null);
+
       const idleView = document.getElementById('sheet-idle-view');
       const activeView = document.getElementById('sheet-active-trip-view');
 
@@ -448,14 +614,19 @@
             : `<button type="button" onclick="finishDriverTrip('${activeTrip.id}')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg active:scale-95">Finalizar viaje</button>`;
 
         activeView.innerHTML = `
-          <div class="flex items-start justify-between">
+          <div class="flex items-start justify-between gap-2">
             <div>
               <p class="text-[11px] font-bold text-[#27e838]">${stageLabel}</p>
               <h3 class="text-xl font-black text-white leading-tight">${activeTrip.passengerName || 'Pasajero'}</h3>
             </div>
-            <button type="button" onclick="openExternalGoogleMaps('https://www.google.com/maps/dir/?api=1&destination=${targetLat},${targetLng}')" class="w-10 h-10 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-base" title="Abrir ruta en mapa">
-              🗺️
-            </button>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="focusMapRouteOrDriver()" class="px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-extrabold text-[#27e838]">
+                🗺️ Mapa
+              </button>
+              <button type="button" onclick="openExternalGoogleMaps('https://www.google.com/maps/dir/?api=1&destination=${targetLat},${targetLng}')" class="px-2.5 py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-extrabold">
+                ↗ GPS
+              </button>
+            </div>
           </div>
 
           <div class="flex items-start gap-2.5 text-xs">
@@ -512,17 +683,16 @@
               <button type="button" onclick="acceptDriverTrip('${t.id}')" class="px-3 py-2 rounded-xl bg-[#00b14f] text-white font-black shrink-0">Tomar</button>
             </div>
           `).join('')
-          : '<p class="text-center text-[11px] text-gray-500 py-2">Sin solicitudes pendientes.</p>';
+          : '<p class="text-center text-[11px] text-gray-500 py-2">Sin solicitudes pendientes. Sube el panel para ver más detalle.</p>';
       }
     }
 
-    // CHAT INTERNO DEL VIAJE
     function openTripChat(tripId) {
       openChatTripId = tripId;
       const trip = (appState.trips || []).find(t => t.id === tripId);
       if (!trip) return;
       document.getElementById('chat-peer-name').textContent = trip.passengerName || 'Pasajero';
-      document.getElementById('chat-peer-initial').textContent = (trip.passengerName || 'P').charAt(0).toUpperCase();
+      document.getElementById('chat-peer-initial').textContent = getInitials(trip.passengerName);
       document.getElementById('chat-call-btn').onclick = () => dialPhoneNumber(trip.passengerPhone || '');
       document.getElementById('trip-chat-modal').classList.remove('hidden');
       renderChatMessages(trip);
@@ -637,23 +807,47 @@
       await cloudPatch('users/' + me.id, { tripsCount: me.tripsCount, earnedUsd: me.earnedUsd, debtUsd: me.debtUsd });
       saveLocalOnly();
 
-      ratingTripId = tripId;
+      openRatePassengerModal(trip);
+      await syncFromCloud(renderDriverDashboard);
+    }
+
+    function openRatePassengerModal(trip) {
+      ratingTripId = trip.id;
       selectedStarValue = 5;
       document.getElementById('rate-pas-name').textContent = trip.passengerName || 'Pasajero';
+      document.getElementById('rate-pas-initials').textContent = getInitials(trip.passengerName);
+      document.getElementById('rate-pas-comment').value = '';
+      selectRateStar(5);
       document.getElementById('rate-passenger-modal').classList.remove('hidden');
-
-      await syncFromCloud(renderDriverDashboard);
     }
 
     function selectRateStar(val) {
       selectedStarValue = val;
-      document.getElementById('rate-stars-row').querySelectorAll('button').forEach((b, i) => b.style.opacity = i < val ? '1' : '0.3');
+      const stars = document.getElementById('rate-stars-row').querySelectorAll('button');
+      stars.forEach((btn, idx) => {
+        btn.className = idx < val
+          ? 'text-amber-400 transition active:scale-110'
+          : 'text-gray-600 transition active:scale-110';
+      });
+      document.getElementById('rate-star-label').textContent = RATING_LABELS[val] || `${val} estrellas`;
+    }
+
+    function skipPassengerRating() {
+      ratingTripId = null;
+      document.getElementById('rate-passenger-modal').classList.add('hidden');
     }
 
     async function submitPassengerRating() {
-      if (ratingTripId) await cloudPatch('trips/' + ratingTripId, { passengerRating: selectedStarValue });
+      const comment = (document.getElementById('rate-pas-comment')?.value || '').trim();
+      if (ratingTripId) {
+        await cloudPatch('trips/' + ratingTripId, {
+          passengerRating: selectedStarValue,
+          passengerRatingComment: comment
+        });
+      }
+      ratingTripId = null;
       document.getElementById('rate-passenger-modal').classList.add('hidden');
-      showToast('Calificación guardada (' + selectedStarValue + ' ★)');
+      showToast('Calificación enviada (' + selectedStarValue + ' ★)');
     }
 
     function openAccountDrawer() {
@@ -671,7 +865,10 @@
       document.getElementById('account-drawer').classList.remove('hidden');
     }
 
-    function closeAccountDrawer() { document.getElementById('account-drawer').classList.add('hidden'); }
+    function closeAccountDrawer() {
+      document.getElementById('account-drawer').classList.add('hidden');
+      if (driverMap) setTimeout(() => driverMap.invalidateSize(), 150);
+    }
 
     async function updateDriverAvatar(e) {
       const file = e.target.files[0];
@@ -859,18 +1056,21 @@
       document.getElementById('driver-submodal').classList.remove('hidden');
     }
 
-    loadLocalSession();
+    setupDriverSheetDrag();
     initDriverMap();
-    auth.onAuthStateChanged(async user => {
-      if (!user) { window.location.href = 'index.html'; return; }
-      appState.activeUserId = user.uid;
-      await syncFromCloud(() => {
-        const me = getActiveUser();
-        if (!me || !me.approved || me.blocked) { window.location.href = 'index.html'; return; }
-        renderDriverDashboard();
+    if (typeof loadLocalSession === 'function') loadLocalSession();
+    if (typeof auth !== 'undefined') {
+      auth.onAuthStateChanged(async user => {
+        if (!user) { window.location.href = 'index.html'; return; }
+        appState.activeUserId = user.uid;
+        await syncFromCloud(() => {
+          const me = getActiveUser();
+          if (!me || !me.approved || me.blocked) { window.location.href = 'index.html'; return; }
+          renderDriverDashboard();
+        });
       });
-    });
-    setInterval(() => { if (auth.currentUser) syncFromCloud(renderDriverDashboard); }, 3000);
+      setInterval(() => { if (auth.currentUser) syncFromCloud(renderDriverDashboard); }, 4000);
+    }
   </script>
 </body>
 </html>
