@@ -140,6 +140,37 @@
     <div id="pas-active-view" class="hidden space-y-3 mt-1"></div>
   </div>
 
+  <!-- MODAL DESPLEGABLE DE PAGO MÓVIL Y REPORTE DE CAPTURE (PASAJERO) -->
+  <div id="pas-pagomovil-modal" class="hidden fixed inset-0 z-[75] bg-black/80 flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white text-gray-900 rounded-3xl p-5 max-w-md w-full space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full bg-[#00b14f]/15 text-[#00b14f] text-[10px] font-black uppercase">Transferencia Directa</span>
+          <h3 class="text-base font-black text-gray-900 mt-1">Datos Pago Móvil del Conductor</h3>
+        </div>
+        <button type="button" onclick="closePasPagoMovilModal()" class="w-8 h-8 rounded-xl bg-gray-100 text-gray-600 text-xs font-black">✕</button>
+      </div>
+
+      <div id="pas-pm-details-box" class="bg-gray-50 border border-gray-200 rounded-2xl p-3.5 space-y-2 text-xs"></div>
+
+      <div class="border-t border-gray-200 pt-3 space-y-2.5">
+        <p class="text-xs font-black text-gray-900">📸 Reportar Pago (Sube el capture)</p>
+        <label class="block w-full p-3.5 rounded-2xl border-2 border-dashed border-gray-300 bg-gray-50 text-center cursor-pointer active:bg-gray-100">
+          <span id="pas-proof-file-label" class="text-xs font-extrabold text-gray-700">Toca aquí para seleccionar la foto del capture</span>
+          <input type="file" id="pas-proof-file-input" accept="image/*" onchange="handlePasProofFileSelect(event)" class="hidden" />
+        </label>
+
+        <div id="pas-proof-preview-wrap" class="hidden bg-gray-100 rounded-2xl p-2 flex justify-center">
+          <img id="pas-proof-preview-img" src="" alt="Vista previa" class="max-h-48 rounded-xl object-contain" />
+        </div>
+
+        <button type="button" id="btn-submit-pas-proof" onclick="submitPasPaymentProof()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg active:scale-95">
+          Enviar Capture y Reportar Pago
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- CHAT EN TIEMPO REAL CON CONDUCTOR -->
   <div id="pas-chat-modal" class="hidden fixed inset-0 z-[65] bg-[#0d1117] text-white flex flex-col">
     <div class="px-4 py-3.5 bg-[#161b26] border-b border-white/10 flex items-center justify-between">
@@ -248,6 +279,7 @@
     let pasSelectedStars = 5;
     let addrSearchTimer = null;
     let isSubmittingTrip = false;
+    let selectedProofDataUrl = '';
 
     function togglePasSheetTop() {
       pasSheetExpanded = !pasSheetExpanded;
@@ -535,6 +567,124 @@
       }
     }
 
+    function openPasPagoMovilModal() {
+      const trip = getMyActivePasTrip();
+      if (!trip) return;
+      const drvObj = (appState.users || []).find(u => u.id === trip.driverId) || {};
+      const pmBank = trip.driverPagoMovilBank || drvObj.pagoMovilBank || '';
+      const pmPhone = trip.driverPagoMovilPhone || drvObj.pagoMovilPhone || trip.driverPhone || '';
+      const pmCi = trip.driverPagoMovilCi || drvObj.pagoMovilCi || drvObj.ci || '';
+      const bsAmount = formatUsdToBs(trip.priceUsd);
+      const copyPayload = `${pmBank}\n${pmPhone}\n${pmCi}\nBs. ${bsAmount}`;
+
+      selectedProofDataUrl = '';
+      document.getElementById('pas-proof-file-input').value = '';
+      document.getElementById('pas-proof-file-label').textContent = 'Toca aquí para seleccionar la foto del capture';
+      document.getElementById('pas-proof-preview-wrap').classList.add('hidden');
+
+      const box = document.getElementById('pas-pm-details-box');
+      if (pmBank && pmPhone) {
+        box.innerHTML = `
+          <div class="flex items-center justify-between border-b border-gray-200 pb-2">
+            <span class="font-bold text-gray-500">Monto a transferir</span>
+            <span class="text-base font-black text-[#00b14f]">Bs. ${bsAmount} <span class="text-xs text-gray-500">($${Number(trip.priceUsd).toFixed(2)})</span></span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-gray-500">Banco:</span>
+            <span class="font-black text-gray-900">${pmBank}</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-gray-500">Teléfono:</span>
+            <span class="font-black text-gray-900">${pmPhone}</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-gray-500">Cédula:</span>
+            <span class="font-black text-gray-900">${pmCi}</span>
+          </div>
+          <button type="button" onclick="copyTextToClipboard(\`${copyPayload.replace(/`/g, '')}\`, 'Datos de Pago Móvil copiados ✓')" class="mt-2 w-full py-2.5 rounded-xl bg-gray-900 text-white font-black active:scale-95">
+            📋 Copiar todos los datos
+          </button>
+        `;
+      } else {
+        box.innerHTML = `<p class="font-bold text-amber-700">El conductor aún no tiene datos de Pago Móvil registrados. Escríbele por el chat para pedirlos o sube el capture si ya te los pasó.</p>`;
+      }
+
+      document.getElementById('pas-pagomovil-modal').classList.remove('hidden');
+    }
+
+    function closePasPagoMovilModal() {
+      document.getElementById('pas-pagomovil-modal').classList.add('hidden');
+    }
+
+    function compressImageToDataUrl(file, maxSide = 720, quality = 0.72) {
+      return new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxSide || h > maxSide) {
+              if (w > h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+              else { w = Math.round((w * maxSide) / h); h = maxSide; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = () => resolve('');
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePasProofFileSelect(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      document.getElementById('pas-proof-file-label').textContent = 'Procesando imagen...';
+      const dataUrl = typeof fileToCompressedDataUrl === 'function'
+        ? await fileToCompressedDataUrl(file, 720, 0.72)
+        : await compressImageToDataUrl(file, 720, 0.72);
+      if (!dataUrl) {
+        document.getElementById('pas-proof-file-label').textContent = 'Error al cargar imagen, intenta otra';
+        return;
+      }
+      selectedProofDataUrl = dataUrl;
+      document.getElementById('pas-proof-file-label').textContent = '✓ Capture cargado (' + file.name + ')';
+      document.getElementById('pas-proof-preview-img').src = dataUrl;
+      document.getElementById('pas-proof-preview-wrap').classList.remove('hidden');
+    }
+
+    async function submitPasPaymentProof() {
+      const trip = getMyActivePasTrip();
+      if (!trip) return;
+      if (!selectedProofDataUrl) {
+        showToast('Primero selecciona la foto del capture');
+        return;
+      }
+      const btn = document.getElementById('btn-submit-pas-proof');
+      btn.disabled = true;
+      btn.textContent = 'Enviando capture...';
+
+      try {
+        await cloudPatch('trips/' + trip.id, {
+          paymentProofImg: selectedProofDataUrl,
+          paymentReportedTs: Date.now(),
+          paymentConfirmedByDriver: false
+        });
+        closePasPagoMovilModal();
+        await syncFromCloud(renderPassengerScreen);
+        showToast('Capture enviado al conductor ✓');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Enviar Capture y Reportar Pago';
+      }
+    }
+
     function renderPassengerScreen() {
       const me = getActiveUser();
       if (!me) return;
@@ -599,30 +749,16 @@
           ? '📍 ¡Tu conductor llegó al punto!'
           : '🏍️ Viaje en curso hacia tu destino';
 
-      const pmBank = activeTrip.driverPagoMovilBank || drvObj.pagoMovilBank || '';
-      const pmPhone = activeTrip.driverPagoMovilPhone || drvObj.pagoMovilPhone || activeTrip.driverPhone || '';
-      const pmCi = activeTrip.driverPagoMovilCi || drvObj.pagoMovilCi || drvObj.ci || '';
       const bsAmount = formatUsdToBs(activeTrip.priceUsd);
-      const copyPayload = `${pmBank} | ${pmPhone} | ${pmCi} | Bs. ${bsAmount}`;
+      const isPagoMovil = (activeTrip.paymentMethod || '').toLowerCase().includes('móvil') || (activeTrip.paymentMethod || '').toLowerCase().includes('movil');
 
-      const pagoMovilCard = (pmBank && pmPhone)
-        ? `<div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-1.5">
-            <div class="flex items-center justify-between">
-              <p class="text-[11px] font-black text-emerald-800">📲 Pago Móvil del Conductor</p>
-              <button type="button" onclick="copyTextToClipboard('${copyPayload.replace(/'/g, "\\'")}', 'Datos de Pago Móvil copiados ✓')" class="px-2.5 py-1 rounded-xl bg-[#00b14f] text-white text-[10px] font-black active:scale-95">
-                Copiar datos
-              </button>
-            </div>
-            <div class="text-xs text-gray-800 space-y-0.5 font-bold">
-              <p>Banco: <span class="font-black">${pmBank}</span></p>
-              <p>Teléfono: <span class="font-black">${pmPhone}</span></p>
-              <p>Cédula: <span class="font-black">${pmCi}</span></p>
-              <p>Monto: <span class="font-black text-[#00b14f]">Bs. ${bsAmount}</span> ($${Number(activeTrip.priceUsd).toFixed(2)})</p>
-            </div>
-          </div>`
-        : `<div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs font-bold text-amber-800">
-            📲 El conductor aún no ha cargado su Pago Móvil. Puedes escribirle por chat o pagar en efectivo ($${Number(activeTrip.priceUsd).toFixed(2)}).
-          </div>`;
+      const pmActionBtn = isPagoMovil
+        ? activeTrip.paymentConfirmedByDriver
+          ? `<div class="w-full py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-black text-center">✓ Pago Móvil confirmado por el conductor</div>`
+          : activeTrip.paymentProofImg
+            ? `<button type="button" onclick="openPasPagoMovilModal()" class="w-full py-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-800 text-xs font-black text-center">⏳ Capture enviado · Esperando confirmación (Ver / Cambiar)</button>`
+            : `<button type="button" onclick="openPasPagoMovilModal()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black shadow-md active:scale-95">📲 Ver Datos Pago Móvil y Reportar Pago</button>`
+        : '';
 
       actView.innerHTML = `
         <div class="space-y-2.5">
@@ -645,7 +781,7 @@
             </div>
           </div>
 
-          ${pagoMovilCard}
+          ${pmActionBtn}
 
           ${activeTrip.status === 'accepted' ? `
             <button type="button" onclick="cancelPassengerTrip('${activeTrip.id}')" class="w-full py-2 text-center text-xs font-bold text-gray-400 hover:text-red-500">
