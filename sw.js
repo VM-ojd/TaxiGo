@@ -1,4 +1,4 @@
-const CACHE_NAME = 'taxigo-ojeda-v15-modular';
+const CACHE_NAME = 'taxigo-motos-v16-modular';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -37,7 +37,6 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
 
-  // Nunca cachear llamadas a Firebase / APIs externas
   if (
     url.origin !== location.origin ||
     url.hostname.includes('firebaseio.com') ||
@@ -46,7 +45,6 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Network-first para que siempre descargue los cambios nuevos primero
   event.respondWith(
     fetch(event.request)
       .then(response => {
