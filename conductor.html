@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TaxiGo - Conductor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Leaflet Mapas -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Firebase SDK v9 compat -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <style>
+    #map { height: 48vh; width: 100%; z-index: 1; }
+  </style>
+</head>
+<body class="bg-slate-950 text-white min-h-screen flex flex-col font-sans">
+
+  <!-- Barra superior -->
+  <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between z-10">
+    <div>
+      <h1 class="text-xl font-extrabold">Taxi<span class="text-emerald-400">Go</span> <span class="text-xs font-normal text-slate-400">Conductor</span></h1>
+      <p id="drv-saludo" class="text-xs text-slate-400">Cargando...</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="btn-toggle-online" onclick="toggleEstadoOnline()"
+        class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 transition">
+        🔴 Desconectado
+      </button>
+      <button onclick="cerrarSesionTaxiGo()" class="text-xs bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-300 px-2.5 py-1.5 rounded-lg border border-slate-700">
+        Salir
+      </button>
+    </div>
+  </header>
+
+  <!-- Alerta cuenta pendiente de aprobación -->
+  <div id="banner-pendiente" class="hidden bg-amber-500/15 border-b border-amber-500/40 px-4 py-3 text-xs text-amber-300">
+    ⏳ Tu cuenta de conductor está pendiente de aprobación por el administrador. En cuanto te activen podrás recibir carreras.
+  </div>
+
+  <!-- Mapa -->
+  <div id="map"></div>
+
+  <!-- Panel operativo del conductor -->
+  <main class="flex-1 bg-slate-900 border-t border-slate-800 p-4 rounded-t-2xl -mt-3 z-10 space-y-3">
+
+    <!-- Datos de Pago Móvil rápido -->
+    <details class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs">
+      <summary class="font-bold text-emerald-400 cursor-pointer">💳 Configurar mi Pago Móvil (Para cobrar carreras)</summary>
+      <div class="grid grid-cols-3 gap-2 mt-3">
+        <input id="pm-bank" type="text" placeholder="Banco (Ej. BDV)" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs" />
+        <input id="pm-ci" type="text" placeholder="Cédula" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs" />
+        <input id="pm-phone" type="tel" placeholder="Teléfono" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs" />
+      </div>
+      <button onclick="guardarPagoMovil()" class="mt-2 w-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold py-2 rounded-lg">
+        Guardar Datos de Cobro
+      </button>
+    </details>
+
+    <!-- TARJETA DE OFERTA ENTRANTE (Desaparece al primer toque) -->
+    <div id="box-oferta-entrante" class="hidden p-4 rounded-2xl bg-emerald-950/60 border-2 border-emerald-400 space-y-3 shadow-xl">
+      <div class="flex justify-between items-center">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">🔔 Nueva Carrera Disponible</span>
+        <span id="oferta-monto" class="text-lg font-extrabold text-white">$0.00</span>
+      </div>
+      <div class="text-xs text-slate-300 space-y-1">
+        <p id="oferta-pasajero">Pasajero: ---</p>
+        <p id="oferta-distancia">Distancia: 0.00 km</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button onclick="ignorarOferta()" class="py-3 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">
+          Ignorar
+        </button>
+        <button id="btn-aceptar-carrera" onclick="aceptarCarreraAlInstante()"
+          class="py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition">
+          ✅ Aceptar Carrera
+        </button>
+      </div>
+    </div>
+
+    <!-- PANEL DE VIAJE EN CURSO DEL CONDUCTOR -->
+    <div id="box-viaje-curso" class="hidden p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+      <div class="flex justify-between items-center">
+        <span id="curso-estado" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300">En camino al pasajero</span>
+        <span id="curso-precio" class="text-base font-extrabold text-emerald-400">$0.00</span>
+      </div>
+
+      <div class="text-xs space-y-1 text-slate-300">
+        <p class="font-bold text-white text-sm" id="curso-pax-nombre">Pasajero</p>
+        <p id="curso-pax-tel">Tel: ---</p>
+        <p id="curso-dist">Distancia: 0.00 km</p>
+      </div>
+
+      <button id="btn-avanzar-estado" onclick="avanzarEstadoViaje()"
+        class="w-full bg-emerald-500 text-slate-950 font-extrabold py-3.5 rounded-xl text-sm transition">
+        📍 Ya llegué al punto de recogida
+      </button>
+    </div>
+
+    <!-- Estado en espera -->
+    <div id="box-esperando" class="text-center py-6 text-xs text-slate-400">
+      Conéctate arriba para empezar a recibir solicitudes de pasajeros en Ciudad Ojeda.
+    </div>
+
+  </main>
+
+  <script src="firebase-core.js"></script>
+  <script src="tarifas-rutas.js"></script>
+  <script>
+    let conductor = null;
+    let map = null;
+    let lineaRuta = null;
+    let markerOrigen = null;
+    let markerDestino = null;
+
+    let ofertaActual = null;
+    let ofertasIgnoradas = new Set();
+    let viajeEnCurso = null;
+    let acceptingTripLock = false; // Evita doble toque o trabas al aceptar
+
+    protegerPantalla('driver', (user, perfil) => {
+      conductor = perfil;
+      document.getElementById('drv-saludo').textContent = `${perfil.name} • ${perfil.plate || 'Sin placa'}`;
+
+      if (perfil.pagoMovil) {
+        document.getElementById('pm-bank').value = perfil.pagoMovil.bank || '';
+        document.getElementById('pm-ci').value = perfil.pagoMovil.ci || '';
+        document.getElementById('pm-phone').value = perfil.pagoMovil.phone || '';
+      }
+
+      if (!perfil.approved) {
+        document.getElementById('banner-pendiente').classList.remove('hidden');
+      }
+
+      actualizarBotonOnline(Boolean(perfil.online));
+      iniciarMapa();
+      escucharMisViajesActivos(perfil.id);
+      escucharOfertasDisponibles();
+    });
+
+    function iniciarMapa() {
+      map = L.map('map').setView([10.2015, -71.3145], 14);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap'
+      }).addTo(map);
+    }
+
+    function actualizarBotonOnline(online) {
+      const btn = document.getElementById('btn-toggle-online');
+      btn.textContent = online ? '🟢 En Línea' : '🔴 Desconectado';
+      btn.className = online
+        ? 'text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400 text-emerald-300 transition'
+        : 'text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 transition';
+    }
+
+    async function toggleEstadoOnline() {
+      if (!conductor.approved) {
+        alert('Tu cuenta aún está pendiente de aprobación por el dueño.');
+        return;
+      }
+      const nuevoEstado = !conductor.online;
+      conductor.online = nuevoEstado;
+      actualizarBotonOnline(nuevoEstado);
+      await db.ref('users/' + conductor.id).update({ online: nuevoEstado });
+    }
+
+    async function guardarPagoMovil() {
+      const pm = {
+        bank: document.getElementById('pm-bank').value.trim(),
+        ci: document.getElementById('pm-ci').value.trim(),
+        phone: document.getElementById('pm-phone').value.trim()
+      };
+      conductor.pagoMovil = pm;
+      await db.ref('users/' + conductor.id).update({ pagoMovil: pm });
+      alert('Datos de Pago Móvil guardados.');
+    }
+
+    // Escuchar SOLO viajes con status === 'searching' (usando índice status)
+    function escucharOfertasDisponibles() {
+      db.ref('trips').orderByChild('status').equalTo('searching').on('value', (snap) => {
+        if (!conductor.online || !conductor.approved || viajeEnCurso || acceptingTripLock) {
+          ocultarOferta();
+          return;
+        }
+
+        let candidata = null;
+        snap.forEach((child) => {
+          const t = child.val();
+          if (!ofertasIgnoradas.has(t.id) && (!conductor.vehicleType || t.vehicleType === conductor.vehicleType)) {
+            candidata = t;
+          }
+        });
+
+        if (!candidata) {
+          ocultarOferta();
+          return;
+        }
+
+        ofertaActual = candidata;
+        document.getElementById('box-esperando').classList.add('hidden');
+        document.getElementById('box-oferta-entrante').classList.remove('hidden');
+        document.getElementById('oferta-monto').textContent =
+          `$${Number(candidata.priceUsd).toFixed(2)}` + (candidata.priceBs > 0 ? ` (Bs. ${Number(candidata.priceBs).toFixed(2)})` : '');
+        document.getElementById('oferta-pasajero').textContent = `Pasajero: ${candidata.passengerName}`;
+        document.getElementById('oferta-distancia').textContent = `Distancia: ${candidata.distanceKm} km`;
+      });
+    }
+
+    function ocultarOferta() {
+      ofertaActual = null;
+      document.getElementById('box-oferta-entrante').classList.add('hidden');
+      if (!viajeEnCurso) {
+        document.getElementById('box-esperando').classList.remove('hidden');
+      }
+    }
+
+    function ignorarOferta() {
+      if (ofertaActual) {
+        ofertasIgnoradas.add(ofertaActual.id);
+        ocultarOferta();
+      }
+    }
+
+    // Aceptar carrera al primer toque (bloqueo inmediato)
+    async function aceptarCarreraAlInstante() {
+      if (acceptingTripLock || !ofertaActual) return;
+      acceptingTripLock = true;
+
+      const trip = { ...ofertaActual };
+      // Oculta tarjeta inmediatamente en UI
+      document.getElementById('box-oferta-entrante').classList.add('hidden');
+      ofertaActual = null;
+
+      const pmData = (conductor.pagoMovil && conductor.pagoMovil.phone)
+        ? conductor.pagoMovil
+        : { bank: 'Consultar por teléfono', ci: conductor.cedula || '', phone: conductor.phone || '' };
+
+      try {
+        await db.ref('trips/' + trip.id).update({
+          status: 'accepted',
+          driverId: conductor.id,
+          driverName: conductor.name,
+          driverPhone: conductor.phone,
+          driverPlate: conductor.plate || '',
+          driverVehicle: conductor.vehicleModel || conductor.vehicleType || 'Vehículo',
+          driverPagoMovil: pmData,
+          acceptedAt: Date.now()
+        });
+      } catch (e) {
+        alert('Error de conexión al aceptar la carrera.');
+      } finally {
+        acceptingTripLock = false;
+      }
+    }
+
+    // Escuchar SOLO los viajes asignados a este conductor (usando índice driverId)
+    function escucharMisViajesActivos(driverId) {
+      db.ref('trips').orderByChild('driverId').equalTo(driverId).on('value', async (snap) => {
+        let activo = null;
+        snap.forEach((child) => {
+          const t = child.val();
+          if (['accepted', 'arrived', 'in_progress'].includes(t.status)) {
+            activo = t;
+          }
+        });
+
+        viajeEnCurso = activo;
+
+        if (!activo) {
+          document.getElementById('box-viaje-curso').classList.add('hidden');
+          if (!ofertaActual) document.getElementById('box-esperando').classList.remove('hidden');
+          limpiarMapa();
+          return;
+        }
+
+        document.getElementById('box-esperando').classList.add('hidden');
+        document.getElementById('box-oferta-entrante').classList.add('hidden');
+        document.getElementById('box-viaje-curso').classList.remove('hidden');
+
+        document.getElementById('curso-pax-nombre').textContent = `Pasajero: ${activo.passengerName}`;
+        document.getElementById('curso-pax-tel').textContent = `Teléfono: ${activo.passengerPhone || '---'}`;
+        document.getElementById('curso-dist').textContent = `Distancia: ${activo.distanceKm} km`;
+        document.getElementById('curso-precio').textContent =
+          `$${Number(activo.priceUsd).toFixed(2)}` + (activo.priceBs > 0 ? ` / Bs. ${Number(activo.priceBs).toFixed(2)}` : '');
+
+        const btnAvanzar = document.getElementById('btn-avanzar-estado');
+        if (activo.status === 'accepted') {
+          document.getElementById('curso-estado').textContent = 'En camino a recoger al pasajero';
+          btnAvanzar.textContent = '📍 Ya llegué al punto de recogida';
+        } else if (activo.status === 'arrived') {
+          document.getElementById('curso-estado').textContent = 'Esperando al pasajero en el punto';
+          btnAvanzar.textContent = '🚀 Iniciar Viaje hacia el destino';
+        } else if (activo.status === 'in_progress') {
+          document.getElementById('curso-estado').textContent = 'Viaje en curso';
+          btnAvanzar.textContent = '🏁 Finalizar Viaje y Cobrar';
+        }
+
+        await dibujarRutaEnMapa(activo.origin, activo.destination);
+      });
+    }
+
+    async function avanzarEstadoViaje() {
+      if (!viajeEnCurso) return;
+      const transiciones = {
+        accepted: 'arrived',
+        arrived: 'in_progress',
+        in_progress: 'completed'
+      };
+      const siguiente = transiciones[viajeEnCurso.status];
+      if (!siguiente) return;
+
+      const updateData = { status: siguiente };
+      if (siguiente === 'completed') updateData.completedAt = Date.now();
+
+      await db.ref('trips/' + viajeEnCurso.id).update(updateData);
+      if (siguiente === 'completed') {
+        alert('¡Viaje finalizado con éxito!');
+      }
+    }
+
+    async function dibujarRutaEnMapa(origen, destino) {
+      if (!origen || !destino || !map) return;
+      limpiarMapa();
+      markerOrigen = L.marker([origen.lat, origen.lng]).addTo(map).bindPopup('Recogida');
+      markerDestino = L.marker([destino.lat, destino.lng]).addTo(map).bindPopup('Destino');
+      const ruta = await calcularRutaYDistancia(origen.lat, origen.lng, destino.lat, destino.lng);
+      lineaRuta = L.polyline(ruta.coordenadas, { color: '#10b981', weight: 5 }).addTo(map);
+      map.fitBounds(lineaRuta.getBounds(), { padding: [30, 30] });
+    }
+
+    function limpiarMapa() {
+      if (lineaRuta) { map.removeLayer(lineaRuta); lineaRuta = null; }
+      if (markerOrigen) { map.removeLayer(markerOrigen); markerOrigen = null; }
+      if (markerDestino) { map.removeLayer(markerDestino); markerDestino = null; }
+    }
+  </script>
+</body>
+</html>
