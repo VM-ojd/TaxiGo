@@ -56,7 +56,7 @@
     <div class="pointer-events-auto px-3.5 py-2 rounded-2xl bg-[#10141d]/95 border border-white/15 shadow-xl flex items-center gap-2">
       <span class="font-black text-sm tracking-tight text-white">Taxi<span class="text-[#00b14f]">Go</span></span>
       <span class="w-1.5 h-1.5 rounded-full bg-[#00b14f]"></span>
-      <span class="text-[11px] font-bold text-gray-300">Ciudad Ojeda</span>
+      <span class="text-[11px] font-bold text-gray-300">Motos · Rider &amp; Envío</span>
     </div>
 
     <button type="button" onclick="centerPasGps()" class="pointer-events-auto w-10 h-10 rounded-2xl bg-[#10141d]/95 border border-white/15 shadow-xl flex items-center justify-center text-base text-[#00b14f] active:scale-95">
@@ -87,32 +87,32 @@
       <div class="space-y-2">
         <div class="relative">
           <span class="absolute left-3.5 top-3 text-xs">🟢</span>
-          <input type="text" id="pas-origin-input" oninput="handleAddressTyping('origin')" placeholder="Punto de recogida (ej. Plaza Bolívar)" class="w-full pl-9 pr-16 py-2.5 rounded-2xl bg-gray-100 border border-gray-200 text-xs font-bold text-gray-900 focus:outline-none focus:border-[#00b14f]" />
+          <input type="text" id="pas-origin-input" oninput="handleAddressTyping('origin')" placeholder="Punto de recogida (ej. Av. Principal, Sector...)" class="w-full pl-9 pr-16 py-2.5 rounded-2xl bg-gray-100 border border-gray-200 text-xs font-bold text-gray-900 focus:outline-none focus:border-[#00b14f]" />
           <button type="button" onclick="useCurrentGpsAsOrigin()" class="absolute right-2 top-1.5 px-2.5 py-1 rounded-xl bg-white border border-gray-200 text-[10px] font-black text-[#00b14f]">Mi GPS</button>
         </div>
 
         <div class="relative">
           <span class="absolute left-3.5 top-3 text-xs">🟠</span>
-          <input type="text" id="pas-dest-input" oninput="handleAddressTyping('dest')" placeholder="¿A dónde vas? (ej. CC Tamare, Las Morochas)" class="w-full pl-9 pr-3 py-2.5 rounded-2xl bg-gray-100 border border-gray-200 text-xs font-bold text-gray-900 focus:outline-none focus:border-[#00b14f]" />
+          <input type="text" id="pas-dest-input" oninput="handleAddressTyping('dest')" placeholder="¿A dónde vas? (ej. Calle, Comercio o Referencia)" class="w-full pl-9 pr-3 py-2.5 rounded-2xl bg-gray-100 border border-gray-200 text-xs font-bold text-gray-900 focus:outline-none focus:border-[#00b14f]" />
         </div>
 
         <div id="pas-address-suggestions" class="hidden bg-white border border-gray-200 rounded-2xl shadow-lg divide-y divide-gray-100 max-h-36 overflow-y-auto text-xs"></div>
       </div>
 
-      <!-- TIPO DE SERVICIO -->
+      <!-- TIPO DE SERVICIO (SOLO MOTO RIDER O ENVÍO) -->
       <div class="grid grid-cols-2 gap-2">
         <button type="button" id="srv-moto" onclick="selectPasService('Moto')" class="p-2.5 rounded-2xl border-2 border-[#00b14f] bg-[#00b14f]/10 text-left flex items-center justify-between">
           <div>
-            <p class="text-xs font-black text-gray-900">🏍️ Moto Taxi</p>
-            <p class="text-[10px] font-bold text-gray-500">Rápido · 1 pasajero</p>
+            <p class="text-xs font-black text-gray-900">🏍️ Moto Rider</p>
+            <p class="text-[10px] font-bold text-gray-500">Traslado rápido · 1 pasajero</p>
           </div>
-          <span id="srv-moto-price" class="text-xs font-black text-[#00b14f]">$1.00</span>
+          <span id="srv-moto-price" class="text-xs font-black text-[#00b14f]">$1.10</span>
         </button>
 
         <button type="button" id="srv-envio" onclick="selectPasService('Envío')" class="p-2.5 rounded-2xl border border-gray-200 bg-gray-50 text-left flex items-center justify-between">
           <div>
-            <p class="text-xs font-black text-gray-900">📦 Delivery / Envío</p>
-            <p class="text-[10px] font-bold text-gray-500">Paquetes y compras</p>
+            <p class="text-xs font-black text-gray-900">📦 Envío Moto</p>
+            <p class="text-[10px] font-bold text-gray-500">Paquetes y mandados</p>
           </div>
           <span id="srv-envio-price" class="text-xs font-black text-gray-700">$1.20</span>
         </button>
@@ -122,7 +122,7 @@
       <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3 flex items-center justify-between gap-2">
         <div>
           <p class="text-[10px] font-bold text-gray-400 uppercase">Tarifa Estimada (<span id="pas-est-km">1.5 km</span>)</p>
-          <p class="text-lg font-black text-gray-900"><span id="pas-est-usd">$1.00</span> <span class="text-xs font-bold text-gray-500">/ Bs. <span id="pas-est-bs">45.00</span></span></p>
+          <p class="text-lg font-black text-gray-900"><span id="pas-est-usd">$1.10</span> <span class="text-xs font-bold text-gray-500">/ Bs. <span id="pas-est-bs">49.50</span></span></p>
         </div>
         <select id="pas-payment-method" class="px-3 py-2 rounded-xl bg-white border border-gray-300 text-xs font-black text-gray-900 focus:outline-none">
           <option value="Pago Móvil">📲 Pago Móvil</option>
@@ -132,7 +132,7 @@
       </div>
 
       <button type="button" id="btn-request-ride" onclick="submitPassengerRideRequest()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg active:scale-95 transition">
-        Pedir TaxiGo Ahora
+        Pedir Moto Ahora
       </button>
     </div>
 
@@ -146,7 +146,7 @@
       <div class="flex items-center justify-between">
         <div>
           <span class="px-2.5 py-0.5 rounded-full bg-[#00b14f]/15 text-[#00b14f] text-[10px] font-black uppercase">Transferencia Directa</span>
-          <h3 class="text-base font-black text-gray-900 mt-1">Datos Pago Móvil del Conductor</h3>
+          <h3 class="text-base font-black text-gray-900 mt-1">Datos Pago Móvil del Motorizado</h3>
         </div>
         <button type="button" onclick="closePasPagoMovilModal()" class="w-8 h-8 rounded-xl bg-gray-100 text-gray-600 text-xs font-black">✕</button>
       </div>
@@ -171,14 +171,14 @@
     </div>
   </div>
 
-  <!-- CHAT EN TIEMPO REAL CON CONDUCTOR -->
+  <!-- CHAT EN TIEMPO REAL CON MOTORIZADO -->
   <div id="pas-chat-modal" class="hidden fixed inset-0 z-[65] bg-[#0d1117] text-white flex flex-col">
     <div class="px-4 py-3.5 bg-[#161b26] border-b border-white/10 flex items-center justify-between">
       <div class="flex items-center gap-3">
         <button type="button" onclick="closePasChat()" class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-sm font-black">←</button>
         <div>
-          <h3 id="pas-chat-driver-name" class="text-sm font-black leading-tight">Conductor</h3>
-          <p class="text-[10px] text-[#27e838] font-bold">Chat del viaje · TaxiGo</p>
+          <h3 id="pas-chat-driver-name" class="text-sm font-black leading-tight">Motorizado</h3>
+          <p class="text-[10px] text-[#27e838] font-bold">Chat del servicio · TaxiGo</p>
         </div>
       </div>
       <button type="button" id="pas-chat-call-btn" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-extrabold">📞 Llamar</button>
@@ -193,15 +193,14 @@
         <button type="button" onclick="sendPasQuickChat('Ya hice el Pago Móvil ✓')" class="px-3 py-1.5 rounded-full bg-white/10 text-xs font-bold whitespace-nowrap">Ya hice el Pago Móvil</button>
       </div>
       <form onsubmit="sendPasChatMessage(event)" class="flex gap-2">
-        <input type="text" id="pas-chat-input" placeholder="Escribe un mensaje al conductor..." class="flex-1 px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-xs text-white focus:outline-none focus:border-[#00b14f]" />
+        <input type="text" id="pas-chat-input" placeholder="Escribe un mensaje al motorizado..." class="flex-1 px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-xs text-white focus:outline-none focus:border-[#00b14f]" />
         <button type="submit" class="px-4 py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-black">➤</button>
       </form>
     </div>
   </div>
 
-  <!-- MENÚ LATERAL / TU CUENTA DEL PASAJERO (ESTILO MODERNO SIN CRÉDITOS + CAMBIO DE FOTO) -->
+  <!-- MENÚ LATERAL / TU CUENTA DEL PASAJERO -->
   <div id="pas-account-drawer" class="hidden fixed inset-0 z-50 bg-[#0d101b] text-white overflow-y-auto pb-10">
-    <!-- HEADER -->
     <div class="sticky top-0 bg-[#0d101b]/95 backdrop-blur px-4 pt-4 pb-3 flex items-center gap-3.5 z-10">
       <button type="button" onclick="closePasAccountDrawer()" class="w-10 h-10 rounded-full bg-[#1a1f33] border border-white/10 flex items-center justify-center text-base font-black text-gray-200 active:scale-95">
         ‹
@@ -213,8 +212,6 @@
     </div>
 
     <div class="max-w-md mx-auto px-4 pt-2 space-y-5">
-
-      <!-- TARJETA PERFIL RESUMEN CON CAMBIO DE FOTO -->
       <div class="bg-[#161a2b] border border-white/5 rounded-3xl p-4 flex items-center gap-3.5">
         <div class="relative shrink-0">
           <img id="pas-acc-avatar" src="icon-192.png" class="w-16 h-16 rounded-2xl object-cover border-2 border-[#00b14f] bg-[#1f253d]" />
@@ -230,15 +227,12 @@
         </div>
       </div>
 
-      <!-- SECCIÓN: TU ACTIVIDAD -->
       <div class="space-y-2">
         <p class="px-1 text-[11px] font-extrabold uppercase tracking-wider text-gray-400">TU ACTIVIDAD</p>
         <div class="bg-[#161a2b] border border-white/5 rounded-3xl overflow-hidden">
           <button type="button" onclick="openPasHistoryScreen()" class="w-full px-4 py-4 flex items-center justify-between text-left active:bg-white/5 transition">
             <div class="flex items-center gap-3.5">
-              <div class="w-10 h-10 rounded-2xl bg-[#1f253d] flex items-center justify-center text-blue-400 text-lg shrink-0">
-                🕒
-              </div>
+              <div class="w-10 h-10 rounded-2xl bg-[#1f253d] flex items-center justify-center text-blue-400 text-lg shrink-0">🕒</div>
               <div>
                 <p class="text-sm font-black text-white">Historial de viajes</p>
                 <p id="pas-acc-trips-count" class="text-xs text-gray-400 font-medium mt-0.5">0 viajes</p>
@@ -249,16 +243,12 @@
         </div>
       </div>
 
-      <!-- SECCIÓN: TU CUENTA -->
       <div class="space-y-2">
         <p class="px-1 text-[11px] font-extrabold uppercase tracking-wider text-gray-400">TU CUENTA</p>
         <div class="bg-[#161a2b] border border-white/5 rounded-3xl divide-y divide-white/5 overflow-hidden">
-          <!-- Ajustes -->
           <button type="button" onclick="openPasSettingsModal()" class="w-full px-4 py-4 flex items-center justify-between text-left active:bg-white/5 transition">
             <div class="flex items-center gap-3.5">
-              <div class="w-10 h-10 rounded-2xl bg-[#1f253d] flex items-center justify-center text-gray-300 text-lg shrink-0">
-                ⚙️
-              </div>
+              <div class="w-10 h-10 rounded-2xl bg-[#1f253d] flex items-center justify-center text-gray-300 text-lg shrink-0">⚙️</div>
               <div>
                 <p class="text-sm font-black text-white">Ajustes</p>
                 <p class="text-xs text-gray-400 font-medium mt-0.5">Perfil y direcciones guardadas</p>
@@ -267,12 +257,9 @@
             <span class="text-gray-500 text-lg font-bold">›</span>
           </button>
 
-          <!-- Soporte técnico -->
           <button type="button" onclick="openPasSupportModal()" class="w-full px-4 py-4 flex items-center justify-between text-left active:bg-white/5 transition">
             <div class="flex items-center gap-3.5">
-              <div class="w-10 h-10 rounded-2xl bg-[#00b14f]/15 flex items-center justify-center text-[#00b14f] text-lg shrink-0">
-                🎧
-              </div>
+              <div class="w-10 h-10 rounded-2xl bg-[#00b14f]/15 flex items-center justify-center text-[#00b14f] text-lg shrink-0">🎧</div>
               <div>
                 <p class="text-sm font-black text-white">Soporte técnico</p>
                 <p class="text-xs text-gray-400 font-medium mt-0.5">Resuelve un problema</p>
@@ -281,12 +268,9 @@
             <span class="text-gray-500 text-lg font-bold">›</span>
           </button>
 
-          <!-- Términos y condiciones -->
           <button type="button" onclick="openPasTermsModal()" class="w-full px-4 py-4 flex items-center justify-between text-left active:bg-white/5 transition">
             <div class="flex items-center gap-3.5">
-              <div class="w-10 h-10 rounded-2xl bg-[#1f253d] flex items-center justify-center text-gray-300 text-lg shrink-0">
-                📄
-              </div>
+              <div class="w-10 h-10 rounded-2xl bg-[#1f253d] flex items-center justify-center text-gray-300 text-lg shrink-0">📄</div>
               <div>
                 <p class="text-sm font-black text-white">Términos y condiciones</p>
               </div>
@@ -296,34 +280,26 @@
         </div>
       </div>
 
-      <!-- TARJETA DESTACADA: CONVIÉRTETE EN CONDUCTOR / MODO CONDUCTOR -->
       <button type="button" onclick="handleBecomeOrSwitchDriver()" class="relative w-full rounded-3xl bg-gradient-to-r from-[#1a1f33] to-[#2e1a24] border border-white/10 p-4 flex items-center justify-between text-left overflow-hidden active:scale-98 transition">
         <div class="flex items-center gap-3.5 relative z-10 pr-2">
-          <div class="w-11 h-11 rounded-2xl bg-red-500/20 border border-red-500/30 flex items-center justify-center text-red-400 text-xl shrink-0">
-            🏍️
-          </div>
+          <div class="w-11 h-11 rounded-2xl bg-red-500/20 border border-red-500/30 flex items-center justify-center text-red-400 text-xl shrink-0">🏍️</div>
           <div>
-            <p id="driver-cta-title" class="text-sm font-black text-white">Conviértete en conductor</p>
-            <p id="driver-cta-sub" class="text-xs text-gray-300 leading-snug mt-0.5">Maneja con TaxiGo y empieza a generar ingresos</p>
+            <p id="driver-cta-title" class="text-sm font-black text-white">Trabaja como motorizado</p>
+            <p id="driver-cta-sub" class="text-xs text-gray-300 leading-snug mt-0.5">Conduce tu moto con TaxiGo y genera ingresos</p>
           </div>
         </div>
         <span class="text-gray-300 text-lg font-bold relative z-10 shrink-0">›</span>
       </button>
 
-      <!-- BOTÓN CERRAR SESIÓN -->
       <button type="button" onclick="logoutApp()" class="w-full bg-[#161a2b] border border-white/5 rounded-3xl px-4 py-3.5 flex items-center gap-3.5 text-left active:bg-red-500/10 transition">
-        <div class="w-10 h-10 rounded-2xl bg-red-500/15 flex items-center justify-center text-red-400 text-base shrink-0">
-          🚪
-        </div>
+        <div class="w-10 h-10 rounded-2xl bg-red-500/15 flex items-center justify-center text-red-400 text-base shrink-0">🚪</div>
         <span class="text-sm font-black text-red-400">Cerrar sesión</span>
       </button>
 
-      <!-- PIE DE VERSIÓN -->
       <div class="text-center pt-2 space-y-1">
         <p class="text-[11px] text-gray-500 font-medium">© 2026 TaxiGo · Todos los derechos reservados</p>
         <p class="text-[11px] text-gray-600 font-mono">Versión 1.2.0</p>
       </div>
-
     </div>
   </div>
 
@@ -339,7 +315,7 @@
     <div id="pas-history-list" class="max-w-md mx-auto p-4 space-y-2.5 text-xs"></div>
   </div>
 
-  <!-- SUBMODAL PARA AJUSTES / SOPORTE / TÉRMINOS / REGISTRO CONDUCTOR -->
+  <!-- SUBMODAL PARA AJUSTES / SOPORTE / TÉRMINOS / REGISTRO MOTORIZADO -->
   <div id="pas-account-submodal" class="hidden fixed inset-0 z-[60] bg-black/85 flex items-center justify-center p-4">
     <div class="bg-[#161a2b] border border-white/15 text-white rounded-3xl p-5 max-w-md w-full max-h-[88vh] flex flex-col space-y-3 shadow-2xl">
       <div class="flex items-center justify-between">
@@ -350,14 +326,14 @@
     </div>
   </div>
 
-  <!-- MODAL CALIFICAR CONDUCTOR -->
+  <!-- MODAL CALIFICAR MOTORIZADO -->
   <div id="pas-rate-modal" class="hidden fixed inset-0 z-[70] bg-black/85 flex items-center justify-center p-4">
     <div class="bg-[#161b26] border border-white/15 text-white rounded-3xl p-5 max-w-sm w-full space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-black">Califica tu viaje</h3>
         <button type="button" onclick="closePasRateModal()" class="w-8 h-8 rounded-xl bg-white/10 text-xs font-black">✕</button>
       </div>
-      <p id="pas-rate-driver-name" class="text-sm font-black text-[#27e838]">Conductor</p>
+      <p id="pas-rate-driver-name" class="text-sm font-black text-[#27e838]">Motorizado</p>
       <div class="flex justify-center gap-2 text-3xl" id="pas-rate-stars">
         <button type="button" onclick="setPasRateStar(1)" class="text-amber-400">★</button>
         <button type="button" onclick="setPasRateStar(2)" class="text-amber-400">★</button>
@@ -377,12 +353,12 @@
   <script src="tarifas-rutas.js"></script>
   <script>
     let pasMap, pasOriginMarker, pasDestMarker, pasDriverMarker, pasRouteLine;
-    let originCoords = { lat: 10.2008, lng: -71.3125 };
-    let destCoords = { lat: 10.2145, lng: -71.3040 };
+    let originCoords = { lat: 9.9547, lng: -71.1389 };
+    let destCoords = { lat: 9.9612, lng: -71.1315 };
     let mapTapTarget = 'dest';
     let selectedService = 'Moto';
-    let estimatedKm = 1.8;
-    let estimatedUsd = 1.00;
+    let estimatedKm = 1.5;
+    let estimatedUsd = 1.10;
     let lastPasRouteKey = '';
     let pasSheetExpanded = false;
     let pasOpenChatTripId = null;
@@ -479,7 +455,7 @@
       try {
         const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
         const data = await res.json();
-        const label = data?.display_name?.split(',').slice(0, 3).join(', ') || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+        const label = data?.display_name?.split(',').slice(0, 2).join(', ') || `Punto (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
         document.getElementById(field === 'origin' ? 'pas-origin-input' : 'pas-dest-input').value = label;
       } catch (_) {
         document.getElementById(field === 'origin' ? 'pas-origin-input' : 'pas-dest-input').value = `Punto (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
@@ -496,15 +472,17 @@
       }
       addrSearchTimer = setTimeout(async () => {
         try {
-          const q = encodeURIComponent(val + ', Ciudad Ojeda, Zulia, Venezuela');
-          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=4&q=${q}`);
+          const delta = 0.08;
+          const viewbox = `${originCoords.lng - delta},${originCoords.lat + delta},${originCoords.lng + delta},${originCoords.lat - delta}`;
+          const q = encodeURIComponent(val);
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=4&viewbox=${viewbox}&bounded=0&countrycodes=ve&q=${q}`);
           const list = await res.json();
           if (!Array.isArray(list) || !list.length) {
             box.classList.add('hidden');
             return;
           }
           box.innerHTML = list.map(item => {
-            const shortName = item.display_name.split(',').slice(0, 3).join(', ');
+            const shortName = item.display_name.split(',').slice(0, 2).join(', ');
             return `<button type="button" onclick="pickSuggestedAddress('${field}', ${item.lat}, ${item.lon}, '${shortName.replace(/'/g, "\\'")}')" class="w-full px-3.5 py-2.5 text-left font-bold text-gray-800 hover:bg-gray-100 truncate">📍 ${shortName}</button>`;
           }).join('');
           box.classList.remove('hidden');
@@ -603,7 +581,7 @@
 
       const motoUsd = typeof calculateRideFareUsd === 'function'
         ? calculateRideFareUsd(estimatedKm, 'Moto')
-        : Math.max(1.00, Number((0.8 + estimatedKm * 0.45).toFixed(2)));
+        : Math.max(1.10, Number((0.8 + estimatedKm * 0.45).toFixed(2)));
       const envioUsd = typeof calculateRideFareUsd === 'function'
         ? calculateRideFareUsd(estimatedKm, 'Envío')
         : Math.max(1.20, Number((1.0 + estimatedKm * 0.50).toFixed(2)));
@@ -642,7 +620,7 @@
       isSubmittingTrip = true;
       const btn = document.getElementById('btn-request-ride');
       btn.disabled = true;
-      btn.textContent = 'Buscando conductor...';
+      btn.textContent = 'Buscando motorizado...';
 
       try {
         const tripId = 'trip-' + Date.now();
@@ -656,6 +634,7 @@
           passengerAvatar: me.selfieImg || '',
           passengerRating: Number(me.rating || 5.0),
           serviceType: selectedService,
+          vehicleTypeRequired: 'Moto',
           paymentMethod,
           originText,
           destText,
@@ -671,11 +650,11 @@
 
         await cloudPut('trips/' + tripId, newTrip);
         await syncFromCloud(renderPassengerScreen);
-        showToast('Solicitud enviada a conductores ✓');
+        showToast('Solicitud enviada a motorizados ✓');
       } finally {
         isSubmittingTrip = false;
         btn.disabled = false;
-        btn.textContent = 'Pedir TaxiGo Ahora';
+        btn.textContent = 'Pedir Moto Ahora';
       }
     }
 
@@ -719,7 +698,7 @@
           </button>
         `;
       } else {
-        box.innerHTML = `<p class="font-bold text-amber-700">El conductor aún no tiene datos de Pago Móvil registrados. Escríbele por el chat para pedirlos o sube el capture si ya te los pasó.</p>`;
+        box.innerHTML = `<p class="font-bold text-amber-700">El motorizado aún no tiene datos de Pago Móvil registrados. Escríbele por el chat para pedirlos o sube el capture si ya te los pasó.</p>`;
       }
 
       document.getElementById('pas-pagomovil-modal').classList.remove('hidden');
@@ -791,7 +770,7 @@
         });
         closePasPagoMovilModal();
         await syncFromCloud(renderPassengerScreen);
-        showToast('Capture enviado al conductor ✓');
+        showToast('Capture enviado al motorizado ✓');
       } finally {
         btn.disabled = false;
         btn.textContent = 'Enviar Capture y Reportar Pago';
@@ -825,7 +804,7 @@
         actView.innerHTML = `
           <div class="text-center py-3 space-y-2.5">
             <div class="w-12 h-12 mx-auto rounded-full border-4 border-[#00b14f] border-t-transparent animate-spin"></div>
-            <h3 class="text-base font-black text-gray-900">Buscando conductor cercano...</h3>
+            <h3 class="text-base font-black text-gray-900">Buscando motorizado cercano...</h3>
             <p class="text-xs text-gray-500 font-semibold">${activeTrip.originText} → ${activeTrip.destText}</p>
             <p class="text-sm font-black text-[#00b14f]">$${Number(activeTrip.priceUsd).toFixed(2)} · Bs. ${formatUsdToBs(activeTrip.priceUsd)} (${activeTrip.paymentMethod})</p>
             <button type="button" onclick="cancelPassengerTrip('${activeTrip.id}')" class="mt-2 px-5 py-2.5 rounded-2xl bg-red-50 text-red-600 border border-red-200 text-xs font-black">
@@ -841,7 +820,7 @@
         if (!pasDriverMarker) {
           pasDriverMarker = L.marker([drvObj.lat, drvObj.lng], {
             icon: createPasPin('🏍️', '#111827')
-          }).addTo(pasMap).bindPopup(activeTrip.driverName || 'Conductor');
+          }).addTo(pasMap).bindPopup(activeTrip.driverName || 'Motorizado');
         } else {
           pasDriverMarker.setLatLng([drvObj.lat, drvObj.lng]);
         }
@@ -852,16 +831,16 @@
       if (chatMsgs.length > pasLastChatCount && pasLastChatCount > 0 && !pasOpenChatTripId) {
         const lastM = chatMsgs[chatMsgs.length - 1];
         if (lastM && lastM.from === 'driver' && typeof notifyUserEvent === 'function') {
-          notifyUserEvent('💬 ' + (activeTrip.driverName || 'Conductor') + ': ' + lastM.text, 'msg');
+          notifyUserEvent('💬 ' + (activeTrip.driverName || 'Motorizado') + ': ' + lastM.text, 'msg');
         }
       }
       pasLastChatCount = chatMsgs.length;
 
       const stageBadge = activeTrip.status === 'accepted'
-        ? '🟢 Conductor en camino a buscarte'
+        ? '🟢 Motorizado en camino a buscarte'
         : activeTrip.status === 'arrived'
-          ? '📍 ¡Tu conductor llegó al punto!'
-          : '🏍️ Viaje en curso hacia tu destino';
+          ? '📍 ¡Tu motorizado llegó al punto!'
+          : '🏍️ En camino hacia el destino';
 
       const bsAmount = formatUsdToBs(activeTrip.priceUsd);
       const pmMethodLower = (activeTrip.paymentMethod || '').toLowerCase();
@@ -869,7 +848,7 @@
 
       const pmActionBtn = !isCashOnly
         ? activeTrip.paymentConfirmedByDriver
-          ? `<div class="w-full py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-black text-center">✓ Pago Móvil confirmado por el conductor</div>`
+          ? `<div class="w-full py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-black text-center">✓ Pago Móvil confirmado por el motorizado</div>`
           : activeTrip.paymentProofImg
             ? `<button type="button" onclick="openPasPagoMovilModal()" class="w-full py-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-800 text-xs font-black text-center">⏳ Capture enviado · Esperando confirmación (Ver / Cambiar)</button>`
             : `<button type="button" onclick="openPasPagoMovilModal()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black shadow-md active:scale-95">📲 Ver Datos Pago Móvil y Reportar Pago</button>`
@@ -884,8 +863,8 @@
 
           <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3 flex items-center justify-between gap-2">
             <div>
-              <h3 class="text-sm font-black text-gray-900">${activeTrip.driverName || 'Conductor'}</h3>
-              <p class="text-xs font-bold text-gray-500">${activeTrip.driverVehicleType || 'Moto'} ${activeTrip.driverVehicleModel || ''} · Placa: <span class="text-gray-900">${activeTrip.driverPlate || 'N/A'}</span></p>
+              <h3 class="text-sm font-black text-gray-900">${activeTrip.driverName || 'Motorizado'}</h3>
+              <p class="text-xs font-bold text-gray-500">Moto ${activeTrip.driverVehicleModel || ''} · Placa: <span class="text-gray-900">${activeTrip.driverPlate || 'N/A'}</span></p>
             </div>
             <div class="flex gap-1.5">
               <button type="button" onclick="dialPhoneNumber('${activeTrip.driverPhone || ''}')" class="w-10 h-10 rounded-xl bg-white border border-gray-200 flex items-center justify-center text-sm shadow-sm">📞</button>
@@ -900,7 +879,7 @@
 
           ${activeTrip.status === 'accepted' ? `
             <button type="button" onclick="cancelPassengerTrip('${activeTrip.id}')" class="w-full py-2 text-center text-xs font-bold text-gray-400 hover:text-red-500">
-              Cancelar viaje
+              Cancelar servicio
             </button>
           ` : ''}
         </div>
@@ -910,7 +889,7 @@
     }
 
     async function cancelPassengerTrip(tripId) {
-      if (!confirm('¿Deseas cancelar este viaje?')) return;
+      if (!confirm('¿Deseas cancelar este servicio?')) return;
       closePasChat();
       await cloudPatch('trips/' + tripId, {
         status: 'cancelled',
@@ -925,7 +904,7 @@
       pasOpenChatTripId = tripId;
       const trip = (appState.trips || []).find(t => t.id === tripId);
       if (!trip) return;
-      document.getElementById('pas-chat-driver-name').textContent = trip.driverName || 'Conductor';
+      document.getElementById('pas-chat-driver-name').textContent = trip.driverName || 'Motorizado';
       document.getElementById('pas-chat-call-btn').onclick = () => dialPhoneNumber(trip.driverPhone || '');
       document.getElementById('pas-chat-modal').classList.remove('hidden');
       renderPasChatMessages(trip);
@@ -952,7 +931,7 @@
             </div>
           `;
         }).join('')
-        : '<p class="text-center text-xs text-gray-500 pt-10">Escribe un mensaje a tu conductor</p>';
+        : '<p class="text-center text-xs text-gray-500 pt-10">Escribe un mensaje a tu motorizado</p>';
       box.scrollTop = box.scrollHeight;
     }
 
@@ -979,7 +958,7 @@
       await syncFromCloud(renderPassengerScreen);
     }
 
-    // ==================== MENÚ TU CUENTA (SIN CRÉDITOS + CAMBIO DE FOTO) ====================
+    // ==================== MENÚ TU CUENTA ====================
     function openPasAccountDrawer() {
       const me = getActiveUser();
       if (!me) return;
@@ -994,14 +973,14 @@
       const ctaTitle = document.getElementById('driver-cta-title');
       const ctaSub = document.getElementById('driver-cta-sub');
       if (me.role === 'driver' && me.approved) {
-        ctaTitle.textContent = 'Cambiar a modo conductor';
+        ctaTitle.textContent = 'Cambiar a modo motorizado';
         ctaSub.textContent = 'Conéctate en línea y recibe carreras';
       } else if (me.driverApplicationPending) {
         ctaTitle.textContent = 'Solicitud en revisión';
-        ctaSub.textContent = 'Estamos validando tus documentos de conductor';
+        ctaSub.textContent = 'Estamos validando los documentos de tu moto';
       } else {
-        ctaTitle.textContent = 'Conviértete en conductor';
-        ctaSub.textContent = 'Maneja con TaxiGo y empieza a generar ingresos';
+        ctaTitle.textContent = 'Trabaja como motorizado';
+        ctaSub.textContent = 'Conduce tu moto con TaxiGo y genera ingresos';
       }
 
       document.getElementById('pas-account-drawer').classList.remove('hidden');
@@ -1082,7 +1061,7 @@
           </div>
           <div>
             <label class="block text-[11px] font-bold text-gray-400 mb-1">Dirección frecuente / Casa</label>
-            <input type="text" id="pas-set-home" value="${me.homeAddress || ''}" placeholder="Ej. Av. Bolívar, Ciudad Ojeda" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold text-white" />
+            <input type="text" id="pas-set-home" value="${me.homeAddress || ''}" placeholder="Ej. Av. Principal, Calle 4" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold text-white" />
           </div>
           <button type="submit" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white font-black">Guardar Cambios</button>
         </form>
@@ -1176,11 +1155,11 @@
         return;
       }
 
-      document.getElementById('pas-submodal-title').textContent = '🏍️ Solicitud de Conductor';
+      document.getElementById('pas-submodal-title').textContent = '🏍️ Solicitud de Motorizado';
       document.getElementById('pas-submodal-body').innerHTML = `
         <form onsubmit="submitDriverUpgradeApplication(event)" class="space-y-2.5">
-          <p class="text-gray-300">Completa los datos y adjunta tus documentos para conducir en TaxiGo:</p>
-          <input type="text" id="drv-app-ci" value="${me.ci || ''}" placeholder="Cédula de Identidad (ej. V-27123456)" class="w-full px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
+          <p class="text-gray-300">Completa los datos y adjunta los documentos de tu moto para trabajar en TaxiGo:</p>
+          <input type="text" id="drv-app-ci" value="${me.ci || me.cedula || ''}" placeholder="Cédula de Identidad (ej. V-27123456)" class="w-full px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
           <div class="grid grid-cols-2 gap-2">
             <input type="text" id="drv-app-model" placeholder="Modelo Moto (ej. Bera SBR)" class="w-full px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
             <input type="text" id="drv-app-plate" placeholder="Placa (ej. AB1C23D)" class="w-full px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold uppercase" required />
@@ -1191,8 +1170,8 @@
             <label class="block text-[11px] font-bold text-gray-300">Foto Licencia <input type="file" id="doc-licencia" accept="image/*" class="block w-full text-[11px] mt-1" required /></label>
             <label class="block text-[11px] font-bold text-gray-300">Foto RCV <input type="file" id="doc-rcv" accept="image/*" class="block w-full text-[11px] mt-1" required /></label>
             <label class="block text-[11px] font-bold text-gray-300">Foto Carta Médica <input type="file" id="doc-medica" accept="image/*" class="block w-full text-[11px] mt-1" required /></label>
-            <label class="block text-[11px] font-bold text-gray-300">Foto Título Vehículo <input type="file" id="doc-titulo" accept="image/*" class="block w-full text-[11px] mt-1" required /></label>
-            <label class="block text-[11px] font-bold text-gray-300">Foto Placa y Vehículo <input type="file" id="doc-placa" accept="image/*" class="block w-full text-[11px] mt-1" required /></label>
+            <label class="block text-[11px] font-bold text-gray-300">Foto Título Moto <input type="file" id="doc-titulo" accept="image/*" class="block w-full text-[11px] mt-1" required /></label>
+            <label class="block text-[11px] font-bold text-gray-300">Foto Placa y Moto <input type="file" id="doc-placa" accept="image/*" class="block w-full text-[11px] mt-1" required /></label>
           </div>
 
           <button type="submit" id="btn-send-drv-app" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white font-black mt-2">
@@ -1245,7 +1224,7 @@
       }
     }
 
-    // ==================== CALIFICACIÓN CONDUCTOR ====================
+    // ==================== CALIFICACIÓN MOTORIZADO ====================
     function checkUnratedCompletedTrip() {
       const me = getActiveUser();
       if (!me || pasRatingTripId) return;
@@ -1255,7 +1234,7 @@
       if (unrated) {
         pasRatingTripId = unrated.id;
         pasSelectedStars = 5;
-        document.getElementById('pas-rate-driver-name').textContent = unrated.driverName || 'Conductor';
+        document.getElementById('pas-rate-driver-name').textContent = unrated.driverName || 'Motorizado';
         document.getElementById('pas-rate-modal').classList.remove('hidden');
       }
     }
