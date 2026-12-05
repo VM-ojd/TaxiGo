@@ -13,7 +13,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <style>
-    #map { height: 48vh; width: 100%; z-index: 1; }
+    #map { height: 46vh; width: 100%; z-index: 1; }
   </style>
 </head>
 <body class="bg-slate-950 text-white min-h-screen flex flex-col font-sans">
@@ -37,7 +37,7 @@
 
   <!-- Alerta cuenta pendiente de aprobación -->
   <div id="banner-pendiente" class="hidden bg-amber-500/15 border-b border-amber-500/40 px-4 py-3 text-xs text-amber-300">
-    ⏳ Tu cuenta de conductor está pendiente de aprobación por el administrador. En cuanto te activen podrás recibir carreras.
+    ⏳ Tu cuenta de conductor está pendiente de aprobación por el administrador. En cuanto revisen tus fotos y te activen podrás recibir carreras.
   </div>
 
   <!-- Mapa -->
@@ -57,6 +57,22 @@
       <button onclick="guardarPagoMovil()" class="mt-2 w-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold py-2 rounded-lg">
         Guardar Datos de Cobro
       </button>
+    </details>
+
+    <!-- Reportar Pago de Comisión con Foto Capture -->
+    <details class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs">
+      <summary class="font-bold text-amber-400 cursor-pointer">🧾 Reportar Pago de Comisión (Subir Capture)</summary>
+      <div class="space-y-2 mt-3">
+        <div class="grid grid-cols-2 gap-2">
+          <input id="com-monto" type="text" placeholder="Monto (Ej. $5 / Bs. 250)" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs" />
+          <input id="com-ref" type="text" placeholder="Últimos 4-6 dígitos ref." class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs" />
+        </div>
+        <input id="com-photo" type="file" accept="image/*"
+          class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-amber-400 bg-slate-900 border border-slate-700 rounded-lg p-1.5" />
+        <button id="btn-enviar-comision" onclick="enviarReporteComision()" class="w-full bg-amber-500 text-slate-950 font-bold py-2 rounded-lg">
+          Enviar Comprobante al Dueño
+        </button>
+      </div>
     </details>
 
     <!-- TARJETA DE OFERTA ENTRANTE (Desaparece al primer toque) -->
@@ -118,7 +134,7 @@
     let ofertaActual = null;
     let ofertasIgnoradas = new Set();
     let viajeEnCurso = null;
-    let acceptingTripLock = false; // Evita doble toque o trabas al aceptar
+    let acceptingTripLock = false;
 
     protegerPantalla('driver', (user, perfil) => {
       conductor = perfil;
@@ -178,7 +194,66 @@
       alert('Datos de Pago Móvil guardados.');
     }
 
-    // Escuchar SOLO viajes con status === 'searching' (usando índice status)
+    function comprimirCapture(inputId) {
+      return new Promise((resolve) => {
+        const input = document.getElementById(inputId);
+        if (!input || !input.files || !input.files[0]) { resolve(''); return; }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const max = 650;
+            let w = img.width, h = img.height;
+            if (w > max || h > max) {
+              if (w > h) { h = Math.round(h * max / w); w = max; }
+              else { w = Math.round(w * max / h); h = max; }
+            }
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.65));
+          };
+          img.onerror = () => resolve('');
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(input.files[0]);
+      });
+    }
+
+    async function enviarReporteComision() {
+      const monto = document.getElementById('com-monto').value.trim();
+      const ref = document.getElementById('com-ref').value.trim();
+      if (!monto || !ref) {
+        alert('Escribe el monto y la referencia del Pago Móvil.');
+        return;
+      }
+      const btn = document.getElementById('btn-enviar-comision');
+      btn.disabled = true;
+      btn.textContent = 'Subiendo capture...';
+
+      const receiptPhoto = await comprimirCapture('com-photo');
+      const nuevoRef = db.ref('commissionReports').push();
+      await nuevoRef.set({
+        id: nuevoRef.key,
+        driverId: conductor.id,
+        driverName: conductor.name,
+        driverPlate: conductor.plate || '',
+        amount: monto,
+        reference: ref,
+        receiptPhoto,
+        status: 'pending',
+        createdAt: Date.now()
+      });
+
+      document.getElementById('com-monto').value = '';
+      document.getElementById('com-ref').value = '';
+      document.getElementById('com-photo').value = '';
+      btn.disabled = false;
+      btn.textContent = 'Enviar Comprobante al Dueño';
+      alert('¡Comprobante enviado al dueño!');
+    }
+
     function escucharOfertasDisponibles() {
       db.ref('trips').orderByChild('status').equalTo('searching').on('value', (snap) => {
         if (!conductor.online || !conductor.approved || viajeEnCurso || acceptingTripLock) {
@@ -224,13 +299,11 @@
       }
     }
 
-    // Aceptar carrera al primer toque (bloqueo inmediato)
     async function aceptarCarreraAlInstante() {
       if (acceptingTripLock || !ofertaActual) return;
       acceptingTripLock = true;
 
       const trip = { ...ofertaActual };
-      // Oculta tarjeta inmediatamente en UI
       document.getElementById('box-oferta-entrante').classList.add('hidden');
       ofertaActual = null;
 
@@ -256,7 +329,6 @@
       }
     }
 
-    // Escuchar SOLO los viajes asignados a este conductor (usando índice driverId)
     function escucharMisViajesActivos(driverId) {
       db.ref('trips').orderByChild('driverId').equalTo(driverId).on('value', async (snap) => {
         let activo = null;
