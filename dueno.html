@@ -79,11 +79,19 @@
       </button>
     </section>
 
-    <!-- Gestión de Conductores (Indexado por role === 'driver') -->
+    <!-- Gestión de Conductores y sus Fotos -->
     <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-      <h2 class="text-sm font-extrabold text-white">🏍️ Conductores Registrados</h2>
-      <div id="lista-conductores" class="space-y-2 text-xs">
+      <h2 class="text-sm font-extrabold text-white">🏍️ Conductores y Documentos (Fotos)</h2>
+      <div id="lista-conductores" class="space-y-3 text-xs">
         <p class="text-slate-400">Cargando conductores...</p>
+      </div>
+    </section>
+
+    <!-- Reportes de Comisiones con Capture -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <h2 class="text-sm font-extrabold text-amber-400">💳 Reportes de Comisiones (Captures)</h2>
+      <div id="lista-comisiones" class="space-y-2 text-xs">
+        <p class="text-slate-400">Cargando reportes...</p>
       </div>
     </section>
 
@@ -97,10 +105,16 @@
 
   </main>
 
+  <!-- Modal para ampliar cualquier foto al tocarla -->
+  <div id="modal-foto" onclick="cerrarModalFoto()" class="hidden fixed inset-0 bg-black/90 z-50 flex flex-col items-center justify-center p-4">
+    <p id="modal-foto-titulo" class="text-sm font-bold text-emerald-400 mb-3"></p>
+    <img id="modal-foto-img" src="" class="max-h-[75vh] max-w-full rounded-xl border border-slate-700" />
+    <button class="mt-4 px-5 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Cerrar Vista</button>
+  </div>
+
   <script src="firebase-core.js"></script>
   <script src="tarifas-rutas.js"></script>
   <script>
-    // 1. Protección estricta: solo tu UID entra aquí
     protegerPantalla('owner', async () => {
       const tasa = await obtenerTasaBCV();
       document.getElementById('admin-bcv-info').textContent = tasa > 0
@@ -109,8 +123,20 @@
 
       await cargarFormularioTarifas();
       escucharConductores();
+      escucharComisiones();
       escucharUltimosViajes();
     });
+
+    function verFotoGrande(titulo, src) {
+      if (!src) return;
+      document.getElementById('modal-foto-titulo').textContent = titulo;
+      document.getElementById('modal-foto-img').src = src;
+      document.getElementById('modal-foto').classList.remove('hidden');
+    }
+
+    function cerrarModalFoto() {
+      document.getElementById('modal-foto').classList.add('hidden');
+    }
 
     async function cargarFormularioTarifas() {
       const cfg = await cargarTarifasConfig();
@@ -141,7 +167,6 @@
       alert('Tarifas guardadas y aplicadas a toda la plataforma.');
     }
 
-    // Usa el índice .indexOn: ["role"]
     function escucharConductores() {
       db.ref('users').orderByChild('role').equalTo('driver').on('value', (snap) => {
         const cont = document.getElementById('lista-conductores');
@@ -156,11 +181,15 @@
           if (d.online) online++;
 
           const card = document.createElement('div');
-          card.className = 'p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2';
-          card.innerHTML = `
+          card.className = 'p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5';
+
+          const infoRow = document.createElement('div');
+          infoRow.className = 'flex items-center justify-between gap-2';
+          infoRow.innerHTML = `
             <div>
               <p class="font-bold text-white">${d.name} <span class="text-slate-400 font-normal">(${d.cedula || 'S/C'})</span></p>
               <p class="text-slate-400">${(d.vehicleType || 'moto').toUpperCase()} • ${d.vehicleModel || ''} • Placa: <strong class="text-slate-200">${d.plate || '---'}</strong></p>
+              <p class="text-slate-400">Tel: ${d.phone || '---'}</p>
               <p class="mt-1">
                 ${d.approved ? '<span class="text-emerald-400 font-bold">✅ Aprobado</span>' : '<span class="text-amber-400 font-bold">⏳ Pendiente</span>'}
                 • ${d.online ? '<span class="text-emerald-400">En línea</span>' : '<span class="text-slate-500">Desconectado</span>'}
@@ -174,6 +203,41 @@
               </button>
             </div>
           `;
+          card.appendChild(infoRow);
+
+          // Miniaturas de fotos del conductor si existen
+          if (d.photoProfile || d.photoDoc || d.photoVehicle) {
+            const fotosRow = document.createElement('div');
+            fotosRow.className = 'grid grid-cols-3 gap-2 pt-2 border-t border-slate-800';
+
+            const items = [
+              { label: 'Perfil', src: d.photoProfile },
+              { label: 'Cédula/Lic.', src: d.photoDoc },
+              { label: 'Vehículo', src: d.photoVehicle }
+            ];
+
+            items.forEach((it) => {
+              const box = document.createElement('div');
+              box.className = 'text-center';
+              if (it.src) {
+                const img = document.createElement('img');
+                img.src = it.src;
+                img.className = 'w-full h-16 object-cover rounded-lg border border-slate-700 cursor-pointer';
+                img.onclick = () => verFotoGrande(`${it.label} - ${d.name}`, it.src);
+                box.appendChild(img);
+              } else {
+                box.innerHTML = '<div class="w-full h-16 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-[10px] text-slate-500">Sin foto</div>';
+              }
+              const cap = document.createElement('p');
+              cap.className = 'text-[10px] text-slate-400 mt-1';
+              cap.textContent = it.label;
+              box.appendChild(cap);
+              fotosRow.appendChild(box);
+            });
+
+            card.appendChild(fotosRow);
+          }
+
           cont.appendChild(card);
         });
 
@@ -187,7 +251,50 @@
       await db.ref('users/' + uid).update(cambios);
     }
 
-    // Descarga solo los últimos 15 viajes para no saturar memoria
+    function escucharComisiones() {
+      db.ref('commissionReports').limitToLast(15).on('value', (snap) => {
+        const cont = document.getElementById('lista-comisiones');
+        cont.innerHTML = '';
+        const lista = [];
+        snap.forEach((child) => lista.push({ key: child.key, ...child.val() }));
+        lista.reverse();
+
+        lista.forEach((r) => {
+          const item = document.createElement('div');
+          item.className = 'p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2';
+
+          const info = document.createElement('div');
+          info.innerHTML = `
+            <p class="font-bold text-white">${r.driverName || 'Conductor'} (${r.driverPlate || '---'})</p>
+            <p class="text-slate-400">Monto: <strong class="text-emerald-400">${r.amount}</strong> • Ref: <strong class="text-white">${r.reference}</strong></p>
+            <p class="mt-0.5">${r.status === 'verified' ? '<span class="text-emerald-400 font-bold">✅ Verificado</span>' : '<span class="text-amber-400 font-bold">⏳ Por revisar</span>'}</p>
+          `;
+          item.appendChild(info);
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center gap-2';
+          if (r.receiptPhoto) {
+            const btnFoto = document.createElement('button');
+            btnFoto.className = 'px-2.5 py-1.5 rounded-lg bg-slate-800 text-amber-300 font-bold';
+            btnFoto.textContent = '🖼️ Ver Capture';
+            btnFoto.onclick = () => verFotoGrande(`Capture Ref. ${r.reference} - ${r.driverName}`, r.receiptPhoto);
+            actions.appendChild(btnFoto);
+          }
+          if (r.status !== 'verified') {
+            const btnOk = document.createElement('button');
+            btnOk.className = 'px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold';
+            btnOk.textContent = 'Aprobar';
+            btnOk.onclick = () => db.ref('commissionReports/' + r.key).update({ status: 'verified' });
+            actions.appendChild(btnOk);
+          }
+          item.appendChild(actions);
+          cont.appendChild(item);
+        });
+
+        if (lista.length === 0) cont.innerHTML = '<p class="text-slate-500">Sin reportes de comisiones.</p>';
+      });
+    }
+
     function escucharUltimosViajes() {
       db.ref('trips').limitToLast(15).on('value', (snap) => {
         const cont = document.getElementById('lista-viajes');
