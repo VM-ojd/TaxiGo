@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TaxiGo · Movilidad y Envíos</title>
+  <title>TaxiGo · Motos y Envíos</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#11131a" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -24,7 +24,7 @@
 <div id="screen-auth" class="fixed inset-0 z-50 bg-[#11131a] text-white flex flex-col justify-between p-5 overflow-y-auto">
   <div class="pt-2 flex items-center justify-between">
     <span class="px-3 py-1 rounded-full bg-white/10 text-[10px] font-extrabold tracking-wide inline-flex items-center gap-1.5">
-      <span class="w-2 h-2 rounded-full bg-[#00b14f]"></span> VENEZUELA
+      <span class="w-2 h-2 rounded-full bg-[#00b14f]"></span> MOTOS &amp; ENVÍOS
     </span>
     <button type="button" onclick="openPublicSupportModal()" class="px-3.5 py-1.5 rounded-full bg-[#00b14f]/20 border border-[#00b14f]/50 text-[#27e838] text-xs font-extrabold flex items-center gap-1.5 shadow active:scale-95 transition">
       🎧 Soporte
@@ -35,7 +35,7 @@
     <h1 id="secret-owner-trigger" onclick="handleSecretOwnerTap()" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="text-3xl font-black tracking-tight cursor-pointer select-none inline-block px-3 py-1">
       Taxi<span class="text-[#00b14f]">Go</span>
     </h1>
-    <p class="text-xs text-gray-400">Traslados rápidos y envíos seguros en Ciudad Ojeda</p>
+    <p class="text-xs text-gray-400">Traslados rápidos en moto y envíos seguros</p>
   </div>
 
   <div class="my-auto py-4 max-w-md w-full mx-auto space-y-3.5">
@@ -71,7 +71,7 @@
     <form id="form-register" onsubmit="handleRegister(event)" class="hidden bg-white/5 border border-white/10 rounded-3xl p-5 space-y-3">
       <div class="grid grid-cols-2 gap-2">
         <button type="button" id="role-btn-passenger" onclick="selectRegisterRole('passenger')" class="py-2.5 rounded-xl bg-[#00b14f] text-white text-xs font-extrabold border border-[#00b14f]">🧍 Pasajero</button>
-        <button type="button" id="role-btn-driver" onclick="selectRegisterRole('driver')" class="py-2.5 rounded-xl bg-white/10 text-gray-300 text-xs font-extrabold border border-white/15">🏍️ Conductor</button>
+        <button type="button" id="role-btn-driver" onclick="selectRegisterRole('driver')" class="py-2.5 rounded-xl bg-white/10 text-gray-300 text-xs font-extrabold border border-white/15">🏍️ Motorizado</button>
       </div>
       <input type="hidden" id="reg-role" value="passenger" />
 
@@ -95,24 +95,24 @@
       </div>
 
       <div id="driver-register-fields" class="hidden space-y-2.5 pt-2 border-t border-white/15">
-        <p class="text-[11px] font-extrabold text-[#00b14f] uppercase">Datos del Vehículo y 6 Documentos</p>
+        <p class="text-[11px] font-extrabold text-[#00b14f] uppercase">Datos de la Moto y 6 Documentos</p>
         <div class="grid grid-cols-2 gap-2">
-          <select id="reg-vehicle-type" class="px-3 py-2.5 rounded-xl bg-[#1c2030] border border-white/15 text-xs text-white">
-            <option value="Moto">🏍️ Moto</option>
-            <option value="Carro">🚗 Carro</option>
-          </select>
-          <input type="text" id="reg-plate" placeholder="Placa (Ej: AA123BB)" class="px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400" />
+          <input type="hidden" id="reg-vehicle-type" value="Moto" />
+          <div class="px-3 py-2.5 rounded-xl bg-[#1c2030] border border-[#00b14f]/40 text-xs font-extrabold text-[#27e838] flex items-center">
+            🏍️ Solo Moto
+          </div>
+          <input type="text" id="reg-plate" placeholder="Placa (Ej: AA123BB)" class="px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400 uppercase" />
         </div>
-        <input type="text" id="reg-vehicle-model" placeholder="Marca / Modelo / Color" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400" />
+        <input type="text" id="reg-vehicle-model" placeholder="Marca / Modelo / Color (Ej: Bera SBR Negra)" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400" />
 
         <div class="space-y-2 text-[11px]">
-          <label class="block font-bold text-[#27e838]">📸 1. Foto de la Placa del Vehículo *
+          <label class="block font-bold text-[#27e838]">📸 1. Foto de la Placa de la Moto *
             <input type="file" id="doc-placa-img" accept="image/*" class="mt-1 block w-full text-[10px] text-gray-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
           </label>
           <label class="block font-bold text-gray-200">2. Cédula de Identidad (C.I.) *
             <input type="file" id="doc-ci" accept="image/*" class="mt-1 block w-full text-[10px] text-gray-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
           </label>
-          <label class="block font-bold text-gray-200">3. Carnet de Circulación *
+          <label class="block font-bold text-gray-200">3. Carnet de Circulación / Título *
             <input type="file" id="doc-carnet" accept="image/*" class="mt-1 block w-full text-[10px] text-gray-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
           </label>
           <label class="block font-bold text-gray-200">4. Licencia de Conducir *
@@ -379,7 +379,7 @@
     let fPlaca = null, fCi = null, fCarnet = null, fLic = null, fMed = null, fRcv = null;
 
     if (role === 'driver') {
-      vehicleType = document.getElementById('reg-vehicle-type').value;
+      vehicleType = 'Moto';
       vehicleModel = document.getElementById('reg-vehicle-model').value.trim();
       plate = document.getElementById('reg-plate').value.trim().toUpperCase();
 
@@ -391,7 +391,7 @@
       fRcv = document.getElementById('doc-rcv').files[0];
 
       if (!vehicleModel || !plate || !fPlaca || !fCi || !fCarnet || !fLic || !fMed || !fRcv) {
-        return showToast('Completa datos del vehículo y los 6 documentos');
+        return showToast('Completa datos de la moto y los 6 documentos');
       }
     }
 
@@ -419,7 +419,7 @@
         ]);
 
         driverDocs = { placaImg, ci: ciDocImg, carnet: carnetImg, licencia: licenciaImg, medica: medicaImg, rcv: rcvImg };
-        vehicles = [{ id: 'veh-' + Date.now(), type: vehicleType, model: vehicleModel, plate: plate, docs: driverDocs, approved: false }];
+        vehicles = [{ id: 'veh-' + Date.now(), type: 'Moto', model: vehicleModel, plate: plate, docs: driverDocs, approved: false }];
       }
 
       const cred = await auth.createUserWithEmailAndPassword(email, pass);
@@ -491,7 +491,7 @@
     if (!user.approved) {
       document.getElementById('screen-auth').classList.add('hidden');
       document.getElementById('pending-user-msg').textContent =
-        'Hola ' + user.name + ', tu registro como ' + (user.role === 'driver' ? 'Conductor' : 'Pasajero') + ' fue recibido. El dueño de TaxiGo debe autorizar tu cuenta para poder ingresar.';
+        'Hola ' + user.name + ', tu registro como ' + (user.role === 'driver' ? 'Motorizado' : 'Pasajero') + ' fue recibido. El administrador de TaxiGo debe autorizar tu cuenta para poder ingresar.';
       document.getElementById('screen-pending').classList.remove('hidden');
       return;
     }
