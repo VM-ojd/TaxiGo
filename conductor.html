@@ -71,40 +71,67 @@
     </div>
   </header>
 
-  <!-- ALERTA DESPLEGABLE DE CARRERA ENTRANTE (5 SEGUNDOS) -->
-  <div id="incoming-ride-sheet" class="hidden fixed inset-x-3 top-16 z-40 bg-[#11161f] text-white rounded-3xl p-4 shadow-2xl border-2 border-[#00b14f]">
-    <div class="flex items-center justify-between mb-2">
-      <div class="flex items-center gap-2">
-        <span class="px-2.5 py-1 rounded-xl bg-[#00b14f]/20 text-[#27e838] text-[10px] font-black uppercase" id="inc-service">MOTO GO</span>
-        <span class="text-xs font-bold text-gray-300" id="inc-payment">Pago Móvil</span>
+  <!-- PANTALLA DE CARRERA ENTRANTE ESTILO REFERENCIA -->
+  <div id="incoming-ride-sheet" class="hidden fixed inset-x-0 bottom-0 top-14 z-40 bg-[#f4f5f7] text-[#111827] rounded-t-3xl shadow-[0_-12px_40px_rgba(0,0,0,0.75)] flex flex-col justify-between max-w-lg mx-auto overflow-hidden">
+    <div class="overflow-y-auto px-5 pt-4 pb-3 space-y-3">
+      <!-- Perfil pasajero -->
+      <div class="flex flex-col items-center text-center">
+        <img id="inc-passenger-avatar" src="icon-192.png" alt="Pasajero" class="w-16 h-16 rounded-full object-cover border-2 border-white shadow-md bg-gray-200" />
+        <p class="text-xs font-black text-amber-500 mt-1.5" id="inc-passenger-rating">★ 5,0</p>
+        <h3 id="inc-passenger-name" class="text-lg font-black text-[#111827] leading-tight">Pasajero</h3>
       </div>
-      <span id="inc-countdown-num" class="px-2.5 py-1 rounded-xl bg-[#00b14f] text-white text-xs font-black">5s</span>
-    </div>
 
-    <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden mb-3">
-      <div id="inc-countdown-bar" class="h-full bg-[#00b14f] transition-all duration-100 ease-linear" style="width: 100%;"></div>
-    </div>
+      <!-- Tarjeta central de pago, precio y contador -->
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-gray-200/80 flex flex-col items-center text-center space-y-1.5">
+        <span id="inc-payment" class="text-sm font-extrabold text-[#111827]">Pago móvil</span>
+        <p id="inc-price-usd" class="text-3xl font-black text-[#111827] tracking-tight">$1,10</p>
+        <p id="inc-price-bs" class="text-[11px] font-bold text-gray-500">Bs. 49.50</p>
 
-    <div class="flex items-center justify-between mb-3 bg-[#171e2b] rounded-2xl p-3">
-      <div>
-        <p class="text-2xl font-black text-[#27e838]" id="inc-price-usd">$1.50</p>
-        <p class="text-[11px] text-gray-400 font-bold" id="inc-price-bs">Bs. 67.50 · 2.1 km</p>
+        <p class="text-xs font-semibold text-gray-500 pt-1">Tiempo para aceptar</p>
+        <div class="w-16 h-16 rounded-full border-2 border-[#00b14f] bg-[#f8fafc] flex flex-col items-center justify-center shadow-inner">
+          <span id="inc-countdown-num" class="text-lg font-black text-[#111827] leading-none">5</span>
+          <span class="text-[10px] font-bold text-gray-500 mt-0.5">seg</span>
+        </div>
+        <div class="w-28 h-1 bg-gray-200 rounded-full overflow-hidden mt-1">
+          <div id="inc-countdown-bar" class="h-full bg-[#00b14f] transition-all duration-100 ease-linear" style="width: 100%;"></div>
+        </div>
       </div>
-      <div class="text-right">
-        <p class="text-xs font-black text-white" id="inc-passenger-name">Pasajero</p>
-        <p class="text-[11px] text-amber-400 font-extrabold">★ 5.0</p>
+
+      <!-- Distancias y tiempos estimados -->
+      <div class="bg-white rounded-2xl px-4 py-3 shadow-sm border border-gray-200/80 text-center space-y-1">
+        <p id="inc-pickup-leg" class="text-xs font-extrabold text-[#111827]">Buscar a ~1,5 km (4 min)</p>
+        <p id="inc-dropoff-leg" class="text-xs font-semibold text-gray-600">Luego llevar a 2,0 km (5 min)</p>
+      </div>
+
+      <!-- Desde / Hasta -->
+      <div class="bg-white rounded-2xl px-4 py-3 shadow-sm border border-gray-200/80 space-y-2.5 text-left">
+        <div class="flex items-start gap-3">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#00b14f] mt-1.5 shrink-0"></span>
+          <div class="min-w-0">
+            <p class="text-[11px] font-bold text-gray-400">Desde</p>
+            <p id="inc-origin" class="text-xs font-extrabold text-[#111827] leading-snug">...</p>
+          </div>
+        </div>
+
+        <div class="border-t border-dashed border-gray-200 ml-1 pl-4"></div>
+
+        <div class="flex items-start gap-3">
+          <span class="w-2.5 h-2.5 rounded-full bg-blue-600 mt-1.5 shrink-0"></span>
+          <div class="min-w-0">
+            <p class="text-[11px] font-bold text-gray-400">Hasta</p>
+            <p id="inc-dest" class="text-xs font-extrabold text-[#111827] leading-snug">...</p>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="space-y-1.5 text-xs mb-3.5 px-1">
-      <p class="truncate"><span class="text-[#00b14f] font-black">Recogida:</span> <span id="inc-origin" class="text-gray-200">...</span></p>
-      <p class="truncate"><span class="text-amber-400 font-black">Destino:</span> <span id="inc-dest" class="text-gray-200">...</span></p>
-    </div>
-
-    <div class="grid grid-cols-3 gap-2">
-      <button type="button" onclick="dismissIncomingRide()" class="py-3 rounded-2xl bg-white/10 text-gray-300 text-xs font-extrabold">Pasar</button>
-      <button type="button" onclick="acceptIncomingRideNow()" class="col-span-2 py-3 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg active:scale-95">
-        Tomar Carrera 🏍️
+    <!-- Botones Declinar / Aceptar -->
+    <div class="bg-white border-t border-gray-200 px-4 py-3 grid grid-cols-12 gap-2.5 shrink-0">
+      <button type="button" onclick="dismissIncomingRide()" class="col-span-4 py-3.5 rounded-2xl bg-white border border-gray-300 text-[#111827] text-sm font-black active:scale-95">
+        Declinar
+      </button>
+      <button type="button" onclick="acceptIncomingRideNow()" class="col-span-8 py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg active:scale-95">
+        Aceptar
       </button>
     </div>
   </div>
@@ -529,19 +556,40 @@
       });
     }
 
+    function formatCommaNum(num, decimals = 1) {
+      return Number(num || 0).toFixed(decimals).replace('.', ',');
+    }
+
     function triggerIncomingRideAlert(trip) {
       if (incomingRide && incomingRide.id === trip.id) return;
       incomingRide = trip;
       incomingMsLeft = 5000;
 
-      document.getElementById('inc-service').textContent = (trip.service || 'MOTO GO').toUpperCase();
-      document.getElementById('inc-payment').textContent = trip.paymentMethod || 'Pago Móvil';
-      document.getElementById('inc-price-usd').textContent = '$' + Number(trip.priceUsd || 0).toFixed(2);
-      document.getElementById('inc-price-bs').textContent = `Bs. ${formatUsdToBs(trip.priceUsd)} · ${trip.km || '1.5'} km`;
+      const passengerObj = (appState.users || []).find(u => u.id === trip.passengerId) || {};
+      const avatarSrc = trip.passengerAvatar || passengerObj.selfieImg || 'icon-192.png';
+      const ratingVal = Number(trip.passengerRating || passengerObj.rating || 5.0);
+
+      const pickupKm = (typeof haversineKm === 'function' && trip.originLat && trip.originLng)
+        ? Math.max(0.2, Number((haversineKm(driverCoords.lat, driverCoords.lng, trip.originLat, trip.originLng) * 1.25).toFixed(1)))
+        : 1.5;
+      const pickupMin = Math.max(1, Math.round(pickupKm * 2.5));
+
+      const tripKm = Math.max(0.5, Number(trip.km || 1.5));
+      const tripMin = Math.max(1, Math.round(tripKm * 2.5));
+
+      const priceNum = Number(trip.priceUsd || 0);
+
+      document.getElementById('inc-passenger-avatar').src = avatarSrc;
+      document.getElementById('inc-passenger-rating').textContent = '★ ' + formatCommaNum(ratingVal, 1);
       document.getElementById('inc-passenger-name').textContent = trip.passengerName || 'Pasajero';
+      document.getElementById('inc-payment').textContent = trip.paymentMethod || 'Pago móvil';
+      document.getElementById('inc-price-usd').textContent = '$' + formatCommaNum(priceNum, 2);
+      document.getElementById('inc-price-bs').textContent = 'Bs. ' + formatUsdToBs(priceNum);
+      document.getElementById('inc-pickup-leg').textContent = `Buscar a ~${formatCommaNum(pickupKm, 1)} km (${pickupMin} min)`;
+      document.getElementById('inc-dropoff-leg').textContent = `Luego llevar a ${formatCommaNum(tripKm, 1)} km (${tripMin} min)`;
       document.getElementById('inc-origin').textContent = trip.originText || '';
       document.getElementById('inc-dest').textContent = trip.destText || '';
-      document.getElementById('inc-countdown-num').textContent = '5s';
+      document.getElementById('inc-countdown-num').textContent = '5';
       document.getElementById('inc-countdown-bar').style.width = '100%';
 
       document.getElementById('incoming-ride-sheet').classList.remove('hidden');
@@ -551,9 +599,9 @@
       incomingTimer = setInterval(() => {
         incomingMsLeft -= 100;
         const pct = Math.max(0, (incomingMsLeft / 5000) * 100);
-        const sec = Math.max(1, Math.ceil(incomingMsLeft / 1000));
+        const sec = Math.max(0, Math.ceil(incomingMsLeft / 1000));
         document.getElementById('inc-countdown-bar').style.width = pct + '%';
-        document.getElementById('inc-countdown-num').textContent = sec + 's';
+        document.getElementById('inc-countdown-num').textContent = String(sec);
         if (incomingMsLeft <= 0) dismissIncomingRide();
       }, 100);
     }
