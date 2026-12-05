@@ -131,6 +131,38 @@
     </div>
   </div>
 
+  <!-- VENTANA EMERGENTE AL CONDUCTOR CUANDO EL PASAJERO REPORTA EL PAGO -->
+  <div id="payment-proof-modal" class="hidden fixed inset-0 z-[75] bg-black/85 flex items-center justify-center p-4">
+    <div class="bg-[#161b26] border border-[#00b14f]/50 text-white rounded-3xl p-5 max-w-sm w-full space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full bg-[#00b14f]/20 text-[#27e838] text-[10px] font-black uppercase">Comprobante recibido</span>
+          <h3 class="text-base font-black mt-1">Pago Móvil Reportado</h3>
+        </div>
+        <button type="button" onclick="dismissPaymentProofModal()" class="w-8 h-8 rounded-xl bg-white/10 text-gray-300 text-xs font-black">✕</button>
+      </div>
+
+      <div class="bg-white/5 border border-white/10 rounded-2xl p-3 flex items-center justify-between text-xs">
+        <div>
+          <p class="text-gray-400 font-bold">Pasajero</p>
+          <p id="proof-pas-name" class="font-black text-white">Pasajero</p>
+        </div>
+        <div class="text-right">
+          <p class="text-gray-400 font-bold">Monto</p>
+          <p id="proof-amount" class="font-black text-[#27e838]">$0.00 · Bs. 0.00</p>
+        </div>
+      </div>
+
+      <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex items-center justify-center max-h-72 overflow-hidden">
+        <img id="proof-capture-img" src="" alt="Capture de pago" class="max-h-68 w-auto rounded-xl object-contain" />
+      </div>
+
+      <button type="button" onclick="confirmPaymentProofReceived()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg active:scale-95">
+        ✓ Aceptar Pago Recibido
+      </button>
+    </div>
+  </div>
+
   <!-- PANEL INFERIOR DESLIZABLE -->
   <div id="driver-bottom-sheet" class="sheet-compact fixed bottom-0 inset-x-0 z-30 bg-[#11161f] rounded-t-3xl shadow-[0_-10px_35px_rgba(0,0,0,0.75)] border-t border-white/15 px-5 pt-2.5 pb-5 max-w-lg mx-auto overflow-y-auto">
     <div id="drv-sheet-handle" onclick="toggleDriverSheetTop()" class="py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer">
@@ -398,6 +430,7 @@
     let histDateFilter = 'today', histStatusFilter = 'all';
     let ratingTripId = null, selectedStarValue = 5;
     let openChatTripId = null, lastSeenChatCount = 0;
+    let shownProofForKey = '';
 
     const RATING_LABELS = {
       1: '1 estrella: Muy malo',
@@ -647,6 +680,30 @@
       await acceptDriverTrip(tripId);
     }
 
+    function openPaymentProofModal(trip) {
+      if (!trip || !trip.paymentProofImg) return;
+      document.getElementById('proof-pas-name').textContent = trip.passengerName || 'Pasajero';
+      document.getElementById('proof-amount').textContent = `$${Number(trip.priceUsd).toFixed(2)} · Bs. ${formatUsdToBs(trip.priceUsd)}`;
+      document.getElementById('proof-capture-img').src = trip.paymentProofImg;
+      document.getElementById('payment-proof-modal').classList.remove('hidden');
+    }
+
+    function dismissPaymentProofModal() {
+      document.getElementById('payment-proof-modal').classList.add('hidden');
+    }
+
+    async function confirmPaymentProofReceived() {
+      if (!currentActiveTripRef) return;
+      const tripId = currentActiveTripRef.id;
+      document.getElementById('payment-proof-modal').classList.add('hidden');
+      await cloudPatch('trips/' + tripId, {
+        paymentConfirmedByDriver: true,
+        paymentConfirmedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      await syncFromCloud(renderDriverDashboard);
+      showToast('Pago Móvil confirmado ✓');
+    }
+
     function renderDriverDashboard() {
       const me = getActiveUser();
       if (!me) return;
@@ -688,6 +745,16 @@
         idleView.classList.add('hidden');
         activeView.classList.remove('hidden');
 
+        // Abrir automáticamente la ventana del capture si el pasajero reportó y aún no está confirmado
+        if (activeTrip.paymentProofImg && !activeTrip.paymentConfirmedByDriver) {
+          const proofKey = activeTrip.id + '_' + (activeTrip.paymentReportedTs || '1');
+          if (shownProofForKey !== proofKey) {
+            shownProofForKey = proofKey;
+            if (typeof triggerAlertTone === 'function') triggerAlertTone('msg');
+            openPaymentProofModal(activeTrip);
+          }
+        }
+
         const chatMsgs = activeTrip.chat ? Object.values(activeTrip.chat) : [];
         const unreadFromPas = chatMsgs.filter(m => m.from === 'passenger' && !m.readByDriver).length;
         if (chatMsgs.length > lastSeenChatCount && lastSeenChatCount > 0 && !openChatTripId) {
@@ -707,20 +774,11 @@
         const addressTitle = activeTrip.status === 'in_progress' ? 'Punto de destino' : 'Punto de recogida';
         const addressText = activeTrip.status === 'in_progress' ? activeTrip.destText : activeTrip.originText;
 
-        const pmBank = activeTrip.driverPagoMovilBank || me.pagoMovilBank || '';
-        const pmPhone = activeTrip.driverPagoMovilPhone || me.pagoMovilPhone || me.phone || '';
-        const pmCi = activeTrip.driverPagoMovilCi || me.pagoMovilCi || me.ci || '';
-        const hasPm = Boolean(pmBank && pmPhone);
-
-        const pmHtml = hasPm
-          ? `<div class="pt-2 mt-2 border-t border-white/10 flex items-center justify-between gap-2">
-              <p class="text-[11px] text-gray-300 font-bold truncate">📲 Tu Pago Móvil: <span class="text-white">${pmBank} · ${pmPhone} · CI: ${pmCi}</span></p>
-              <button type="button" onclick="openProfileSettingsModal()" class="text-[10px] font-black text-[#27e838] underline shrink-0">Editar</button>
-            </div>`
-          : `<div class="pt-2 mt-2 border-t border-white/10 flex items-center justify-between gap-2">
-              <p class="text-[11px] text-amber-300 font-bold">⚠️ Agrega tu Pago Móvil para que el pasajero te pague</p>
-              <button type="button" onclick="openProfileSettingsModal()" class="px-2.5 py-1 rounded-lg bg-amber-500 text-black text-[10px] font-black shrink-0">Configurar</button>
-            </div>`;
+        const proofBanner = activeTrip.paymentConfirmedByDriver
+          ? `<span class="px-2.5 py-1 rounded-xl bg-emerald-500/20 text-[#27e838] text-[10px] font-black">✓ Pago confirmado</span>`
+          : activeTrip.paymentProofImg
+            ? `<button type="button" onclick="openPaymentProofModal(currentActiveTripRef)" class="px-2.5 py-1 rounded-xl bg-amber-500 text-black text-[10px] font-black animate-pulse">📸 Ver Capture</button>`
+            : '';
 
         const stepBtn = activeTrip.status === 'accepted'
           ? `<button type="button" onclick="updateTripStatus('${activeTrip.id}', 'arrived')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg active:scale-95">He llegado</button>`
@@ -752,15 +810,15 @@
             </div>
           </div>
 
-          <div class="bg-[#171e2b] border border-white/10 rounded-2xl p-3.5 space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <p class="text-[11px] font-bold text-gray-400">Tarifa del viaje</p>
-                <p class="text-xl font-black text-white">$${Number(activeTrip.priceUsd).toFixed(2)} <span class="text-gray-400 font-bold">/ Bs. ${formatUsdToBs(activeTrip.priceUsd)}</span></p>
-              </div>
-              <span class="px-3 py-1 rounded-xl bg-[#00b14f]/20 text-[#27e838] text-[11px] font-black">${activeTrip.paymentMethod || 'Pago Móvil'}</span>
+          <div class="bg-[#171e2b] border border-white/10 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[11px] font-bold text-gray-400">Tarifa del viaje</p>
+              <p class="text-xl font-black text-white">$${Number(activeTrip.priceUsd).toFixed(2)} <span class="text-gray-400 font-bold">/ Bs. ${formatUsdToBs(activeTrip.priceUsd)}</span></p>
             </div>
-            ${pmHtml}
+            <div class="flex flex-col items-end gap-1.5">
+              <span class="px-3 py-1 rounded-xl bg-[#00b14f]/20 text-[#27e838] text-[11px] font-black">${activeTrip.paymentMethod || 'Pago Móvil'}</span>
+              ${proofBanner}
+            </div>
           </div>
 
           <div class="grid grid-cols-2 gap-2.5 text-xs font-extrabold">
@@ -785,6 +843,7 @@
         activeView.classList.add('hidden');
         idleView.classList.remove('hidden');
         lastSeenChatCount = 0;
+        shownProofForKey = '';
 
         const searching = (appState.trips || []).filter(t => t.status === 'searching');
         if (searching.length > 0) {
@@ -1062,7 +1121,7 @@
       const earnedSum = filtered.filter(t => t.status === 'completed').reduce((s, t) => s + Number(t.priceUsd || 0), 0);
 
       document.getElementById('hist-earned-sum').textContent = '$' + earnedSum.toFixed(2);
-      document.getElementById('hist-counts-sub').textContent = `${compCount} completados · 0 cancelados`.replace('0 cancelados', `${cancCount} cancelados`);
+      document.getElementById('hist-counts-sub').textContent = `${compCount} completados · ${cancCount} cancelados`;
       document.getElementById('hist-total-all').textContent = String(allMy.filter(t => t.status === 'completed').length || me.tripsCount || 0);
 
       if (histStatusFilter !== 'all') filtered = filtered.filter(t => t.status === histStatusFilter);
@@ -1135,7 +1194,7 @@
           <input type="tel" id="set-drv-phone" value="${me.phone || ''}" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
 
           <div class="pt-2 border-t border-white/10 space-y-2">
-            <p class="text-xs font-black text-[#27e838]">Datos Pago Móvil (se mostrarán en el viaje a ambos)</p>
+            <p class="text-xs font-black text-[#27e838]">Datos Pago Móvil (los verá el pasajero al pagar)</p>
             <input type="text" id="set-drv-pm-bank" value="${me.pagoMovilBank || ''}" placeholder="Banco (ej. 0102 - Banco de Venezuela)" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
             <input type="tel" id="set-drv-pm-phone" value="${me.pagoMovilPhone || me.phone || ''}" placeholder="Teléfono Pago Móvil (ej. 04121234567)" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
             <input type="text" id="set-drv-pm-ci" value="${me.pagoMovilCi || me.ci || ''}" placeholder="Cédula (ej. V-27123456)" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
