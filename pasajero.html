@@ -33,7 +33,7 @@
       transition: max-height 0.22s ease, height 0.22s ease !important;
     }
     .pas-sheet-compact {
-      max-height: 58vh !important;
+      max-height: 62vh !important;
       height: auto !important;
     }
     .pas-sheet-full {
@@ -99,30 +99,35 @@
         <div id="pas-address-suggestions" class="hidden bg-white border border-gray-200 rounded-2xl shadow-lg divide-y divide-gray-100 max-h-36 overflow-y-auto text-xs"></div>
       </div>
 
-      <!-- TIPO DE SERVICIO -->
-      <div class="grid grid-cols-2 gap-2">
-        <button type="button" id="srv-moto" onclick="selectPasService('Moto')" class="p-2.5 rounded-2xl border-2 border-[#00b14f] bg-[#00b14f]/10 text-left flex items-center justify-between">
-          <div>
-            <p class="text-xs font-black text-gray-900">🏍️ Moto Taxi</p>
-            <p class="text-[10px] font-bold text-gray-500">Rápido · 1 pasajero</p>
-          </div>
-          <span id="srv-moto-price" class="text-xs font-black text-[#00b14f]">$1.00</span>
+      <!-- 3 BOTONES DE VEHÍCULO / SERVICIO: MOTO, CARRO Y ENVÍO -->
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" id="srv-moto" onclick="selectPasService('Moto')" class="p-2.5 rounded-2xl border-2 border-[#00b14f] bg-[#00b14f]/10 text-center flex flex-col items-center justify-between">
+          <span class="text-lg">🏍️</span>
+          <p class="text-xs font-black text-gray-900 mt-0.5">Moto</p>
+          <p class="text-[9px] font-bold text-gray-500">Min $1.10</p>
+          <span id="srv-moto-price" class="text-xs font-black text-[#00b14f] mt-1">$1.10</span>
         </button>
 
-        <button type="button" id="srv-envio" onclick="selectPasService('Envío')" class="p-2.5 rounded-2xl border border-gray-200 bg-gray-50 text-left flex items-center justify-between">
-          <div>
-            <p class="text-xs font-black text-gray-900">📦 Delivery / Envío</p>
-            <p class="text-[10px] font-bold text-gray-500">Paquetes y compras</p>
-          </div>
-          <span id="srv-envio-price" class="text-xs font-black text-gray-700">$1.20</span>
+        <button type="button" id="srv-carro" onclick="selectPasService('Carro')" class="p-2.5 rounded-2xl border border-gray-200 bg-gray-50 text-center flex flex-col items-center justify-between">
+          <span class="text-lg">🚗</span>
+          <p class="text-xs font-black text-gray-900 mt-0.5">Carro</p>
+          <p class="text-[9px] font-bold text-gray-500">Min $2.90</p>
+          <span id="srv-carro-price" class="text-xs font-black text-gray-800 mt-1">$2.90</span>
+        </button>
+
+        <button type="button" id="srv-envio" onclick="selectPasService('Envío')" class="p-2.5 rounded-2xl border border-gray-200 bg-gray-50 text-center flex flex-col items-center justify-between">
+          <span class="text-lg">📦</span>
+          <p class="text-xs font-black text-gray-900 mt-0.5">Envío</p>
+          <p class="text-[9px] font-bold text-gray-500">Delivery</p>
+          <span id="srv-envio-price" class="text-xs font-black text-gray-800 mt-1">$1.20</span>
         </button>
       </div>
 
       <!-- MÉTODO DE PAGO Y TARIFA -->
       <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3 flex items-center justify-between gap-2">
         <div>
-          <p class="text-[10px] font-bold text-gray-400 uppercase">Tarifa Estimada (<span id="pas-est-km">1.5 km</span>)</p>
-          <p class="text-lg font-black text-gray-900"><span id="pas-est-usd">$1.00</span> <span class="text-xs font-bold text-gray-500">/ Bs. <span id="pas-est-bs">45.00</span></span></p>
+          <p class="text-[10px] font-bold text-gray-400 uppercase">Tarifa (<span id="pas-est-km">1.0 km</span> · <span id="pas-srv-label">Moto</span>)</p>
+          <p class="text-lg font-black text-gray-900"><span id="pas-est-usd">$1.10</span> <span class="text-xs font-bold text-gray-500">/ Bs. <span id="pas-est-bs">49.50</span></span></p>
         </div>
         <select id="pas-payment-method" class="px-3 py-2 rounded-xl bg-white border border-gray-300 text-xs font-black text-gray-900 focus:outline-none">
           <option value="Pago Móvil">📲 Pago Móvil</option>
@@ -132,7 +137,7 @@
       </div>
 
       <button type="button" id="btn-request-ride" onclick="submitPassengerRideRequest()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg active:scale-95 transition">
-        Pedir TaxiGo Ahora
+        Pedir Moto TaxiGo Ahora
       </button>
     </div>
 
@@ -199,9 +204,8 @@
     </div>
   </div>
 
-  <!-- MENÚ LATERAL / TU CUENTA DEL PASAJERO (ESTILO MODERNO SIN CRÉDITOS + CAMBIO DE FOTO) -->
+  <!-- MENÚ LATERAL / TU CUENTA DEL PASAJERO (SIN CRÉDITOS + CAMBIO DE FOTO) -->
   <div id="pas-account-drawer" class="hidden fixed inset-0 z-50 bg-[#0d101b] text-white overflow-y-auto pb-10">
-    <!-- HEADER -->
     <div class="sticky top-0 bg-[#0d101b]/95 backdrop-blur px-4 pt-4 pb-3 flex items-center gap-3.5 z-10">
       <button type="button" onclick="closePasAccountDrawer()" class="w-10 h-10 rounded-full bg-[#1a1f33] border border-white/10 flex items-center justify-center text-base font-black text-gray-200 active:scale-95">
         ‹
@@ -253,7 +257,6 @@
       <div class="space-y-2">
         <p class="px-1 text-[11px] font-extrabold uppercase tracking-wider text-gray-400">TU CUENTA</p>
         <div class="bg-[#161a2b] border border-white/5 rounded-3xl divide-y divide-white/5 overflow-hidden">
-          <!-- Ajustes -->
           <button type="button" onclick="openPasSettingsModal()" class="w-full px-4 py-4 flex items-center justify-between text-left active:bg-white/5 transition">
             <div class="flex items-center gap-3.5">
               <div class="w-10 h-10 rounded-2xl bg-[#1f253d] flex items-center justify-center text-gray-300 text-lg shrink-0">
@@ -267,7 +270,6 @@
             <span class="text-gray-500 text-lg font-bold">›</span>
           </button>
 
-          <!-- Soporte técnico -->
           <button type="button" onclick="openPasSupportModal()" class="w-full px-4 py-4 flex items-center justify-between text-left active:bg-white/5 transition">
             <div class="flex items-center gap-3.5">
               <div class="w-10 h-10 rounded-2xl bg-[#00b14f]/15 flex items-center justify-center text-[#00b14f] text-lg shrink-0">
@@ -281,7 +283,6 @@
             <span class="text-gray-500 text-lg font-bold">›</span>
           </button>
 
-          <!-- Términos y condiciones -->
           <button type="button" onclick="openPasTermsModal()" class="w-full px-4 py-4 flex items-center justify-between text-left active:bg-white/5 transition">
             <div class="flex items-center gap-3.5">
               <div class="w-10 h-10 rounded-2xl bg-[#1f253d] flex items-center justify-center text-gray-300 text-lg shrink-0">
@@ -296,7 +297,7 @@
         </div>
       </div>
 
-      <!-- TARJETA DESTACADA: CONVIÉRTETE EN CONDUCTOR / MODO CONDUCTOR -->
+      <!-- TARJETA DESTACADA: CONVIÉRTETE EN CONDUCTOR -->
       <button type="button" onclick="handleBecomeOrSwitchDriver()" class="relative w-full rounded-3xl bg-gradient-to-r from-[#1a1f33] to-[#2e1a24] border border-white/10 p-4 flex items-center justify-between text-left overflow-hidden active:scale-98 transition">
         <div class="flex items-center gap-3.5 relative z-10 pr-2">
           <div class="w-11 h-11 rounded-2xl bg-red-500/20 border border-red-500/30 flex items-center justify-center text-red-400 text-xl shrink-0">
@@ -318,7 +319,6 @@
         <span class="text-sm font-black text-red-400">Cerrar sesión</span>
       </button>
 
-      <!-- PIE DE VERSIÓN -->
       <div class="text-center pt-2 space-y-1">
         <p class="text-[11px] text-gray-500 font-medium">© 2026 TaxiGo · Todos los derechos reservados</p>
         <p class="text-[11px] text-gray-600 font-mono">Versión 1.2.0</p>
@@ -381,8 +381,8 @@
     let destCoords = { lat: 10.2145, lng: -71.3040 };
     let mapTapTarget = 'dest';
     let selectedService = 'Moto';
-    let estimatedKm = 1.8;
-    let estimatedUsd = 1.00;
+    let estimatedKm = 1.0;
+    let estimatedUsd = 1.10;
     let lastPasRouteKey = '';
     let pasSheetExpanded = false;
     let pasOpenChatTripId = null;
@@ -392,6 +392,21 @@
     let addrSearchTimer = null;
     let isSubmittingTrip = false;
     let selectedProofDataUrl = '';
+
+    // Cálculo de respaldo idéntico al de tarifas-rutas.js:
+    // Moto: $1.10 hasta 1 km + $0.75 por cada km adicional
+    // Carro: $2.90 hasta 1 km + $1.15 por cada km adicional
+    // Envío: $1.20 hasta 1 km + $0.75 por cada km adicional
+    function computeLocalFallbackFare(km, srv) {
+      const d = Math.max(0, Number(km) || 0);
+      if (srv === 'Carro') {
+        return Number((d <= 1 ? 2.90 : 2.90 + (d - 1) * 1.15).toFixed(2));
+      }
+      if (srv === 'Envío') {
+        return Number((d <= 1 ? 1.20 : 1.20 + (d - 1) * 0.75).toFixed(2));
+      }
+      return Number((d <= 1 ? 1.10 : 1.10 + (d - 1) * 0.75).toFixed(2));
+    }
 
     function togglePasSheetTop() {
       pasSheetExpanded = !pasSheetExpanded;
@@ -554,12 +569,24 @@
 
     function selectPasService(srv) {
       selectedService = srv;
-      document.getElementById('srv-moto').className = srv === 'Moto'
-        ? 'p-2.5 rounded-2xl border-2 border-[#00b14f] bg-[#00b14f]/10 text-left flex items-center justify-between'
-        : 'p-2.5 rounded-2xl border border-gray-200 bg-gray-50 text-left flex items-center justify-between';
-      document.getElementById('srv-envio').className = srv === 'Envío'
-        ? 'p-2.5 rounded-2xl border-2 border-[#00b14f] bg-[#00b14f]/10 text-left flex items-center justify-between'
-        : 'p-2.5 rounded-2xl border border-gray-200 bg-gray-50 text-left flex items-center justify-between';
+      const activeClass = 'p-2.5 rounded-2xl border-2 border-[#00b14f] bg-[#00b14f]/10 text-center flex flex-col items-center justify-between';
+      const inactiveClass = 'p-2.5 rounded-2xl border border-gray-200 bg-gray-50 text-center flex flex-col items-center justify-between';
+
+      document.getElementById('srv-moto').className = srv === 'Moto' ? activeClass : inactiveClass;
+      document.getElementById('srv-carro').className = srv === 'Carro' ? activeClass : inactiveClass;
+      document.getElementById('srv-envio').className = srv === 'Envío' ? activeClass : inactiveClass;
+
+      document.getElementById('srv-moto-price').className = srv === 'Moto' ? 'text-xs font-black text-[#00b14f] mt-1' : 'text-xs font-black text-gray-800 mt-1';
+      document.getElementById('srv-carro-price').className = srv === 'Carro' ? 'text-xs font-black text-[#00b14f] mt-1' : 'text-xs font-black text-gray-800 mt-1';
+      document.getElementById('srv-envio-price').className = srv === 'Envío' ? 'text-xs font-black text-[#00b14f] mt-1' : 'text-xs font-black text-gray-800 mt-1';
+
+      document.getElementById('pas-srv-label').textContent = srv;
+      document.getElementById('btn-request-ride').textContent = srv === 'Carro'
+        ? 'Pedir Carro TaxiGo Ahora'
+        : srv === 'Envío'
+          ? 'Pedir Delivery TaxiGo Ahora'
+          : 'Pedir Moto TaxiGo Ahora';
+
       recalcPasQuoteAndRoute();
     }
 
@@ -589,9 +616,9 @@
         const street = await fetchPasStreetRoute(originCoords.lat, originCoords.lng, destCoords.lat, destCoords.lng);
         if (street) {
           linePts = street.pts;
-          estimatedKm = Math.max(0.5, street.km);
+          estimatedKm = Math.max(0.3, street.km);
         } else if (typeof haversineKm === 'function') {
-          estimatedKm = Math.max(0.5, Number((haversineKm(originCoords.lat, originCoords.lng, destCoords.lat, destCoords.lng) * 1.25).toFixed(2)));
+          estimatedKm = Math.max(0.3, Number((haversineKm(originCoords.lat, originCoords.lng, destCoords.lat, destCoords.lng) * 1.25).toFixed(2)));
         }
 
         if (pasMap && typeof L !== 'undefined') {
@@ -603,16 +630,25 @@
 
       const motoUsd = typeof calculateRideFareUsd === 'function'
         ? calculateRideFareUsd(estimatedKm, 'Moto')
-        : Math.max(1.00, Number((0.8 + estimatedKm * 0.45).toFixed(2)));
+        : computeLocalFallbackFare(estimatedKm, 'Moto');
+      const carroUsd = typeof calculateRideFareUsd === 'function'
+        ? calculateRideFareUsd(estimatedKm, 'Carro')
+        : computeLocalFallbackFare(estimatedKm, 'Carro');
       const envioUsd = typeof calculateRideFareUsd === 'function'
         ? calculateRideFareUsd(estimatedKm, 'Envío')
-        : Math.max(1.20, Number((1.0 + estimatedKm * 0.50).toFixed(2)));
+        : computeLocalFallbackFare(estimatedKm, 'Envío');
 
-      estimatedUsd = selectedService === 'Envío' ? envioUsd : motoUsd;
+      estimatedUsd = selectedService === 'Carro'
+        ? carroUsd
+        : selectedService === 'Envío'
+          ? envioUsd
+          : motoUsd;
 
       document.getElementById('srv-moto-price').textContent = '$' + Number(motoUsd).toFixed(2);
+      document.getElementById('srv-carro-price').textContent = '$' + Number(carroUsd).toFixed(2);
       document.getElementById('srv-envio-price').textContent = '$' + Number(envioUsd).toFixed(2);
-      document.getElementById('pas-est-km').textContent = estimatedKm.toFixed(1) + ' km';
+
+      document.getElementById('pas-est-km').textContent = estimatedKm.toFixed(2) + ' km';
       document.getElementById('pas-est-usd').textContent = '$' + Number(estimatedUsd).toFixed(2);
       document.getElementById('pas-est-bs').textContent = typeof formatUsdToBs === 'function'
         ? formatUsdToBs(estimatedUsd)
@@ -641,6 +677,7 @@
 
       isSubmittingTrip = true;
       const btn = document.getElementById('btn-request-ride');
+      const prevLabel = btn.textContent;
       btn.disabled = true;
       btn.textContent = 'Buscando conductor...';
 
@@ -671,11 +708,11 @@
 
         await cloudPut('trips/' + tripId, newTrip);
         await syncFromCloud(renderPassengerScreen);
-        showToast('Solicitud enviada a conductores ✓');
+        showToast(`Solicitud de ${selectedService} enviada ✓`);
       } finally {
         isSubmittingTrip = false;
         btn.disabled = false;
-        btn.textContent = 'Pedir TaxiGo Ahora';
+        btn.textContent = prevLabel;
       }
     }
 
@@ -825,7 +862,7 @@
         actView.innerHTML = `
           <div class="text-center py-3 space-y-2.5">
             <div class="w-12 h-12 mx-auto rounded-full border-4 border-[#00b14f] border-t-transparent animate-spin"></div>
-            <h3 class="text-base font-black text-gray-900">Buscando conductor cercano...</h3>
+            <h3 class="text-base font-black text-gray-900">Buscando ${activeTrip.serviceType || 'conductor'} cercano...</h3>
             <p class="text-xs text-gray-500 font-semibold">${activeTrip.originText} → ${activeTrip.destText}</p>
             <p class="text-sm font-black text-[#00b14f]">$${Number(activeTrip.priceUsd).toFixed(2)} · Bs. ${formatUsdToBs(activeTrip.priceUsd)} (${activeTrip.paymentMethod})</p>
             <button type="button" onclick="cancelPassengerTrip('${activeTrip.id}')" class="mt-2 px-5 py-2.5 rounded-2xl bg-red-50 text-red-600 border border-red-200 text-xs font-black">
@@ -838,9 +875,10 @@
 
       const drvObj = (appState.users || []).find(u => u.id === activeTrip.driverId) || {};
       if (drvObj.lat && drvObj.lng && pasMap && typeof L !== 'undefined') {
+        const drvPinIcon = activeTrip.serviceType === 'Carro' ? '🚗' : '🏍️';
         if (!pasDriverMarker) {
           pasDriverMarker = L.marker([drvObj.lat, drvObj.lng], {
-            icon: createPasPin('🏍️', '#111827')
+            icon: createPasPin(drvPinIcon, '#111827')
           }).addTo(pasMap).bindPopup(activeTrip.driverName || 'Conductor');
         } else {
           pasDriverMarker.setLatLng([drvObj.lat, drvObj.lng]);
@@ -861,7 +899,7 @@
         ? '🟢 Conductor en camino a buscarte'
         : activeTrip.status === 'arrived'
           ? '📍 ¡Tu conductor llegó al punto!'
-          : '🏍️ Viaje en curso hacia tu destino';
+          : '🛣️ Viaje en curso hacia tu destino';
 
       const bsAmount = formatUsdToBs(activeTrip.priceUsd);
       const pmMethodLower = (activeTrip.paymentMethod || '').toLowerCase();
@@ -885,7 +923,7 @@
           <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3 flex items-center justify-between gap-2">
             <div>
               <h3 class="text-sm font-black text-gray-900">${activeTrip.driverName || 'Conductor'}</h3>
-              <p class="text-xs font-bold text-gray-500">${activeTrip.driverVehicleType || 'Moto'} ${activeTrip.driverVehicleModel || ''} · Placa: <span class="text-gray-900">${activeTrip.driverPlate || 'N/A'}</span></p>
+              <p class="text-xs font-bold text-gray-500">${activeTrip.driverVehicleType || activeTrip.serviceType || 'Moto'} ${activeTrip.driverVehicleModel || ''} · Placa: <span class="text-gray-900">${activeTrip.driverPlate || 'N/A'}</span></p>
             </div>
             <div class="flex gap-1.5">
               <button type="button" onclick="dialPhoneNumber('${activeTrip.driverPhone || ''}')" class="w-10 h-10 rounded-xl bg-white border border-gray-200 flex items-center justify-center text-sm shadow-sm">📞</button>
@@ -1056,7 +1094,7 @@
           <div class="bg-[#161a2b] border border-white/10 rounded-2xl p-3.5 flex items-center justify-between gap-2">
             <div class="min-w-0">
               <p class="font-black text-white truncate">${t.originText} → ${t.destText}</p>
-              <p class="text-[11px] text-gray-400 truncate mt-0.5">${t.completedAt || t.createdAt || ''} · ${t.driverName || ''}</p>
+              <p class="text-[11px] text-gray-400 truncate mt-0.5">${t.completedAt || t.createdAt || ''} · ${t.serviceType || 'Moto'} · ${t.driverName || ''}</p>
             </div>
             <span class="font-black shrink-0 ${t.status === 'completed' ? 'text-[#27e838]' : 'text-red-400'}">
               ${t.status === 'completed' ? '$' + Number(t.priceUsd).toFixed(2) : 'Cancelado'}
@@ -1182,9 +1220,13 @@
           <p class="text-gray-300">Completa los datos y adjunta tus documentos para conducir en TaxiGo:</p>
           <input type="text" id="drv-app-ci" value="${me.ci || ''}" placeholder="Cédula de Identidad (ej. V-27123456)" class="w-full px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
           <div class="grid grid-cols-2 gap-2">
-            <input type="text" id="drv-app-model" placeholder="Modelo Moto (ej. Bera SBR)" class="w-full px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
-            <input type="text" id="drv-app-plate" placeholder="Placa (ej. AB1C23D)" class="w-full px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold uppercase" required />
+            <select id="drv-app-vtype" class="w-full px-3 py-2.5 rounded-xl bg-[#1a1f33] border border-white/15 font-bold text-white">
+              <option value="Moto">🏍️ Moto</option>
+              <option value="Carro">🚗 Carro</option>
+            </select>
+            <input type="text" id="drv-app-model" placeholder="Modelo (ej. Bera SBR / Aveo)" class="w-full px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
           </div>
+          <input type="text" id="drv-app-plate" placeholder="Placa (ej. AB1C23D)" class="w-full px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold uppercase" required />
 
           <div class="space-y-1.5 pt-1">
             <label class="block text-[11px] font-bold text-gray-300">Foto Cédula <input type="file" id="doc-cedula" accept="image/*" class="block w-full text-[11px] mt-1" required /></label>
@@ -1222,7 +1264,7 @@
           approved: false,
           driverApplicationPending: true,
           ci: document.getElementById('drv-app-ci').value.trim(),
-          vehicleType: 'Moto',
+          vehicleType: document.getElementById('drv-app-vtype').value,
           vehicleModel: document.getElementById('drv-app-model').value.trim(),
           plate: document.getElementById('drv-app-plate').value.trim().toUpperCase(),
           cedulaImg: await readDoc('doc-cedula'),
