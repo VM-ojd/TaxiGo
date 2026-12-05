@@ -6,11 +6,6 @@ const TARIFAS_CONFIG = {
     basePriceUsd: 1.10,
     extraPerKmUsd: 0.75
   },
-  Carro: {
-    baseMinKm: 1.0,
-    basePriceUsd: 2.90,
-    extraPerKmUsd: 1.15
-  },
   Envío: {
     baseMinKm: 1.0,
     basePriceUsd: 1.20,
@@ -38,7 +33,8 @@ function getActiveHourlySurchargePct() {
 
 function calculateRideFareUsd(km, serviceType = 'Moto') {
   const dist = Math.max(0, Number(km) || 0);
-  const cfg = TARIFAS_CONFIG[serviceType] || TARIFAS_CONFIG.Moto;
+  const normalizedType = serviceType === 'Envío' ? 'Envío' : 'Moto';
+  const cfg = TARIFAS_CONFIG[normalizedType] || TARIFAS_CONFIG.Moto;
 
   let subtotal = cfg.basePriceUsd;
   if (dist > cfg.baseMinKm) {
