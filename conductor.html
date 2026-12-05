@@ -35,7 +35,7 @@
       transition: max-height 0.22s ease, height 0.22s ease !important;
     }
     .sheet-compact {
-      max-height: 40vh !important;
+      max-height: 44vh !important;
       height: auto !important;
     }
     .sheet-full {
@@ -429,10 +429,6 @@
       applyDriverSheetHeight(!sheetExpanded);
     }
 
-    function cycleDriverSheetHeight() {
-      toggleDriverSheetTop();
-    }
-
     function setupDriverSheetDrag() {
       const handle = document.getElementById('drv-sheet-handle');
       if (!handle) return;
@@ -714,6 +710,17 @@
         const pmBank = activeTrip.driverPagoMovilBank || me.pagoMovilBank || '';
         const pmPhone = activeTrip.driverPagoMovilPhone || me.pagoMovilPhone || me.phone || '';
         const pmCi = activeTrip.driverPagoMovilCi || me.pagoMovilCi || me.ci || '';
+        const hasPm = Boolean(pmBank && pmPhone);
+
+        const pmHtml = hasPm
+          ? `<div class="pt-2 mt-2 border-t border-white/10 flex items-center justify-between gap-2">
+              <p class="text-[11px] text-gray-300 font-bold truncate">📲 Tu Pago Móvil: <span class="text-white">${pmBank} · ${pmPhone} · CI: ${pmCi}</span></p>
+              <button type="button" onclick="openProfileSettingsModal()" class="text-[10px] font-black text-[#27e838] underline shrink-0">Editar</button>
+            </div>`
+          : `<div class="pt-2 mt-2 border-t border-white/10 flex items-center justify-between gap-2">
+              <p class="text-[11px] text-amber-300 font-bold">⚠️ Agrega tu Pago Móvil para que el pasajero te pague</p>
+              <button type="button" onclick="openProfileSettingsModal()" class="px-2.5 py-1 rounded-lg bg-amber-500 text-black text-[10px] font-black shrink-0">Configurar</button>
+            </div>`;
 
         const stepBtn = activeTrip.status === 'accepted'
           ? `<button type="button" onclick="updateTripStatus('${activeTrip.id}', 'arrived')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg active:scale-95">He llegado</button>`
@@ -746,15 +753,14 @@
           </div>
 
           <div class="bg-[#171e2b] border border-white/10 rounded-2xl p-3.5 space-y-1.5">
-            <p class="text-[11px] font-bold text-gray-400">Tarifa del viaje</p>
-            <p class="text-xl font-black text-white">$${Number(activeTrip.priceUsd).toFixed(2)} <span class="text-gray-400 font-bold">/ Bs. ${formatUsdToBs(activeTrip.priceUsd)}</span></p>
-            <div class="flex items-center justify-between gap-2 pt-0.5">
-              <span class="inline-block px-3 py-1 rounded-xl bg-[#00b14f]/20 text-[#27e838] text-[11px] font-black">${activeTrip.paymentMethod || 'Pago Móvil'}</span>
-              <button type="button" onclick="openProfileSettingsModal()" class="text-[11px] font-extrabold text-amber-400 underline">
-                ${pmBank && pmPhone ? '📲 Mi Pago Móvil ✓' : '⚠️ Configurar Pago Móvil'}
-              </button>
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <p class="text-[11px] font-bold text-gray-400">Tarifa del viaje</p>
+                <p class="text-xl font-black text-white">$${Number(activeTrip.priceUsd).toFixed(2)} <span class="text-gray-400 font-bold">/ Bs. ${formatUsdToBs(activeTrip.priceUsd)}</span></p>
+              </div>
+              <span class="px-3 py-1 rounded-xl bg-[#00b14f]/20 text-[#27e838] text-[11px] font-black">${activeTrip.paymentMethod || 'Pago Móvil'}</span>
             </div>
-            ${pmBank || pmPhone ? `<p class="text-[11px] text-gray-300 pt-1">Cobro PM: <strong>${pmBank}</strong> · <strong>${pmPhone}</strong> · CI: <strong>${pmCi}</strong></p>` : ''}
+            ${pmHtml}
           </div>
 
           <div class="grid grid-cols-2 gap-2.5 text-xs font-extrabold">
@@ -1056,7 +1062,7 @@
       const earnedSum = filtered.filter(t => t.status === 'completed').reduce((s, t) => s + Number(t.priceUsd || 0), 0);
 
       document.getElementById('hist-earned-sum').textContent = '$' + earnedSum.toFixed(2);
-      document.getElementById('hist-counts-sub').textContent = `${compCount} completados · ${cancCount} cancelados`;
+      document.getElementById('hist-counts-sub').textContent = `${compCount} completados · 0 cancelados`.replace('0 cancelados', `${cancCount} cancelados`);
       document.getElementById('hist-total-all').textContent = String(allMy.filter(t => t.status === 'completed').length || me.tripsCount || 0);
 
       if (histStatusFilter !== 'all') filtered = filtered.filter(t => t.status === histStatusFilter);
@@ -1129,7 +1135,7 @@
           <input type="tel" id="set-drv-phone" value="${me.phone || ''}" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
 
           <div class="pt-2 border-t border-white/10 space-y-2">
-            <p class="text-xs font-black text-[#27e838]">Datos Pago Móvil para cobrar carreras</p>
+            <p class="text-xs font-black text-[#27e838]">Datos Pago Móvil (se mostrarán en el viaje a ambos)</p>
             <input type="text" id="set-drv-pm-bank" value="${me.pagoMovilBank || ''}" placeholder="Banco (ej. 0102 - Banco de Venezuela)" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
             <input type="tel" id="set-drv-pm-phone" value="${me.pagoMovilPhone || me.phone || ''}" placeholder="Teléfono Pago Móvil (ej. 04121234567)" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
             <input type="text" id="set-drv-pm-ci" value="${me.pagoMovilCi || me.ci || ''}" placeholder="Cédula (ej. V-27123456)" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
