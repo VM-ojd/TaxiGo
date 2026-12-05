@@ -1,7 +1,7 @@
 {
   "name": "TaxiGo · Movilidad y Envíos",
   "short_name": "TaxiGo",
-  "description": "Traslados rápidos y envíos seguros en Ciudad Ojeda",
+  "description": "Traslados rápidos en moto y envíos seguros",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
