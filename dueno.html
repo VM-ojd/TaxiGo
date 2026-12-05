@@ -3,327 +3,405 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TaxiGo - Panel Central</title>
+  <title>Panel Dueño · TaxiGo</title>
+  <meta name="theme-color" content="#11131a" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Firebase SDK v9 compat -->
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; }
+  </style>
 </head>
-<body class="bg-slate-950 text-white min-h-screen font-sans pb-10">
+<body class="bg-[#f4f5f7] text-[#11131a] min-h-screen pb-10">
 
-  <!-- Barra superior -->
-  <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between sticky top-0 z-20">
+<header class="bg-[#11131a] text-white px-4 py-3.5 sticky top-0 z-40 shadow-lg">
+  <div class="max-w-2xl mx-auto flex items-center justify-between">
     <div>
-      <h1 class="text-xl font-extrabold">Taxi<span class="text-emerald-400">Go</span> <span class="text-xs font-semibold text-amber-400">ADMIN</span></h1>
-      <p id="admin-bcv-info" class="text-xs text-slate-400">Tasa BCV: Cargando...</p>
+      <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#27e838]">Administración Central</p>
+      <h1 class="text-lg font-black">Taxi<span class="text-[#00b14f]">Go</span> · Panel Dueño</h1>
     </div>
-    <button onclick="cerrarSesionTaxiGo()" class="text-xs bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 px-3 py-1.5 rounded-lg font-bold">
-      Cerrar Sesión
-    </button>
-  </header>
-
-  <main class="max-w-3xl mx-auto p-4 space-y-5">
-
-    <!-- Resumen rápido -->
-    <section class="grid grid-cols-3 gap-2">
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 text-center">
-        <p class="text-xs text-slate-400">Conductores</p>
-        <p id="stat-drivers" class="text-xl font-extrabold text-white mt-0.5">0</p>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 text-center">
-        <p class="text-xs text-slate-400">En Línea</p>
-        <p id="stat-online" class="text-xl font-extrabold text-emerald-400 mt-0.5">0</p>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 text-center">
-        <p class="text-xs text-slate-400">Viajes Totales</p>
-        <p id="stat-trips" class="text-xl font-extrabold text-amber-400 mt-0.5">0</p>
-      </div>
-    </section>
-
-    <!-- Configuración de Tarifas Oficiales -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-extrabold text-emerald-400">💵 Tarifas Oficiales (USD)</h2>
-        <span class="text-[11px] text-slate-400">Recargos: 6pm +25% | 9pm +50% | 12am +75%</span>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3 text-xs">
-        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
-          <p class="font-bold text-white">🏍️ Moto Go</p>
-          <div>
-            <label class="text-slate-400 block mb-1">Mínima ($)</label>
-            <input id="cfg-moto-min" type="number" step="0.05" value="1.10" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white font-bold" />
-          </div>
-          <div>
-            <label class="text-slate-400 block mb-1">Por Km ($)</label>
-            <input id="cfg-moto-km" type="number" step="0.05" value="0.75" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white font-bold" />
-          </div>
-        </div>
-
-        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
-          <p class="font-bold text-white">🚗 Carro Go</p>
-          <div>
-            <label class="text-slate-400 block mb-1">Mínima ($)</label>
-            <input id="cfg-carro-min" type="number" step="0.05" value="2.80" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white font-bold" />
-          </div>
-          <div>
-            <label class="text-slate-400 block mb-1">Por Km ($)</label>
-            <input id="cfg-carro-km" type="number" step="0.05" value="1.15" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white font-bold" />
-          </div>
-        </div>
-      </div>
-
-      <button onclick="guardarTarifasFirebase()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-2.5 rounded-xl text-xs transition">
-        Guardar Tarifas en la Nube
-      </button>
-    </section>
-
-    <!-- Gestión de Conductores y sus Fotos -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-      <h2 class="text-sm font-extrabold text-white">🏍️ Conductores y Documentos (Fotos)</h2>
-      <div id="lista-conductores" class="space-y-3 text-xs">
-        <p class="text-slate-400">Cargando conductores...</p>
-      </div>
-    </section>
-
-    <!-- Reportes de Comisiones con Capture -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-      <h2 class="text-sm font-extrabold text-amber-400">💳 Reportes de Comisiones (Captures)</h2>
-      <div id="lista-comisiones" class="space-y-2 text-xs">
-        <p class="text-slate-400">Cargando reportes...</p>
-      </div>
-    </section>
-
-    <!-- Últimos 15 Viajes -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-      <h2 class="text-sm font-extrabold text-white">🧾 Últimas Carreras</h2>
-      <div id="lista-viajes" class="space-y-2 text-xs">
-        <p class="text-slate-400">Cargando historial...</p>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- Modal para ampliar cualquier foto al tocarla -->
-  <div id="modal-foto" onclick="cerrarModalFoto()" class="hidden fixed inset-0 bg-black/90 z-50 flex flex-col items-center justify-center p-4">
-    <p id="modal-foto-titulo" class="text-sm font-bold text-emerald-400 mb-3"></p>
-    <img id="modal-foto-img" src="" class="max-h-[75vh] max-w-full rounded-xl border border-slate-700" />
-    <button class="mt-4 px-5 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Cerrar Vista</button>
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="refreshOwnerPanel()" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-extrabold active:scale-95">🔄 Actualizar</button>
+      <button type="button" onclick="logoutApp()" class="px-3 py-1.5 rounded-xl bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-extrabold">Salir</button>
+    </div>
   </div>
+</header>
 
-  <script src="firebase-core.js"></script>
-  <script src="tarifas-rutas.js"></script>
-  <script>
-    protegerPantalla('owner', async () => {
-      const tasa = await obtenerTasaBCV();
-      document.getElementById('admin-bcv-info').textContent = tasa > 0
-        ? `Tasa BCV Automática: Bs. ${tasa.toFixed(2)}`
-        : 'Tasa BCV: Sin conexión';
+<main class="max-w-2xl mx-auto p-4 space-y-4">
+  <!-- KPIs -->
+  <section class="grid grid-cols-4 gap-2 text-center">
+    <div class="bg-white rounded-2xl p-3 shadow-sm border border-gray-100">
+      <p id="kpi-total-users" class="text-xl font-black text-[#11131a]">0</p>
+      <p class="text-[10px] font-bold text-gray-500 uppercase">Usuarios</p>
+    </div>
+    <div class="bg-white rounded-2xl p-3 shadow-sm border border-gray-100">
+      <p id="kpi-drivers" class="text-xl font-black text-[#00b14f]">0</p>
+      <p class="text-[10px] font-bold text-gray-500 uppercase">Conductores</p>
+    </div>
+    <div class="bg-white rounded-2xl p-3 shadow-sm border border-gray-100">
+      <p id="kpi-pending" class="text-xl font-black text-amber-500">0</p>
+      <p class="text-[10px] font-bold text-gray-500 uppercase">Pendientes</p>
+    </div>
+    <div class="bg-white rounded-2xl p-3 shadow-sm border border-gray-100">
+      <p id="kpi-trips" class="text-xl font-black text-blue-600">0</p>
+      <p class="text-[10px] font-bold text-gray-500 uppercase">Viajes</p>
+    </div>
+  </section>
 
-      await cargarFormularioTarifas();
-      escucharConductores();
-      escucharComisiones();
-      escucharUltimosViajes();
+  <!-- TABS -->
+  <nav class="grid grid-cols-4 gap-1.5 bg-white p-1.5 rounded-2xl shadow-sm border border-gray-100 text-[11px] font-extrabold">
+    <button type="button" id="otab-users" onclick="switchOwnerTab('users')" class="py-2 rounded-xl bg-[#11131a] text-white">👥 Usuarios</button>
+    <button type="button" id="otab-trips" onclick="switchOwnerTab('trips')" class="py-2 rounded-xl text-gray-600">🏍️ Viajes</button>
+    <button type="button" id="otab-support" onclick="switchOwnerTab('support')" class="py-2 rounded-xl text-gray-600">🎧 Soporte</button>
+    <button type="button" id="otab-config" onclick="switchOwnerTab('config')" class="py-2 rounded-xl text-gray-600">⚙️ Config</button>
+  </nav>
+
+  <!-- TAB USUARIOS -->
+  <section id="osec-users" class="space-y-3">
+    <div class="bg-white rounded-2xl p-3 shadow-sm border border-gray-100 space-y-2">
+      <input type="text" id="owner-user-search" oninput="renderOwnerUsers()" placeholder="Buscar por nombre, cédula, teléfono o placa..." class="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#00b14f]" />
+      <div class="flex gap-1.5 text-[11px] font-extrabold">
+        <button type="button" id="flt-all" onclick="setUserFilter('all')" class="px-3 py-1.5 rounded-lg bg-[#00b14f] text-white">Todos</button>
+        <button type="button" id="flt-pending" onclick="setUserFilter('pending')" class="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700">Pendientes</button>
+        <button type="button" id="flt-driver" onclick="setUserFilter('driver')" class="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700">Conductores</button>
+        <button type="button" id="flt-passenger" onclick="setUserFilter('passenger')" class="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700">Pasajeros</button>
+      </div>
+    </div>
+    <div id="owner-users-container" class="space-y-2.5"></div>
+  </section>
+
+  <!-- TAB VIAJES -->
+  <section id="osec-trips" class="hidden space-y-2.5">
+    <div id="owner-trips-container" class="space-y-2.5"></div>
+  </section>
+
+  <!-- TAB SOPORTE -->
+  <section id="osec-support" class="hidden space-y-2.5">
+    <div id="owner-support-container" class="space-y-2.5"></div>
+  </section>
+
+  <!-- TAB CONFIGURACIÓN -->
+  <section id="osec-config" class="hidden space-y-3">
+    <form onsubmit="saveOwnerConfig(event)" class="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 space-y-3">
+      <h2 class="text-sm font-black">Tasa BCV, Tarifas y Datos Pago Móvil</h2>
+      <div class="grid grid-cols-2 gap-2.5 text-xs">
+        <div>
+          <label class="font-bold text-gray-500 text-[11px]">Tasa BCV (Bs/$)</label>
+          <input type="number" step="0.01" id="cfg-bcv" class="mt-1 w-full px-3 py-2 rounded-xl bg-gray-100 font-bold" />
+        </div>
+        <div>
+          <label class="font-bold text-gray-500 text-[11px]">Comisión (%)</label>
+          <input type="number" step="1" id="cfg-comm" class="mt-1 w-full px-3 py-2 rounded-xl bg-gray-100 font-bold" />
+        </div>
+        <div>
+          <label class="font-bold text-gray-500 text-[11px]">Moto Mínimo ($)</label>
+          <input type="number" step="0.05" id="cfg-moto-min" class="mt-1 w-full px-3 py-2 rounded-xl bg-gray-100 font-bold" />
+        </div>
+        <div>
+          <label class="font-bold text-gray-500 text-[11px]">Moto por Km ($)</label>
+          <input type="number" step="0.05" id="cfg-moto-km" class="mt-1 w-full px-3 py-2 rounded-xl bg-gray-100 font-bold" />
+        </div>
+        <div>
+          <label class="font-bold text-gray-500 text-[11px]">Carro Mínimo ($)</label>
+          <input type="number" step="0.05" id="cfg-carro-min" class="mt-1 w-full px-3 py-2 rounded-xl bg-gray-100 font-bold" />
+        </div>
+        <div>
+          <label class="font-bold text-gray-500 text-[11px]">Carro por Km ($)</label>
+          <input type="number" step="0.05" id="cfg-carro-km" class="mt-1 w-full px-3 py-2 rounded-xl bg-gray-100 font-bold" />
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-gray-100 space-y-2 text-xs">
+        <p class="font-extrabold text-[11px] text-[#00b14f] uppercase">Pago Móvil Oficial TaxiGo</p>
+        <input type="text" id="cfg-pm-bank" placeholder="Banco (Ej: Banco de Venezuela 0102)" class="w-full px-3 py-2 rounded-xl bg-gray-100 font-semibold" />
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" id="cfg-pm-phone" placeholder="Teléfono Pago Móvil" class="px-3 py-2 rounded-xl bg-gray-100 font-semibold" />
+          <input type="text" id="cfg-pm-ci" placeholder="Cédula / RIF" class="px-3 py-2 rounded-xl bg-gray-100 font-semibold" />
+        </div>
+        <input type="text" id="cfg-wa-support" placeholder="WhatsApp Soporte (Ej: 0412-0000000)" class="w-full px-3 py-2 rounded-xl bg-gray-100 font-semibold" />
+      </div>
+
+      <button type="submit" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black shadow">Guardar Configuración</button>
+    </form>
+  </section>
+</main>
+
+<!-- MODAL DOCUMENTOS KYC -->
+<div id="kyc-viewer-modal" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+  <div class="bg-white rounded-3xl p-4 max-w-md w-full max-h-[88vh] flex flex-col space-y-3">
+    <div class="flex items-center justify-between">
+      <h3 id="kyc-modal-title" class="text-sm font-black">Expediente del Usuario</h3>
+      <button type="button" onclick="document.getElementById('kyc-viewer-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-gray-100 text-xs font-bold">✕</button>
+    </div>
+    <div id="kyc-modal-body" class="overflow-y-auto space-y-3 text-xs flex-1"></div>
+  </div>
+</div>
+
+<div id="global-toast" class="hidden fixed top-16 left-4 right-4 mx-auto max-w-sm z-[9999] px-4 py-2.5 rounded-2xl bg-[#11131a] text-white text-xs font-extrabold shadow-2xl border border-white/15 text-center"></div>
+
+<script src="firebase-core.js"></script>
+<script src="tarifas-rutas.js"></script>
+<script>
+  let currentUserFilter = 'all';
+
+  function switchOwnerTab(tab) {
+    ['users', 'trips', 'support', 'config'].forEach(t => {
+      document.getElementById('osec-' + t).classList.toggle('hidden', t !== tab);
+      document.getElementById('otab-' + t).className = t === tab
+        ? 'py-2 rounded-xl bg-[#11131a] text-white'
+        : 'py-2 rounded-xl text-gray-600';
     });
+    if (tab === 'config') fillOwnerConfigForm();
+  }
 
-    function verFotoGrande(titulo, src) {
-      if (!src) return;
-      document.getElementById('modal-foto-titulo').textContent = titulo;
-      document.getElementById('modal-foto-img').src = src;
-      document.getElementById('modal-foto').classList.remove('hidden');
+  function setUserFilter(flt) {
+    currentUserFilter = flt;
+    ['all', 'pending', 'driver', 'passenger'].forEach(f => {
+      document.getElementById('flt-' + f).className = f === flt
+        ? 'px-3 py-1.5 rounded-lg bg-[#00b14f] text-white'
+        : 'px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700';
+    });
+    renderOwnerUsers();
+  }
+
+  function renderOwnerAll() {
+    const users = appState.users || [];
+    const drivers = users.filter(u => u.role === 'driver');
+    const pending = users.filter(u => !u.approved && !u.blocked);
+    const trips = appState.trips || [];
+
+    document.getElementById('kpi-total-users').textContent = users.length;
+    document.getElementById('kpi-drivers').textContent = drivers.length;
+    document.getElementById('kpi-pending').textContent = pending.length;
+    document.getElementById('kpi-trips').textContent = trips.length;
+
+    renderOwnerUsers();
+    renderOwnerTrips();
+    renderOwnerSupport();
+  }
+
+  function renderOwnerUsers() {
+    const container = document.getElementById('owner-users-container');
+    const q = (document.getElementById('owner-user-search')?.value || '').trim().toLowerCase();
+    let list = (appState.users || []).filter(u => u && u.id !== OWNER_UID);
+
+    if (currentUserFilter === 'pending') list = list.filter(u => !u.approved && !u.blocked);
+    else if (currentUserFilter === 'driver') list = list.filter(u => u.role === 'driver');
+    else if (currentUserFilter === 'passenger') list = list.filter(u => u.role === 'passenger');
+
+    if (q) {
+      list = list.filter(u =>
+        (u.name || '').toLowerCase().includes(q) ||
+        (u.cedula || '').toLowerCase().includes(q) ||
+        (u.phone || '').toLowerCase().includes(q) ||
+        (u.plate || '').toLowerCase().includes(q)
+      );
     }
 
-    function cerrarModalFoto() {
-      document.getElementById('modal-foto').classList.add('hidden');
+    if (!list.length) {
+      container.innerHTML = '<div class="bg-white rounded-2xl p-6 text-center text-xs text-gray-400 font-bold">No hay usuarios en esta vista.</div>';
+      return;
     }
 
-    async function cargarFormularioTarifas() {
-      const cfg = await cargarTarifasConfig();
-      if (cfg && cfg.moto && cfg.carro) {
-        document.getElementById('cfg-moto-min').value = cfg.moto.minima;
-        document.getElementById('cfg-moto-km').value = cfg.moto.porKm;
-        document.getElementById('cfg-carro-min').value = cfg.carro.minima;
-        document.getElementById('cfg-carro-km').value = cfg.carro.porKm;
-      }
-    }
+    container.innerHTML = list.map(u => {
+      const statusBadge = u.blocked
+        ? '<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-extrabold">BLOQUEADO</span>'
+        : u.approved
+          ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-extrabold">AUTORIZADO ✓</span>'
+          : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-extrabold">PENDIENTE</span>';
 
-    async function guardarTarifasFirebase() {
-      const nuevasTarifas = {
-        moto: {
-          nombre: 'Moto Go',
-          minima: Number(document.getElementById('cfg-moto-min').value) || 1.10,
-          porKm: Number(document.getElementById('cfg-moto-km').value) || 0.75
-        },
-        carro: {
-          nombre: 'Carro Go',
-          minima: Number(document.getElementById('cfg-carro-min').value) || 2.80,
-          porKm: Number(document.getElementById('cfg-carro-km').value) || 1.15
-        }
-      };
+      const roleLabel = u.role === 'driver' ? '🏍️ Conductor' : '🧍 Pasajero';
 
-      await db.ref('config/tariffs').set(nuevasTarifas);
-      localStorage.removeItem('taxigo_tariffs_cache');
-      alert('Tarifas guardadas y aplicadas a toda la plataforma.');
-    }
-
-    function escucharConductores() {
-      db.ref('users').orderByChild('role').equalTo('driver').on('value', (snap) => {
-        const cont = document.getElementById('lista-conductores');
-        cont.innerHTML = '';
-        let total = 0;
-        let online = 0;
-
-        snap.forEach((child) => {
-          total++;
-          const d = child.val();
-          const uid = child.key;
-          if (d.online) online++;
-
-          const card = document.createElement('div');
-          card.className = 'p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5';
-
-          const infoRow = document.createElement('div');
-          infoRow.className = 'flex items-center justify-between gap-2';
-          infoRow.innerHTML = `
+      return `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
             <div>
-              <p class="font-bold text-white">${d.name} <span class="text-slate-400 font-normal">(${d.cedula || 'S/C'})</span></p>
-              <p class="text-slate-400">${(d.vehicleType || 'moto').toUpperCase()} • ${d.vehicleModel || ''} • Placa: <strong class="text-slate-200">${d.plate || '---'}</strong></p>
-              <p class="text-slate-400">Tel: ${d.phone || '---'}</p>
-              <p class="mt-1">
-                ${d.approved ? '<span class="text-emerald-400 font-bold">✅ Aprobado</span>' : '<span class="text-amber-400 font-bold">⏳ Pendiente</span>'}
-                • ${d.online ? '<span class="text-emerald-400">En línea</span>' : '<span class="text-slate-500">Desconectado</span>'}
-                ${d.blocked ? ' • <span class="text-red-400 font-bold">BLOQUEADO</span>' : ''}
-              </p>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <h3 class="text-sm font-black">${u.name || 'Sin nombre'}</h3>
+                ${statusBadge}
+              </div>
+              <p class="text-[11px] font-bold text-gray-600 mt-0.5">${roleLabel} · CI: ${u.cedula || 'N/A'} · Tel: ${u.phone || 'N/A'}</p>
+              <p class="text-[10px] text-gray-400">${u.email || ''} · Reg: ${u.createdAt || ''}</p>
+              ${u.role === 'driver' ? `<p class="text-[11px] font-extrabold text-[#00b14f] mt-1">${u.vehicleType || 'Moto'}: ${u.vehicleModel || ''} · Placa: ${u.plate || 'N/A'}</p>` : ''}
             </div>
-            <div class="flex flex-col gap-1.5">
-              ${!d.approved ? `<button onclick="cambiarEstadoConductor('${uid}', { approved: true })" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold">Aprobar</button>` : ''}
-              <button onclick="cambiarEstadoConductor('${uid}', { blocked: ${!d.blocked} })" class="px-3 py-1.5 rounded-lg ${d.blocked ? 'bg-slate-800 text-emerald-300' : 'bg-red-500/20 text-red-300 border border-red-500/40'} font-bold">
-                ${d.blocked ? 'Desbloquear' : 'Bloquear'}
-              </button>
-            </div>
-          `;
-          card.appendChild(infoRow);
+          </div>
 
-          // Miniaturas de fotos del conductor si existen
-          if (d.photoProfile || d.photoDoc || d.photoVehicle) {
-            const fotosRow = document.createElement('div');
-            fotosRow.className = 'grid grid-cols-3 gap-2 pt-2 border-t border-slate-800';
+          <div class="grid grid-cols-3 gap-1.5 pt-1 text-[11px] font-extrabold">
+            <button type="button" onclick="openUserKycModal('${u.id}')" class="py-2 rounded-xl bg-gray-100 text-gray-800">📄 Ver Fotos</button>
+            ${!u.approved
+              ? `<button type="button" onclick="toggleApproveUser('${u.id}', true)" class="py-2 rounded-xl bg-[#00b14f] text-white">✅ Aprobar</button>`
+              : `<button type="button" onclick="toggleApproveUser('${u.id}', false)" class="py-2 rounded-xl bg-amber-100 text-amber-800">⏸️ Pausar</button>`
+            }
+            <button type="button" onclick="toggleBlockUser('${u.id}', ${!u.blocked})" class="py-2 rounded-xl ${u.blocked ? 'bg-blue-600 text-white' : 'bg-red-100 text-red-700'}">
+              ${u.blocked ? '🔓 Desbloquear' : '🚫 Bloquear'}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
 
-            const items = [
-              { label: 'Perfil', src: d.photoProfile },
-              { label: 'Cédula/Lic.', src: d.photoDoc },
-              { label: 'Vehículo', src: d.photoVehicle }
-            ];
-
-            items.forEach((it) => {
-              const box = document.createElement('div');
-              box.className = 'text-center';
-              if (it.src) {
-                const img = document.createElement('img');
-                img.src = it.src;
-                img.className = 'w-full h-16 object-cover rounded-lg border border-slate-700 cursor-pointer';
-                img.onclick = () => verFotoGrande(`${it.label} - ${d.name}`, it.src);
-                box.appendChild(img);
-              } else {
-                box.innerHTML = '<div class="w-full h-16 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-[10px] text-slate-500">Sin foto</div>';
-              }
-              const cap = document.createElement('p');
-              cap.className = 'text-[10px] text-slate-400 mt-1';
-              cap.textContent = it.label;
-              box.appendChild(cap);
-              fotosRow.appendChild(box);
-            });
-
-            card.appendChild(fotosRow);
-          }
-
-          cont.appendChild(card);
-        });
-
-        document.getElementById('stat-drivers').textContent = total;
-        document.getElementById('stat-online').textContent = online;
-        if (total === 0) cont.innerHTML = '<p class="text-slate-500">Aún no hay conductores registrados.</p>';
-      });
+  async function toggleApproveUser(uid, state) {
+    const idx = appState.users.findIndex(u => u.id === uid);
+    if (idx < 0) return;
+    appState.users[idx].approved = state;
+    if (Array.isArray(appState.users[idx].vehicles)) {
+      appState.users[idx].vehicles.forEach(v => v.approved = state);
     }
+    await cloudPatch('users/' + uid, { approved: state, vehicles: appState.users[idx].vehicles || [] });
+    saveLocalOnly();
+    renderOwnerAll();
+    showToast(state ? 'Usuario autorizado ✓' : 'Usuario puesto en pausa');
+  }
 
-    async function cambiarEstadoConductor(uid, cambios) {
-      await db.ref('users/' + uid).update(cambios);
+  async function toggleBlockUser(uid, state) {
+    const idx = appState.users.findIndex(u => u.id === uid);
+    if (idx < 0) return;
+    appState.users[idx].blocked = state;
+    await cloudPatch('users/' + uid, { blocked: state });
+    saveLocalOnly();
+    renderOwnerAll();
+    showToast(state ? 'Cuenta bloqueada' : 'Cuenta desbloqueada');
+  }
+
+  function openUserKycModal(uid) {
+    const u = appState.users.find(x => x.id === uid);
+    if (!u) return;
+    document.getElementById('kyc-modal-title').textContent = u.name + ' · Documentos';
+    const items = [
+      { label: 'Cédula de Identidad (' + (u.cedula || '') + ')', src: u.cedulaImg },
+      { label: 'Selfie en Vivo', src: u.selfieImg }
+    ];
+    if (u.docs) {
+      items.push({ label: 'Foto Placa (' + (u.plate || '') + ')', src: u.docs.placaImg });
+      items.push({ label: 'Cédula (Expediente Vehículo)', src: u.docs.ci });
+      items.push({ label: 'Carnet de Circulación', src: u.docs.carnet });
+      items.push({ label: 'Licencia de Conducir', src: u.docs.licencia });
+      items.push({ label: 'Carta Médica', src: u.docs.medica });
+      items.push({ label: 'Póliza RCV', src: u.docs.rcv });
     }
+    document.getElementById('kyc-modal-body').innerHTML = items.map(it =>
+      it.src
+        ? `<div class="space-y-1"><p class="font-extrabold text-gray-700">${it.label}</p><img src="${it.src}" class="w-full rounded-2xl border border-gray-200" /></div>`
+        : `<p class="text-gray-400">${it.label}: No adjuntado</p>`
+    ).join('');
+    document.getElementById('kyc-viewer-modal').classList.remove('hidden');
+  }
 
-    function escucharComisiones() {
-      db.ref('commissionReports').limitToLast(15).on('value', (snap) => {
-        const cont = document.getElementById('lista-comisiones');
-        cont.innerHTML = '';
-        const lista = [];
-        snap.forEach((child) => lista.push({ key: child.key, ...child.val() }));
-        lista.reverse();
-
-        lista.forEach((r) => {
-          const item = document.createElement('div');
-          item.className = 'p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2';
-
-          const info = document.createElement('div');
-          info.innerHTML = `
-            <p class="font-bold text-white">${r.driverName || 'Conductor'} (${r.driverPlate || '---'})</p>
-            <p class="text-slate-400">Monto: <strong class="text-emerald-400">${r.amount}</strong> • Ref: <strong class="text-white">${r.reference}</strong></p>
-            <p class="mt-0.5">${r.status === 'verified' ? '<span class="text-emerald-400 font-bold">✅ Verificado</span>' : '<span class="text-amber-400 font-bold">⏳ Por revisar</span>'}</p>
-          `;
-          item.appendChild(info);
-
-          const actions = document.createElement('div');
-          actions.className = 'flex items-center gap-2';
-          if (r.receiptPhoto) {
-            const btnFoto = document.createElement('button');
-            btnFoto.className = 'px-2.5 py-1.5 rounded-lg bg-slate-800 text-amber-300 font-bold';
-            btnFoto.textContent = '🖼️ Ver Capture';
-            btnFoto.onclick = () => verFotoGrande(`Capture Ref. ${r.reference} - ${r.driverName}`, r.receiptPhoto);
-            actions.appendChild(btnFoto);
-          }
-          if (r.status !== 'verified') {
-            const btnOk = document.createElement('button');
-            btnOk.className = 'px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold';
-            btnOk.textContent = 'Aprobar';
-            btnOk.onclick = () => db.ref('commissionReports/' + r.key).update({ status: 'verified' });
-            actions.appendChild(btnOk);
-          }
-          item.appendChild(actions);
-          cont.appendChild(item);
-        });
-
-        if (lista.length === 0) cont.innerHTML = '<p class="text-slate-500">Sin reportes de comisiones.</p>';
-      });
+  function renderOwnerTrips() {
+    const container = document.getElementById('owner-trips-container');
+    const trips = appState.trips || [];
+    if (!trips.length) {
+      container.innerHTML = '<div class="bg-white rounded-2xl p-6 text-center text-xs text-gray-400 font-bold">Sin viajes registrados aún.</div>';
+      return;
     }
+    container.innerHTML = trips.slice(0, 40).map(t => `
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100 text-xs space-y-1">
+        <div class="flex justify-between font-black">
+          <span>${t.service || 'Moto Go'} · $${Number(t.priceUsd || 0).toFixed(2)} (Bs. ${formatUsdToBs(t.priceUsd)})</span>
+          <span class="uppercase text-[#00b14f]">${t.status || 'searching'}</span>
+        </div>
+        <p class="text-gray-700 font-semibold">📍 ${t.originText || ''} → 🏁 ${t.destText || ''}</p>
+        <p class="text-[11px] text-gray-500">Pasajero: ${t.passengerName || ''} | Conductor: ${t.driverName || 'Buscando...'}</p>
+      </div>
+    `).join('');
+  }
 
-    function escucharUltimosViajes() {
-      db.ref('trips').limitToLast(15).on('value', (snap) => {
-        const cont = document.getElementById('lista-viajes');
-        cont.innerHTML = '';
-        const lista = [];
-        snap.forEach((child) => lista.push(child.val()));
-        lista.reverse();
-
-        document.getElementById('stat-trips').textContent = lista.length;
-
-        lista.forEach((t) => {
-          const item = document.createElement('div');
-          item.className = 'p-3 rounded-xl bg-slate-950 border border-slate-800 flex justify-between items-center';
-          item.innerHTML = `
-            <div>
-              <p class="font-bold text-white">${t.passengerName || 'Pasajero'} → ${t.driverName || 'Sin asignar'}</p>
-              <p class="text-slate-400">${t.distanceKm || 0} km • Estado: <strong class="text-emerald-400">${t.status}</strong></p>
-            </div>
-            <div class="text-right">
-              <p class="font-extrabold text-emerald-400">$${Number(t.priceUsd || 0).toFixed(2)}</p>
-              <p class="text-slate-400">${t.priceBs > 0 ? `Bs. ${Number(t.priceBs).toFixed(2)}` : ''}</p>
-            </div>
-          `;
-          cont.appendChild(item);
-        });
-
-        if (lista.length === 0) cont.innerHTML = '<p class="text-slate-500">Sin carreras registradas todavía.</p>';
-      });
+  function renderOwnerSupport() {
+    const container = document.getElementById('owner-support-container');
+    const threads = Object.values(appState.supportThreads || {});
+    if (!threads.length) {
+      container.innerHTML = '<div class="bg-white rounded-2xl p-6 text-center text-xs text-gray-400 font-bold">No hay mensajes de soporte.</div>';
+      return;
     }
-  </script>
+    container.innerHTML = threads.map(th => {
+      const msgs = th.messages ? Object.values(th.messages).sort((a, b) => (a.ts || 0) - (b.ts || 0)) : [];
+      return `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-2 text-xs">
+          <div class="flex justify-between items-center">
+            <strong>${th.userInfo?.name || th.userId} (${th.userInfo?.phone || ''})</strong>
+            <span class="text-[10px] text-gray-400">${th.lastTime || ''}</span>
+          </div>
+          <div class="bg-gray-50 rounded-xl p-2.5 space-y-1.5 max-h-40 overflow-y-auto">
+            ${msgs.map(m => `<p><strong>${m.fromRole === 'owner' ? 'Dueño' : 'Usuario'}:</strong> ${m.text}</p>`).join('')}
+          </div>
+          <div class="flex gap-1.5">
+            <input type="text" id="reply-${th.userId}" placeholder="Responder..." class="flex-1 px-3 py-2 rounded-xl bg-gray-100 text-xs" />
+            <button type="button" onclick="replySupportThread('${th.userId}')" class="px-3.5 py-2 rounded-xl bg-[#00b14f] text-white font-extrabold">Enviar</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function replySupportThread(uid) {
+    const inp = document.getElementById('reply-' + uid);
+    const text = (inp?.value || '').trim();
+    if (!text) return;
+    const msgId = 'sup-' + Date.now();
+    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    await cloudPut('supportThreads/' + uid + '/messages/' + msgId, {
+      id: msgId, fromRole: 'owner', senderId: OWNER_UID, text, time: timeStr, ts: Date.now()
+    });
+    await cloudPatch('supportThreads/' + uid, { unreadForOwner: false, unreadForUser: true, lastMessage: text, lastTime: timeStr, lastTs: Date.now() });
+    inp.value = '';
+    await syncFromCloud(renderOwnerAll);
+    showToast('Respuesta enviada');
+  }
+
+  function fillOwnerConfigForm() {
+    document.getElementById('cfg-bcv').value = appState.bcvRate;
+    document.getElementById('cfg-comm').value = appState.commissionPct;
+    document.getElementById('cfg-moto-min').value = appState.tariffs.motoMin;
+    document.getElementById('cfg-moto-km').value = appState.tariffs.motoKm;
+    document.getElementById('cfg-carro-min').value = appState.tariffs.carroMin;
+    document.getElementById('cfg-carro-km').value = appState.tariffs.carroKm;
+    document.getElementById('cfg-pm-bank').value = appState.ownerPayment.bank || '';
+    document.getElementById('cfg-pm-phone').value = appState.ownerPayment.phone || '';
+    document.getElementById('cfg-pm-ci').value = appState.ownerPayment.ci || '';
+    document.getElementById('cfg-wa-support').value = appState.appMeta.supportWhatsapp || '';
+  }
+
+  async function saveOwnerConfig(e) {
+    e.preventDefault();
+    appState.bcvRate = Number(document.getElementById('cfg-bcv').value) || 45;
+    appState.commissionPct = Number(document.getElementById('cfg-comm').value) || 10;
+    appState.tariffs.motoMin = Number(document.getElementById('cfg-moto-min').value) || 1.1;
+    appState.tariffs.motoKm = Number(document.getElementById('cfg-moto-km').value) || 0.75;
+    appState.tariffs.carroMin = Number(document.getElementById('cfg-carro-min').value) || 2.8;
+    appState.tariffs.carroKm = Number(document.getElementById('cfg-carro-km').value) || 1.15;
+    appState.ownerPayment.bank = document.getElementById('cfg-pm-bank').value.trim();
+    appState.ownerPayment.phone = document.getElementById('cfg-pm-phone').value.trim();
+    appState.ownerPayment.ci = document.getElementById('cfg-pm-ci').value.trim();
+    appState.appMeta.supportWhatsapp = document.getElementById('cfg-wa-support').value.trim();
+
+    await cloudPatch('config', {
+      bcvRate: appState.bcvRate,
+      commissionPct: appState.commissionPct,
+      tariffs: appState.tariffs,
+      ownerPayment: appState.ownerPayment,
+      appMeta: appState.appMeta
+    });
+    saveLocalOnly();
+    showToast('Configuración guardada en la nube ✓');
+  }
+
+  async function refreshOwnerPanel() {
+    await syncFromCloud(renderOwnerAll);
+    showToast('Datos actualizados');
+  }
+
+  loadLocalSession();
+  auth.onAuthStateChanged(async user => {
+    if (!user || user.uid !== OWNER_UID) {
+      window.location.href = 'index.html';
+      return;
+    }
+    appState.activeUserId = OWNER_UID;
+    await syncFromCloud(renderOwnerAll);
+  });
+  setInterval(() => { if (auth.currentUser?.uid === OWNER_UID) syncFromCloud(renderOwnerAll); }, 8000);
+</script>
 </body>
 </html>
