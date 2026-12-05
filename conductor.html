@@ -71,17 +71,15 @@
     </div>
   </header>
 
-  <!-- PANTALLA DE CARRERA ENTRANTE (CLARA Y SÓLIDA TIPO REFERENCIA) -->
+  <!-- PANTALLA DE CARRERA ENTRANTE -->
   <div id="incoming-ride-sheet" class="hidden fixed inset-x-0 bottom-0 top-12 z-40 bg-[#f4f5f7] text-[#111827] rounded-t-3xl shadow-[0_-12px_40px_rgba(0,0,0,0.8)] flex flex-col justify-between max-w-lg mx-auto overflow-hidden">
     <div class="overflow-y-auto px-5 pt-4 pb-3 space-y-3">
-      <!-- Perfil pasajero -->
       <div class="flex flex-col items-center text-center">
         <img id="inc-passenger-avatar" src="icon-192.png" alt="Pasajero" class="w-16 h-16 rounded-full object-cover border-2 border-white shadow-md bg-gray-200" />
         <p class="text-xs font-black text-amber-500 mt-1.5" id="inc-passenger-rating">★ 5,0</p>
         <h3 id="inc-passenger-name" class="text-lg font-black text-[#111827] leading-tight">Pasajero</h3>
       </div>
 
-      <!-- Tarjeta central de pago, precio y contador -->
       <div class="bg-white rounded-3xl p-4 shadow-sm border border-gray-200/80 flex flex-col items-center text-center space-y-1.5">
         <span id="inc-payment" class="text-sm font-extrabold text-[#111827]">Pago móvil</span>
         <p id="inc-price-usd" class="text-3xl font-black text-[#111827] tracking-tight">$1,10</p>
@@ -97,13 +95,11 @@
         </div>
       </div>
 
-      <!-- Distancias y tiempos estimados -->
       <div class="bg-white rounded-2xl px-4 py-3 shadow-sm border border-gray-200/80 text-center space-y-1">
         <p id="inc-pickup-leg" class="text-xs font-extrabold text-[#111827]">Buscar a ~1,5 km (4 min)</p>
         <p id="inc-dropoff-leg" class="text-xs font-semibold text-gray-600">Luego llevar a 2,0 km (5 min)</p>
       </div>
 
-      <!-- Desde / Hasta -->
       <div class="bg-white rounded-2xl px-4 py-3 shadow-sm border border-gray-200/80 space-y-2.5 text-left">
         <div class="flex items-start gap-3">
           <span class="w-2.5 h-2.5 rounded-full bg-[#00b14f] mt-1.5 shrink-0"></span>
@@ -125,7 +121,6 @@
       </div>
     </div>
 
-    <!-- Botones Declinar / Aceptar -->
     <div class="bg-white border-t border-gray-200 px-4 py-3 grid grid-cols-12 gap-2.5 shrink-0">
       <button type="button" onclick="dismissIncomingRide()" class="col-span-4 py-3.5 rounded-2xl bg-white border border-gray-300 text-[#111827] text-sm font-black active:scale-95">
         Declinar
@@ -138,7 +133,6 @@
 
   <!-- PANEL INFERIOR DESLIZABLE -->
   <div id="driver-bottom-sheet" class="sheet-compact fixed bottom-0 inset-x-0 z-30 bg-[#11161f] rounded-t-3xl shadow-[0_-10px_35px_rgba(0,0,0,0.75)] border-t border-white/15 px-5 pt-2.5 pb-5 max-w-lg mx-auto overflow-y-auto">
-    <!-- MANIJA ARRASTRABLE / CLICKEABLE PARA SUBIR HASTA ARRIBA O BAJAR -->
     <div id="drv-sheet-handle" onclick="toggleDriverSheetTop()" class="py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer">
       <div class="w-12 h-1.5 bg-white/30 rounded-full"></div>
       <span id="drv-sheet-state-hint" class="text-[10px] font-bold text-gray-300">▲ Toca o desliza para subir hasta arriba</span>
@@ -238,6 +232,14 @@
       </div>
 
       <div class="bg-[#161b26] border border-white/10 rounded-3xl divide-y divide-white/10 overflow-hidden text-xs">
+        <button type="button" onclick="openProfileSettingsModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left active:bg-white/5">
+          <div>
+            <p class="font-black">📲 Mi Pago Móvil y Datos</p>
+            <p id="acc-pm-sub" class="text-[11px] text-[#27e838] mt-0.5">Configura tu banco, teléfono y cédula</p>
+          </div>
+          <span class="text-gray-500">›</span>
+        </button>
+
         <button type="button" onclick="openVehiclesModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left active:bg-white/5">
           <div>
             <p class="font-black">🏍️ Mi Vehículo</p>
@@ -258,14 +260,6 @@
           <div>
             <p class="font-black">📋 Historial de Carreras</p>
             <p id="acc-history-sub" class="text-[11px] text-gray-400 mt-0.5">Ver registros</p>
-          </div>
-          <span class="text-gray-500">›</span>
-        </button>
-
-        <button type="button" onclick="openProfileSettingsModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left active:bg-white/5">
-          <div>
-            <p class="font-black">⚙️ Editar Datos</p>
-            <p class="text-[11px] text-gray-400 mt-0.5">Nombre y teléfono</p>
           </div>
           <span class="text-gray-500">›</span>
         </button>
@@ -397,6 +391,7 @@
     let driverMap, myMarker, originMarker, destMarker, driverRouteLine;
     let driverCoords = { lat: 10.2008, lng: -71.3125 };
     let currentActiveTripRef = null;
+    let lastDriverRouteKey = '';
     let sheetExpanded = false;
     let incomingRide = null, incomingTimer = null, incomingMsLeft = 5000;
     let ignoredRideIds = new Set();
@@ -483,31 +478,63 @@
       centerDriverGps();
     }
 
-    function updateTripMapOverlays(trip) {
+    async function fetchStreetRouteCoords(fromLat, fromLng, toLat, toLng) {
+      try {
+        const url = `https://router.project-osrm.org/route/v1/driving/${fromLng},${fromLat};${toLng},${toLat}?overview=full&geometries=geojson`;
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        const data = await res.json();
+        const coords = data?.routes?.[0]?.geometry?.coordinates;
+        if (Array.isArray(coords) && coords.length > 1) {
+          return coords.map(c => [c[1], c[0]]);
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    async function updateTripMapOverlays(trip) {
       if (!driverMap || typeof L === 'undefined') return;
+      if (!trip) {
+        lastDriverRouteKey = '';
+        if (originMarker) { driverMap.removeLayer(originMarker); originMarker = null; }
+        if (destMarker) { driverMap.removeLayer(destMarker); destMarker = null; }
+        if (driverRouteLine) { driverMap.removeLayer(driverRouteLine); driverRouteLine = null; }
+        return;
+      }
+
+      const targetLat = Number(trip.status === 'in_progress' ? trip.destLat : trip.originLat);
+      const targetLng = Number(trip.status === 'in_progress' ? trip.destLng : trip.originLng);
+      const routeKey = `${trip.id}|${trip.status}|${driverCoords.lat.toFixed(4)},${driverCoords.lng.toFixed(4)}|${targetLat},${targetLng}`;
+
       if (originMarker) { driverMap.removeLayer(originMarker); originMarker = null; }
       if (destMarker) { driverMap.removeLayer(destMarker); destMarker = null; }
-      if (driverRouteLine) { driverMap.removeLayer(driverRouteLine); driverRouteLine = null; }
 
-      if (!trip) return;
-
-      const pts = [[driverCoords.lat, driverCoords.lng]];
       if (trip.originLat && trip.originLng) {
         originMarker = L.marker([trip.originLat, trip.originLng], {
           icon: createMapBadge('A', '#00b14f')
         }).addTo(driverMap).bindPopup('Recogida: ' + (trip.originText || ''));
-        if (trip.status !== 'in_progress') pts.push([trip.originLat, trip.originLng]);
       }
       if (trip.destLat && trip.destLng) {
         destMarker = L.marker([trip.destLat, trip.destLng], {
           icon: createMapBadge('B', '#f59e0b')
         }).addTo(driverMap).bindPopup('Destino: ' + (trip.destText || ''));
-        if (trip.status === 'in_progress') pts.push([trip.destLat, trip.destLng]);
       }
 
-      if (pts.length >= 2) {
-        driverRouteLine = L.polyline(pts, { color: '#00b14f', weight: 4, dashArray: '6,6' }).addTo(driverMap);
-        driverMap.fitBounds(L.latLngBounds(pts).pad(0.28));
+      if (routeKey === lastDriverRouteKey && driverRouteLine) return;
+      lastDriverRouteKey = routeKey;
+
+      if (Number.isFinite(targetLat) && Number.isFinite(targetLng)) {
+        const streetPts = await fetchStreetRouteCoords(driverCoords.lat, driverCoords.lng, targetLat, targetLng);
+        const linePts = streetPts || [[driverCoords.lat, driverCoords.lng], [targetLat, targetLng]];
+
+        if (driverRouteLine) driverMap.removeLayer(driverRouteLine);
+        driverRouteLine = L.polyline(linePts, {
+          color: '#00b14f',
+          weight: 5,
+          opacity: 0.9
+        }).addTo(driverMap);
+
+        driverMap.fitBounds(L.latLngBounds(linePts).pad(0.28));
       }
     }
 
@@ -546,9 +573,10 @@
         driverCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         if (driverMap) {
           driverMap.invalidateSize();
-          driverMap.setView([driverCoords.lat, driverCoords.lng], 16);
+          if (!currentActiveTripRef) driverMap.setView([driverCoords.lat, driverCoords.lng], 16);
         }
         if (myMarker) myMarker.setLatLng([driverCoords.lat, driverCoords.lng]);
+        if (currentActiveTripRef) updateTripMapOverlays(currentActiveTripRef);
         if (typeof getActiveUser === 'function' && typeof cloudPatch === 'function') {
           const me = getActiveUser();
           if (me) cloudPatch('users/' + me.id, { lat: driverCoords.lat, lng: driverCoords.lng });
@@ -683,6 +711,10 @@
         const addressTitle = activeTrip.status === 'in_progress' ? 'Punto de destino' : 'Punto de recogida';
         const addressText = activeTrip.status === 'in_progress' ? activeTrip.destText : activeTrip.originText;
 
+        const pmBank = activeTrip.driverPagoMovilBank || me.pagoMovilBank || '';
+        const pmPhone = activeTrip.driverPagoMovilPhone || me.pagoMovilPhone || me.phone || '';
+        const pmCi = activeTrip.driverPagoMovilCi || me.pagoMovilCi || me.ci || '';
+
         const stepBtn = activeTrip.status === 'accepted'
           ? `<button type="button" onclick="updateTripStatus('${activeTrip.id}', 'arrived')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg active:scale-95">He llegado</button>`
           : activeTrip.status === 'arrived'
@@ -716,7 +748,13 @@
           <div class="bg-[#171e2b] border border-white/10 rounded-2xl p-3.5 space-y-1.5">
             <p class="text-[11px] font-bold text-gray-400">Tarifa del viaje</p>
             <p class="text-xl font-black text-white">$${Number(activeTrip.priceUsd).toFixed(2)} <span class="text-gray-400 font-bold">/ Bs. ${formatUsdToBs(activeTrip.priceUsd)}</span></p>
-            <span class="inline-block px-3 py-1 rounded-xl bg-[#00b14f]/20 text-[#27e838] text-[11px] font-black">${activeTrip.paymentMethod || 'Pago Móvil'}</span>
+            <div class="flex items-center justify-between gap-2 pt-0.5">
+              <span class="inline-block px-3 py-1 rounded-xl bg-[#00b14f]/20 text-[#27e838] text-[11px] font-black">${activeTrip.paymentMethod || 'Pago Móvil'}</span>
+              <button type="button" onclick="openProfileSettingsModal()" class="text-[11px] font-extrabold text-amber-400 underline">
+                ${pmBank && pmPhone ? '📲 Mi Pago Móvil ✓' : '⚠️ Configurar Pago Móvil'}
+              </button>
+            </div>
+            ${pmBank || pmPhone ? `<p class="text-[11px] text-gray-300 pt-1">Cobro PM: <strong>${pmBank}</strong> · <strong>${pmPhone}</strong> · CI: <strong>${pmCi}</strong></p>` : ''}
           </div>
 
           <div class="grid grid-cols-2 gap-2.5 text-xs font-extrabold">
@@ -852,7 +890,10 @@
         driverPhone: me.phone || '',
         driverVehicleType: veh.type || 'Moto',
         driverVehicleModel: veh.model || '',
-        driverPlate: veh.plate || ''
+        driverPlate: veh.plate || '',
+        driverPagoMovilBank: me.pagoMovilBank || '',
+        driverPagoMovilPhone: me.pagoMovilPhone || me.phone || '',
+        driverPagoMovilCi: me.pagoMovilCi || me.ci || ''
       });
       await syncFromCloud(renderDriverDashboard);
       showToast('¡Carrera asignada! ✓');
@@ -938,6 +979,9 @@
       document.getElementById('acc-rating').textContent = `★ ${Number(me.rating || 5.0).toFixed(1)}`;
       const myTrips = (appState.trips || []).filter(t => t.driverId === me.id && t.status === 'completed');
       document.getElementById('acc-total-trips').textContent = `${myTrips.length || me.tripsCount || 0} viajes`;
+      document.getElementById('acc-pm-sub').textContent = (me.pagoMovilBank && me.pagoMovilPhone)
+        ? `${me.pagoMovilBank} · ${me.pagoMovilPhone} · CI: ${me.pagoMovilCi || ''}`
+        : 'Toca aquí para guardar tu Pago Móvil';
       document.getElementById('acc-vehicle-sub').textContent = `${me.vehicleType || 'Moto'} · ${me.vehicleModel || ''} (${me.plate || ''})`;
       document.getElementById('acc-debt-sub').textContent = `Comisión acumulada: $${Number(me.debtUsd || 0).toFixed(2)}`;
       document.getElementById('acc-history-sub').textContent = `${myTrips.length || me.tripsCount || 0} carreras realizadas`;
@@ -1075,12 +1119,23 @@
 
     function openProfileSettingsModal() {
       const me = getActiveUser();
-      document.getElementById('submodal-title').textContent = '⚙️ Editar Datos';
+      document.getElementById('submodal-title').textContent = '📲 Mi Pago Móvil y Datos';
       document.getElementById('submodal-body').innerHTML = `
         <form onsubmit="saveDriverSettings(event)" class="space-y-2.5">
+          <label class="block text-[11px] font-bold text-gray-400">Nombre completo</label>
           <input type="text" id="set-drv-name" value="${me.name || ''}" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
+
+          <label class="block text-[11px] font-bold text-gray-400">Teléfono de contacto</label>
           <input type="tel" id="set-drv-phone" value="${me.phone || ''}" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
-          <button type="submit" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white font-black">Guardar</button>
+
+          <div class="pt-2 border-t border-white/10 space-y-2">
+            <p class="text-xs font-black text-[#27e838]">Datos Pago Móvil para cobrar carreras</p>
+            <input type="text" id="set-drv-pm-bank" value="${me.pagoMovilBank || ''}" placeholder="Banco (ej. 0102 - Banco de Venezuela)" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
+            <input type="tel" id="set-drv-pm-phone" value="${me.pagoMovilPhone || me.phone || ''}" placeholder="Teléfono Pago Móvil (ej. 04121234567)" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
+            <input type="text" id="set-drv-pm-ci" value="${me.pagoMovilCi || me.ci || ''}" placeholder="Cédula (ej. V-27123456)" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white font-black">Guardar Datos y Pago Móvil</button>
         </form>
       `;
       document.getElementById('driver-submodal').classList.remove('hidden');
@@ -1092,11 +1147,31 @@
       if (!me) return;
       me.name = document.getElementById('set-drv-name').value.trim();
       me.phone = document.getElementById('set-drv-phone').value.trim();
-      await cloudPatch('users/' + me.id, { name: me.name, phone: me.phone });
+      me.pagoMovilBank = document.getElementById('set-drv-pm-bank').value.trim();
+      me.pagoMovilPhone = document.getElementById('set-drv-pm-phone').value.trim();
+      me.pagoMovilCi = document.getElementById('set-drv-pm-ci').value.trim();
+
+      await cloudPatch('users/' + me.id, {
+        name: me.name,
+        phone: me.phone,
+        pagoMovilBank: me.pagoMovilBank,
+        pagoMovilPhone: me.pagoMovilPhone,
+        pagoMovilCi: me.pagoMovilCi
+      });
+
+      if (currentActiveTripRef) {
+        await cloudPatch('trips/' + currentActiveTripRef.id, {
+          driverPagoMovilBank: me.pagoMovilBank,
+          driverPagoMovilPhone: me.pagoMovilPhone,
+          driverPagoMovilCi: me.pagoMovilCi
+        });
+      }
+
       saveLocalOnly();
       document.getElementById('driver-submodal').classList.add('hidden');
-      openAccountDrawer();
-      showToast('Datos guardados ✓');
+      if (!document.getElementById('account-drawer').classList.contains('hidden')) openAccountDrawer();
+      renderDriverDashboard();
+      showToast('Pago Móvil y datos guardados ✓');
     }
 
     function openDriverSupportModal() {
