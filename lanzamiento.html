@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Acceso Anticipado · TaxiGo</title>
+  <meta name="theme-color" content="#11131a" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; }
+  </style>
+</head>
+<body class="bg-[#11131a] text-white min-h-screen flex flex-col justify-between p-5 select-none">
+
+  <!-- CABECERA -->
+  <header class="flex items-center justify-between max-w-md w-full mx-auto pt-1">
+    <div class="flex items-center gap-2">
+      <span class="w-2.5 h-2.5 rounded-full bg-[#00b14f] animate-pulse"></span>
+      <span class="text-xs font-extrabold tracking-wide text-gray-300">CUPOS DE LANZAMIENTO</span>
+    </div>
+    <a href="index.html" class="px-3 py-1.5 rounded-full bg-white/10 text-[11px] font-bold text-gray-200">
+      Entrar a la App →
+    </a>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="my-auto py-6 max-w-md w-full mx-auto space-y-5">
+    <div class="text-center space-y-2">
+      <h1 class="text-4xl font-black tracking-tight">
+        Taxi<span class="text-[#00b14f]">Go</span>
+      </h1>
+      <p class="text-sm font-bold text-gray-200 leading-snug">
+        Traslados rápidos en moto y envíos seguros.
+      </p>
+      <p id="role-highlight-text" class="text-xs text-gray-400">
+        Regístrate en la lista de activación para pedir motos y envíos desde el primer día.
+      </p>
+    </div>
+
+    <!-- TARJETA DEL FORMULARIO -->
+    <form id="lead-form" onsubmit="submitDiscreteLead(event)" class="bg-[#181c27] border border-white/10 rounded-3xl p-5 space-y-3.5 shadow-2xl">
+      <div>
+        <label class="text-[11px] font-bold text-gray-300">Selecciona tu perfil</label>
+        <div class="grid grid-cols-2 gap-2 mt-1.5">
+          <button type="button" id="lead-role-pas" onclick="selectLeadRole('Pasajero')" class="py-2.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black border border-[#00b14f] transition">
+            🧍 Pasajero / Envío
+          </button>
+          <button type="button" id="lead-role-drv" onclick="selectLeadRole('Motorizado')" class="py-2.5 rounded-2xl bg-white/5 text-gray-300 text-xs font-extrabold border border-white/10 transition">
+            🏍️ Motorizado (0% Com.)
+          </button>
+        </div>
+        <input type="hidden" id="lead-role" value="Pasajero" />
+      </div>
+
+      <!-- AVISO EXCLUSIVO PARA MOTORIZADOS (0% COMISIÓN) -->
+      <div id="driver-zero-banner" class="hidden bg-[#00b14f]/15 border border-[#00b14f]/40 rounded-2xl p-3 text-center">
+        <p class="text-xs font-black text-[#27e838]">🔥 0% DE COMISIÓN DE ARRANQUE</p>
+        <p class="text-[11px] text-gray-200 mt-0.5">Cupos limitados para los primeros motorizados fundadores. Quédate con el 100% de tus carreras.</p>
+      </div>
+
+      <div>
+        <label class="text-[11px] font-bold text-gray-300">Nombre y Apellido</label>
+        <input type="text" id="lead-name" required placeholder="Ej. Carlos Pérez" class="mt-1 w-full px-4 py-3 rounded-2xl bg-white/5 border border-white/15 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#00b14f]" />
+      </div>
+
+      <div>
+        <label class="text-[11px] font-bold text-gray-300">WhatsApp de contacto</label>
+        <input type="tel" id="lead-phone" required placeholder="Ej. 0412-0000000" class="mt-1 w-full px-4 py-3 rounded-2xl bg-white/5 border border-white/15 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#00b14f]" />
+      </div>
+
+      <!-- CAMPO DISCRETO PARA EL CORREO -->
+      <div>
+        <label id="email-discrete-label" class="text-[11px] font-bold text-[#27e838]">¿A dónde te enviamos el aviso de activación?</label>
+        <input type="email" id="lead-email" required placeholder="tucorreo@gmail.com" class="mt-1 w-full px-4 py-3 rounded-2xl bg-white/5 border border-[#00b14f]/40 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#00b14f]" />
+      </div>
+
+      <button type="submit" id="btn-lead-submit" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg active:scale-95 transition">
+        Reservar mi Acceso
+      </button>
+
+      <p class="text-[10px] text-center text-gray-500">
+        Sin spam · Solo notificación directa de activación en TaxiGo.
+      </p>
+    </form>
+
+    <!-- MENSAJE DE ÉXITO -->
+    <div id="lead-success" class="hidden bg-[#181c27] border border-[#00b14f]/40 rounded-3xl p-6 text-center space-y-3 shadow-2xl">
+      <div class="w-14 h-14 mx-auto rounded-full bg-[#00b14f]/20 text-[#27e838] flex items-center justify-center text-2xl font-black">✓</div>
+      <h2 class="text-lg font-black text-white">¡Cupo Registrado!</h2>
+      <p id="lead-success-msg" class="text-xs text-gray-300 leading-relaxed">
+        Tus datos quedaron guardados. Si quieres completar tu registro de una vez en la plataforma, entra aquí:
+      </p>
+      <a href="index.html" class="block w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black shadow-lg">
+        Ir a Registrarme en TaxiGo →
+      </a>
+    </div>
+  </main>
+
+  <footer class="text-center pb-2">
+    <p class="text-[10px] text-gray-500">© 2026 TaxiGo · Motos y Envíos</p>
+  </footer>
+
+  <script>
+    const DB_URL = "https://taxigo-ojeda-default-rtdb.firebaseio.com";
+
+    function selectLeadRole(role) {
+      document.getElementById('lead-role').value = role;
+      const btnPas = document.getElementById('lead-role-pas');
+      const btnDrv = document.getElementById('lead-role-drv');
+      const drvBanner = document.getElementById('driver-zero-banner');
+      const subText = document.getElementById('role-highlight-text');
+      const emailLabel = document.getElementById('email-discrete-label');
+      const submitBtn = document.getElementById('btn-lead-submit');
+
+      if (role === 'Motorizado') {
+        btnDrv.className = 'py-2.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black border border-[#00b14f] transition';
+        btnPas.className = 'py-2.5 rounded-2xl bg-white/5 text-gray-300 text-xs font-extrabold border border-white/10 transition';
+        drvBanner.classList.remove('hidden');
+        subText.textContent = 'Postúlate ahora para asegurar uno de los cupos con 0% de comisión.';
+        emailLabel.textContent = '¿A dónde te enviamos la confirmación de tu cupo 0% comisión?';
+        submitBtn.textContent = 'Apartar mi Cupo 0% Comisión';
+      } else {
+        btnPas.className = 'py-2.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black border border-[#00b14f] transition';
+        btnDrv.className = 'py-2.5 rounded-2xl bg-white/5 text-gray-300 text-xs font-extrabold border border-white/10 transition';
+        drvBanner.classList.add('hidden');
+        subText.textContent = 'Regístrate en la lista de activación para pedir motos y envíos desde el primer día.';
+        emailLabel.textContent = '¿A dónde te enviamos el aviso de activación?';
+        submitBtn.textContent = 'Reservar mi Acceso';
+      }
+    }
+
+    async function submitDiscreteLead(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-lead-submit');
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+
+      const role = document.getElementById('lead-role').value;
+      const leadId = 'lead-' + Date.now();
+      const payload = {
+        id: leadId,
+        role,
+        name: document.getElementById('lead-name').value.trim(),
+        phone: document.getElementById('lead-phone').value.trim(),
+        email: document.getElementById('lead-email').value.trim().toLowerCase(),
+        benefit: role === 'Motorizado' ? '0% Comision Fundador' : 'Acceso Anticipado',
+        createdAt: new Date().toLocaleString(),
+        ts: Date.now()
+      };
+
+      try {
+        await fetch(`${DB_URL}/leads/${leadId}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } catch (_) {}
+
+      if (role === 'Motorizado') {
+        document.getElementById('lead-success-msg').textContent =
+          '¡Tu solicitud para el cupo con 0% de comisión quedó registrada! Completa tus recaudos de moto ahora mismo para activarte:';
+      }
+
+      document.getElementById('lead-form').classList.add('hidden');
+      document.getElementById('lead-success').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
