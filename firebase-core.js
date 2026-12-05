@@ -1,4 +1,4 @@
-// firebase-core.js — Núcleo compartido de TaxiGo (taxigo-ojeda)
+// firebase-core.js — Núcleo compartido de TaxiGo
 const firebaseConfig = {
   apiKey: "AIzaSyCeen82DDXDg-wp2BWfnErEAtrDmjiZq8w",
   authDomain: "taxigo-ojeda.firebaseapp.com",
@@ -18,28 +18,28 @@ auth.languageCode = 'es';
 
 const DB_BASE_URL = "https://taxigo-ojeda-default-rtdb.firebaseio.com";
 const OWNER_UID = "9ZBIUfBl1VX6ubsQA6m0wcCu68u2";
-const STORAGE_KEY = 'taxigo_ojeda_v14_email';
+const STORAGE_KEY = 'taxigo_app_v16_motos';
 
 const DEFAULT_TERMS_TEXT =
-  '1. ALCANCE DEL SERVICIO: TaxiGo actúa como plataforma tecnológica de intermediación que conecta a pasajeros y remitentes con conductores independientes de motocicletas y vehículos en Ciudad Ojeda y zonas cercanas.\n\n' +
-  '2. VERIFICACIÓN DE IDENTIDAD: Todo usuario y conductor debe registrarse con datos reales, cédula vigente, selfie en vivo y documentos del vehículo (placa, carnet, licencia, carta médica y RCV). La administración se reserva el derecho de aprobar, pausar o dar de baja cuentas con datos inconsistentes.\n\n' +
-  '3. TARIFAS Y RECARGOS: Los montos se calculan automáticamente según distancia GPS y horario (tarifa diurna desde 6:00 a.m., +25% de 7:00 p.m. a 9:00 p.m., +50% de 9:00 p.m. a 12:00 a.m. y +75% de 12:00 a.m. a 6:00 a.m.). El pasajero debe confirmar el método de pago antes de solicitar.\n\n' +
-  '4. ENVÍOS Y ENCOMIENDAS: En servicios Express queda estrictamente prohibido enviar dinero en efectivo sin declarar, sustancias ilícitas, armas, explosivos o mercancía de procedencia ilegal. El remitente es responsable del contenido declarado.\n\n' +
+  '1. ALCANCE DEL SERVICIO: TaxiGo actúa como plataforma tecnológica de intermediación que conecta a pasajeros y remitentes con conductores independientes de motocicletas para traslados y envíos.\n\n' +
+  '2. VERIFICACIÓN DE IDENTIDAD: Todo usuario y conductor debe registrarse con datos reales, cédula vigente, selfie en vivo y documentos de la moto (placa, carnet, licencia, carta médica y RCV). La administración se reserva el derecho de aprobar, pausar o dar de baja cuentas con datos inconsistentes.\n\n' +
+  '3. TARIFAS Y RECARGOS: Los montos se calculan automáticamente según distancia GPS y horario configurado. El pasajero debe confirmar el método de pago antes de solicitar.\n\n' +
+  '4. ENVÍOS Y ENCOMIENDAS: En servicios de Envío queda estrictamente prohibido enviar dinero en efectivo sin declarar, sustancias ilícitas, armas, explosivos o mercancía de procedencia ilegal. El remitente es responsable del contenido declarado.\n\n' +
   '5. LIQUIDACIÓN DE COMISIONES: Los conductores se comprometen a reportar y liquidar puntualmente el porcentaje de comisión acordado mediante Pago Móvil oficial de TaxiGo.\n\n' +
-  '6. SEGURIDAD Y CANCELACIONES: El uso de casco protector es obligatorio en traslados en moto. Las cancelaciones reiteradas sin justificación válida pueden generar suspensión temporal de la cuenta.';
+  '6. SEGURIDAD Y CANCELACIONES: El uso de casco protector es obligatorio en todos los traslados en moto. Las cancelaciones reiteradas sin justificación válida pueden generar suspensión temporal de la cuenta.';
 
 const DEFAULT_MISSION_TEXT =
-  '🎯 MISIÓN\nBrindar a los habitantes y comercios de Ciudad Ojeda una plataforma de movilidad urbana y envíos express rápida, segura y accesible, conectando a pasajeros con conductores verificados mediante tecnología confiable y tarifas justas.\n\n' +
-  '🚀 VISIÓN\nConsolidarnos como la aplicación líder de mototaxis, traslados y logística ligera en la Costa Oriental del Lago y Venezuela, destacando por la seguridad de nuestros usuarios, el respaldo a nuestros conductores y la innovación continua.';
+  '🎯 MISIÓN\nBrindar a los usuarios y comercios una plataforma de movilidad en moto y envíos express rápida, segura y accesible, conectando a pasajeros con motorizados verificados mediante tecnología confiable y tarifas justas.\n\n' +
+  '🚀 VISIÓN\nConsolidarnos como la aplicación líder de mototaxis, traslados y logística ligera en Venezuela, destacando por la seguridad de nuestros usuarios, el respaldo a nuestros conductores y la innovación continua.';
 
 let appState = {
   bcvRate: 45.00,
   commissionPct: 10,
   ownerActionPin: '2026',
-  tariffs: { motoMin: 1.10, motoKm: 0.75, carroMin: 2.80, carroKm: 1.15, envioMin: 1.10, envioKm: 0.75 },
+  tariffs: { motoMin: 1.10, motoKm: 0.75, envioMin: 1.20, envioKm: 0.75 },
   appMeta: {
     name: 'TaxiGo',
-    city: 'Ciudad Ojeda, Zulia, Venezuela',
+    city: 'Venezuela',
     supportWhatsapp: '0412-0000000',
     emergencyPhone: '911',
     terms: DEFAULT_TERMS_TEXT,
@@ -312,4 +312,4 @@ async function logoutApp() {
   localStorage.removeItem(STORAGE_KEY + '_activeId');
   localStorage.removeItem(STORAGE_KEY + '_viewMode');
   window.location.href = 'index.html';
-        }
+}
