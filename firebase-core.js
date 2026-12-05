@@ -21,11 +21,15 @@ if (!firebase.apps.length) {
 const auth = firebase.auth();
 const db = firebase.database();
 
+function esCuentaDueno(uid, perfil) {
+  return uid === OWNER_UID || (perfil && perfil.role === 'owner');
+}
+
 // Redirección estricta según rol y UID real
 function redirigirPorRol(uid, perfil) {
   const paginaActual = window.location.pathname.split('/').pop() || 'index.html';
 
-  if (uid === OWNER_UID) {
+  if (esCuentaDueno(uid, perfil)) {
     if (paginaActual !== 'dueno.html') window.location.replace('dueno.html');
     return;
   }
@@ -50,26 +54,25 @@ function protegerPantalla(rolRequerido, alEstarListo) {
       return;
     }
 
-    // Validación estricta para el panel de dueño
+    const snap = await db.ref('users/' + user.uid).once('value');
+    const perfil = snap.val();
+
+    // Validación para el panel de dueño
     if (rolRequerido === 'owner') {
-      if (user.uid !== OWNER_UID) {
+      if (!esCuentaDueno(user.uid, perfil)) {
         await auth.signOut();
         window.location.replace('index.html');
         return;
       }
-      alEstarListo(user, { id: user.uid, role: 'owner', name: 'Administrador TaxiGo' });
+      alEstarListo(user, { id: user.uid, role: 'owner', name: (perfil && perfil.name) || 'Administrador TaxiGo' });
       return;
     }
 
     // Si el dueño entra por error a otra pantalla, lo manda a su panel
-    if (user.uid === OWNER_UID) {
+    if (esCuentaDueno(user.uid, perfil)) {
       window.location.replace('dueno.html');
       return;
     }
-
-    // Carga solo el perfil del usuario autenticado (no toda la lista de usuarios)
-    const snap = await db.ref('users/' + user.uid).once('value');
-    const perfil = snap.val();
 
     if (!perfil || perfil.blocked || perfil.role !== rolRequerido) {
       redirigirPorRol(user.uid, perfil);
@@ -80,7 +83,7 @@ function protegerPantalla(rolRequerido, alEstarListo) {
   });
 }
 
-// Cargar configuración de tarifas con caché local (evita lecturas repetidas)
+// Cargar configuración de tarifas con caché local
 async function cargarTarifasConfig() {
   const cache = JSON.parse(localStorage.getItem('taxigo_tariffs_cache') || 'null');
   const ahora = Date.now();
