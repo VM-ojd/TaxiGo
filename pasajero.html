@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Pasajero · TaxiGo</title>
-  <meta name="theme-color" content="#10141d" />
+  <meta name="theme-color" content="#0d101b" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -33,7 +33,7 @@
       transition: max-height 0.22s ease, height 0.22s ease !important;
     }
     .pas-sheet-compact {
-      max-height: 56vh !important;
+      max-height: 58vh !important;
       height: auto !important;
     }
     .pas-sheet-full {
@@ -42,7 +42,7 @@
     }
   </style>
 </head>
-<body class="bg-[#10141d] text-gray-900 select-none">
+<body class="bg-[#0d101b] text-gray-900 select-none">
 
   <!-- MAPA FULL SCREEN -->
   <div id="pas-map"></div>
@@ -140,8 +140,8 @@
     <div id="pas-active-view" class="hidden space-y-3 mt-1"></div>
   </div>
 
-  <!-- MODAL DESPLEGABLE DE PAGO MÓVIL Y REPORTE DE CAPTURE (PASAJERO) -->
-  <div id="pas-pagomovil-modal" class="hidden fixed inset-0 z-[75] bg-black/80 flex items-end sm:items-center justify-center p-4">
+  <!-- MODAL DESPLEGABLE DE PAGO MÓVIL Y REPORTE DE CAPTURE -->
+  <div id="pas-pagomovil-modal" class="hidden fixed inset-0 z-[80] bg-black/80 flex items-end sm:items-center justify-center p-4">
     <div class="bg-white text-gray-900 rounded-3xl p-5 max-w-md w-full space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <div>
@@ -199,42 +199,154 @@
     </div>
   </div>
 
-  <!-- MENÚ LATERAL / CUENTA DEL PASAJERO -->
-  <div id="pas-account-drawer" class="hidden fixed inset-0 z-50 bg-[#0d1117] text-white overflow-y-auto pb-8">
-    <div class="sticky top-0 bg-[#0d1117] px-4 py-3.5 flex items-center justify-between border-b border-white/10 z-10">
-      <div class="flex items-center gap-3">
-        <button type="button" onclick="closePasAccountDrawer()" class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-sm font-black">←</button>
-        <h2 class="text-base font-black">Mi Cuenta Taxi<span class="text-[#00b14f]">Go</span></h2>
+  <!-- MENÚ LATERAL / TU CUENTA DEL PASAJERO (ESTILO MODERNO SIN CRÉDITOS + CAMBIO DE FOTO) -->
+  <div id="pas-account-drawer" class="hidden fixed inset-0 z-50 bg-[#0d101b] text-white overflow-y-auto pb-10">
+    <!-- HEADER -->
+    <div class="sticky top-0 bg-[#0d101b]/95 backdrop-blur px-4 pt-4 pb-3 flex items-center gap-3.5 z-10">
+      <button type="button" onclick="closePasAccountDrawer()" class="w-10 h-10 rounded-full bg-[#1a1f33] border border-white/10 flex items-center justify-center text-base font-black text-gray-200 active:scale-95">
+        ‹
+      </button>
+      <div>
+        <h2 class="text-lg font-black leading-tight text-white">Tu cuenta</h2>
+        <p class="text-xs text-gray-400 font-medium">Tu perfil y actividad</p>
       </div>
-      <span class="px-2.5 py-1 rounded-full bg-[#00b14f]/20 text-[#27e838] text-[10px] font-black uppercase">Pasajero</span>
     </div>
 
-    <div class="max-w-md mx-auto p-4 space-y-4">
-      <div class="bg-[#161b26] border border-white/10 rounded-3xl p-4 flex items-center gap-3.5">
-        <img id="pas-acc-avatar" src="icon-192.png" class="w-14 h-14 rounded-2xl object-cover border-2 border-[#00b14f] bg-gray-800" />
+    <div class="max-w-md mx-auto px-4 pt-2 space-y-5">
+
+      <!-- TARJETA PERFIL RESUMEN CON CAMBIO DE FOTO -->
+      <div class="bg-[#161a2b] border border-white/5 rounded-3xl p-4 flex items-center gap-3.5">
+        <div class="relative shrink-0">
+          <img id="pas-acc-avatar" src="icon-192.png" class="w-16 h-16 rounded-2xl object-cover border-2 border-[#00b14f] bg-[#1f253d]" />
+          <label class="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-xl bg-[#00b14f] text-white flex items-center justify-center text-xs cursor-pointer shadow-lg active:scale-90" title="Cambiar foto de perfil">
+            📷
+            <input type="file" accept="image/*" onchange="updatePassengerAvatar(event)" class="hidden" />
+          </label>
+        </div>
         <div class="min-w-0 flex-1">
-          <h3 id="pas-acc-name" class="text-base font-black truncate">Pasajero</h3>
-          <p id="pas-acc-phone" class="text-xs text-gray-400 font-semibold">0412-0000000</p>
-          <p id="pas-acc-rating" class="text-xs font-extrabold text-amber-400 mt-1">★ 5.0</p>
+          <h3 id="pas-acc-name" class="text-base font-black text-white truncate">Pasajero</h3>
+          <p id="pas-acc-phone" class="text-xs text-gray-400 font-medium">0412-0000000</p>
+          <p id="pas-acc-rating" class="text-xs font-extrabold text-amber-400 mt-0.5">★ 5.0</p>
         </div>
       </div>
 
-      <div class="bg-[#161b26] border border-white/10 rounded-3xl p-4 space-y-2.5">
-        <h4 class="text-xs font-black text-[#27e838]">📋 Mis Últimos Viajes</h4>
-        <div id="pas-history-list" class="space-y-2 text-xs"></div>
+      <!-- SECCIÓN: TU ACTIVIDAD -->
+      <div class="space-y-2">
+        <p class="px-1 text-[11px] font-extrabold uppercase tracking-wider text-gray-400">TU ACTIVIDAD</p>
+        <div class="bg-[#161a2b] border border-white/5 rounded-3xl overflow-hidden">
+          <button type="button" onclick="openPasHistoryScreen()" class="w-full px-4 py-4 flex items-center justify-between text-left active:bg-white/5 transition">
+            <div class="flex items-center gap-3.5">
+              <div class="w-10 h-10 rounded-2xl bg-[#1f253d] flex items-center justify-center text-blue-400 text-lg shrink-0">
+                🕒
+              </div>
+              <div>
+                <p class="text-sm font-black text-white">Historial de viajes</p>
+                <p id="pas-acc-trips-count" class="text-xs text-gray-400 font-medium mt-0.5">0 viajes</p>
+              </div>
+            </div>
+            <span class="text-gray-500 text-lg font-bold">›</span>
+          </button>
+        </div>
       </div>
 
-      <button type="button" id="btn-switch-driver" onclick="switchToDriverMode()" class="hidden w-full p-4 rounded-2xl bg-[#00b14f]/15 border border-[#00b14f]/40 text-[#27e838] flex items-center justify-between text-left">
-        <div>
-          <p class="text-xs font-black">🏍️ Volver a Modo Conductor</p>
-          <p class="text-[11px] text-gray-300">Recibir carreras en línea</p>
+      <!-- SECCIÓN: TU CUENTA -->
+      <div class="space-y-2">
+        <p class="px-1 text-[11px] font-extrabold uppercase tracking-wider text-gray-400">TU CUENTA</p>
+        <div class="bg-[#161a2b] border border-white/5 rounded-3xl divide-y divide-white/5 overflow-hidden">
+          <!-- Ajustes -->
+          <button type="button" onclick="openPasSettingsModal()" class="w-full px-4 py-4 flex items-center justify-between text-left active:bg-white/5 transition">
+            <div class="flex items-center gap-3.5">
+              <div class="w-10 h-10 rounded-2xl bg-[#1f253d] flex items-center justify-center text-gray-300 text-lg shrink-0">
+                ⚙️
+              </div>
+              <div>
+                <p class="text-sm font-black text-white">Ajustes</p>
+                <p class="text-xs text-gray-400 font-medium mt-0.5">Perfil y direcciones guardadas</p>
+              </div>
+            </div>
+            <span class="text-gray-500 text-lg font-bold">›</span>
+          </button>
+
+          <!-- Soporte técnico -->
+          <button type="button" onclick="openPasSupportModal()" class="w-full px-4 py-4 flex items-center justify-between text-left active:bg-white/5 transition">
+            <div class="flex items-center gap-3.5">
+              <div class="w-10 h-10 rounded-2xl bg-[#00b14f]/15 flex items-center justify-center text-[#00b14f] text-lg shrink-0">
+                🎧
+              </div>
+              <div>
+                <p class="text-sm font-black text-white">Soporte técnico</p>
+                <p class="text-xs text-gray-400 font-medium mt-0.5">Resuelve un problema</p>
+              </div>
+            </div>
+            <span class="text-gray-500 text-lg font-bold">›</span>
+          </button>
+
+          <!-- Términos y condiciones -->
+          <button type="button" onclick="openPasTermsModal()" class="w-full px-4 py-4 flex items-center justify-between text-left active:bg-white/5 transition">
+            <div class="flex items-center gap-3.5">
+              <div class="w-10 h-10 rounded-2xl bg-[#1f253d] flex items-center justify-center text-gray-300 text-lg shrink-0">
+                📄
+              </div>
+              <div>
+                <p class="text-sm font-black text-white">Términos y condiciones</p>
+              </div>
+            </div>
+            <span class="text-gray-500 text-lg font-bold">›</span>
+          </button>
         </div>
-        <span class="text-sm font-black">›</span>
+      </div>
+
+      <!-- TARJETA DESTACADA: CONVIÉRTETE EN CONDUCTOR / MODO CONDUCTOR -->
+      <button type="button" onclick="handleBecomeOrSwitchDriver()" class="relative w-full rounded-3xl bg-gradient-to-r from-[#1a1f33] to-[#2e1a24] border border-white/10 p-4 flex items-center justify-between text-left overflow-hidden active:scale-98 transition">
+        <div class="flex items-center gap-3.5 relative z-10 pr-2">
+          <div class="w-11 h-11 rounded-2xl bg-red-500/20 border border-red-500/30 flex items-center justify-center text-red-400 text-xl shrink-0">
+            🏍️
+          </div>
+          <div>
+            <p id="driver-cta-title" class="text-sm font-black text-white">Conviértete en conductor</p>
+            <p id="driver-cta-sub" class="text-xs text-gray-300 leading-snug mt-0.5">Maneja con TaxiGo y empieza a generar ingresos</p>
+          </div>
+        </div>
+        <span class="text-gray-300 text-lg font-bold relative z-10 shrink-0">›</span>
       </button>
 
-      <button type="button" onclick="logoutApp()" class="w-full p-3.5 rounded-2xl bg-red-500/15 border border-red-500/30 text-red-400 text-xs font-black">
-        🚪 Cerrar Sesión
+      <!-- BOTÓN CERRAR SESIÓN -->
+      <button type="button" onclick="logoutApp()" class="w-full bg-[#161a2b] border border-white/5 rounded-3xl px-4 py-3.5 flex items-center gap-3.5 text-left active:bg-red-500/10 transition">
+        <div class="w-10 h-10 rounded-2xl bg-red-500/15 flex items-center justify-center text-red-400 text-base shrink-0">
+          🚪
+        </div>
+        <span class="text-sm font-black text-red-400">Cerrar sesión</span>
       </button>
+
+      <!-- PIE DE VERSIÓN -->
+      <div class="text-center pt-2 space-y-1">
+        <p class="text-[11px] text-gray-500 font-medium">© 2026 TaxiGo · Todos los derechos reservados</p>
+        <p class="text-[11px] text-gray-600 font-mono">Versión 1.2.0</p>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PANTALLA HISTORIAL DE VIAJES DEL PASAJERO -->
+  <div id="pas-history-screen" class="hidden fixed inset-0 z-[55] bg-[#0d101b] text-white overflow-y-auto pb-8">
+    <div class="sticky top-0 bg-[#0d101b] px-4 py-3.5 flex items-center gap-3 border-b border-white/10 z-10">
+      <button type="button" onclick="closePasHistoryScreen()" class="w-10 h-10 rounded-full bg-[#1a1f33] flex items-center justify-center text-base font-black">‹</button>
+      <div>
+        <h2 class="text-base font-black">Historial de viajes</h2>
+        <p class="text-xs text-gray-400">Tus carreras realizadas</p>
+      </div>
+    </div>
+    <div id="pas-history-list" class="max-w-md mx-auto p-4 space-y-2.5 text-xs"></div>
+  </div>
+
+  <!-- SUBMODAL PARA AJUSTES / SOPORTE / TÉRMINOS / REGISTRO CONDUCTOR -->
+  <div id="pas-account-submodal" class="hidden fixed inset-0 z-[60] bg-black/85 flex items-center justify-center p-4">
+    <div class="bg-[#161a2b] border border-white/15 text-white rounded-3xl p-5 max-w-md w-full max-h-[88vh] flex flex-col space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="pas-submodal-title" class="text-sm font-black">Detalle</h3>
+        <button type="button" onclick="document.getElementById('pas-account-submodal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/10 text-xs font-bold">✕</button>
+      </div>
+      <div id="pas-submodal-body" class="overflow-y-auto space-y-3 text-xs flex-1"></div>
     </div>
   </div>
 
@@ -567,6 +679,7 @@
       }
     }
 
+    // ==================== PAGO MÓVIL Y CAPTURE ====================
     function openPasPagoMovilModal() {
       const trip = getMyActivePasTrip();
       if (!trip) return;
@@ -685,6 +798,7 @@
       }
     }
 
+    // ==================== PANTALLA PRINCIPAL DEL PASAJERO ====================
     function renderPassengerScreen() {
       const me = getActiveUser();
       if (!me) return;
@@ -750,9 +864,10 @@
           : '🏍️ Viaje en curso hacia tu destino';
 
       const bsAmount = formatUsdToBs(activeTrip.priceUsd);
-      const isPagoMovil = (activeTrip.paymentMethod || '').toLowerCase().includes('móvil') || (activeTrip.paymentMethod || '').toLowerCase().includes('movil');
+      const pmMethodLower = (activeTrip.paymentMethod || '').toLowerCase();
+      const isCashOnly = pmMethodLower.includes('efectivo');
 
-      const pmActionBtn = isPagoMovil
+      const pmActionBtn = !isCashOnly
         ? activeTrip.paymentConfirmedByDriver
           ? `<div class="w-full py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-black text-center">✓ Pago Móvil confirmado por el conductor</div>`
           : activeTrip.paymentProofImg
@@ -805,6 +920,7 @@
       await syncFromCloud(renderPassengerScreen);
     }
 
+    // ==================== CHAT VIAJE ====================
     function openPasChat(tripId) {
       pasOpenChatTripId = tripId;
       const trip = (appState.trips || []).find(t => t.id === tripId);
@@ -863,6 +979,7 @@
       await syncFromCloud(renderPassengerScreen);
     }
 
+    // ==================== MENÚ TU CUENTA (SIN CRÉDITOS + CAMBIO DE FOTO) ====================
     function openPasAccountDrawer() {
       const me = getActiveUser();
       if (!me) return;
@@ -871,11 +988,22 @@
       if (me.selfieImg) document.getElementById('pas-acc-avatar').src = me.selfieImg;
       document.getElementById('pas-acc-rating').textContent = '★ ' + Number(me.rating || 5.0).toFixed(1);
 
-      const switchBtn = document.getElementById('btn-switch-driver');
-      if (me.role === 'driver' || me.plate) switchBtn.classList.remove('hidden');
-      else switchBtn.classList.add('hidden');
+      const completedCount = (appState.trips || []).filter(t => t.passengerId === me.id && t.status === 'completed').length;
+      document.getElementById('pas-acc-trips-count').textContent = `${completedCount} ${completedCount === 1 ? 'viaje' : 'viajes'}`;
 
-      renderPasHistoryContent();
+      const ctaTitle = document.getElementById('driver-cta-title');
+      const ctaSub = document.getElementById('driver-cta-sub');
+      if (me.role === 'driver' && me.approved) {
+        ctaTitle.textContent = 'Cambiar a modo conductor';
+        ctaSub.textContent = 'Conéctate en línea y recibe carreras';
+      } else if (me.driverApplicationPending) {
+        ctaTitle.textContent = 'Solicitud en revisión';
+        ctaSub.textContent = 'Estamos validando tus documentos de conductor';
+      } else {
+        ctaTitle.textContent = 'Conviértete en conductor';
+        ctaSub.textContent = 'Maneja con TaxiGo y empieza a generar ingresos';
+      }
+
       document.getElementById('pas-account-drawer').classList.remove('hidden');
     }
 
@@ -884,35 +1012,240 @@
       if (pasMap) setTimeout(() => pasMap.invalidateSize(), 150);
     }
 
+    async function updatePassengerAvatar(e) {
+      const file = e.target.files?.[0];
+      const me = getActiveUser();
+      if (!file || !me) return;
+
+      showToast('Actualizando foto...');
+      const dataUrl = typeof fileToCompressedDataUrl === 'function'
+        ? await fileToCompressedDataUrl(file, 320, 0.72)
+        : await compressImageToDataUrl(file, 320, 0.72);
+
+      if (!dataUrl) {
+        showToast('No se pudo procesar la imagen');
+        return;
+      }
+
+      me.selfieImg = dataUrl;
+      document.getElementById('pas-acc-avatar').src = dataUrl;
+      await cloudPatch('users/' + me.id, { selfieImg: dataUrl });
+      saveLocalOnly();
+      showToast('Foto de perfil actualizada ✓');
+    }
+
+    function openPasHistoryScreen() {
+      document.getElementById('pas-history-screen').classList.remove('hidden');
+      renderPasHistoryContent();
+    }
+
+    function closePasHistoryScreen() {
+      document.getElementById('pas-history-screen').classList.add('hidden');
+    }
+
     function renderPasHistoryContent() {
       const me = getActiveUser();
       if (!me) return;
       const myTrips = (appState.trips || [])
         .filter(t => t.passengerId === me.id && ['completed', 'cancelled'].includes(t.status))
-        .slice(0, 10);
+        .sort((a, b) => (b.createdTs || 0) - (a.createdTs || 0));
 
       const box = document.getElementById('pas-history-list');
       box.innerHTML = myTrips.length
         ? myTrips.map(t => `
-          <div class="bg-white/5 border border-white/10 rounded-2xl p-3 flex items-center justify-between gap-2">
+          <div class="bg-[#161a2b] border border-white/10 rounded-2xl p-3.5 flex items-center justify-between gap-2">
             <div class="min-w-0">
-              <p class="font-black truncate">${t.originText} → ${t.destText}</p>
-              <p class="text-[11px] text-gray-400 truncate">${t.completedAt || t.createdAt || ''}</p>
+              <p class="font-black text-white truncate">${t.originText} → ${t.destText}</p>
+              <p class="text-[11px] text-gray-400 truncate mt-0.5">${t.completedAt || t.createdAt || ''} · ${t.driverName || ''}</p>
             </div>
             <span class="font-black shrink-0 ${t.status === 'completed' ? 'text-[#27e838]' : 'text-red-400'}">
               ${t.status === 'completed' ? '$' + Number(t.priceUsd).toFixed(2) : 'Cancelado'}
             </span>
           </div>
         `).join('')
-        : '<p class="text-gray-400">Aún no tienes viajes realizados.</p>';
+        : '<div class="bg-[#161a2b] rounded-2xl p-6 text-center text-gray-400 font-bold">Aún no tienes viajes realizados.</div>';
     }
 
-    function switchToDriverMode() {
-      appState.viewModeOverride = 'driver';
+    function openPasSettingsModal() {
+      const me = getActiveUser();
+      if (!me) return;
+      document.getElementById('pas-submodal-title').textContent = '⚙️ Ajustes de Perfil';
+      document.getElementById('pas-submodal-body').innerHTML = `
+        <form onsubmit="savePasProfileSettings(event)" class="space-y-3">
+          <div>
+            <label class="block text-[11px] font-bold text-gray-400 mb-1">Nombre completo</label>
+            <input type="text" id="pas-set-name" value="${me.name || ''}" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold text-white" required />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-gray-400 mb-1">Teléfono</label>
+            <input type="tel" id="pas-set-phone" value="${me.phone || ''}" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold text-white" required />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-gray-400 mb-1">Dirección frecuente / Casa</label>
+            <input type="text" id="pas-set-home" value="${me.homeAddress || ''}" placeholder="Ej. Av. Bolívar, Ciudad Ojeda" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold text-white" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white font-black">Guardar Cambios</button>
+        </form>
+      `;
+      document.getElementById('pas-account-submodal').classList.remove('hidden');
+    }
+
+    async function savePasProfileSettings(e) {
+      e.preventDefault();
+      const me = getActiveUser();
+      if (!me) return;
+      me.name = document.getElementById('pas-set-name').value.trim();
+      me.phone = document.getElementById('pas-set-phone').value.trim();
+      me.homeAddress = document.getElementById('pas-set-home').value.trim();
+
+      await cloudPatch('users/' + me.id, {
+        name: me.name,
+        phone: me.phone,
+        homeAddress: me.homeAddress
+      });
       saveLocalOnly();
-      window.location.href = 'conductor.html';
+      document.getElementById('pas-account-submodal').classList.add('hidden');
+      openPasAccountDrawer();
+      showToast('Perfil actualizado ✓');
     }
 
+    function openPasSupportModal() {
+      const me = getActiveUser();
+      const thread = (appState.supportThreads || {})[me?.id] || {};
+      const msgs = thread.messages ? Object.values(thread.messages).sort((a, b) => (a.ts || 0) - (b.ts || 0)) : [];
+
+      document.getElementById('pas-submodal-title').textContent = '🎧 Soporte Técnico TaxiGo';
+      document.getElementById('pas-submodal-body').innerHTML = `
+        <div class="space-y-2 max-h-56 overflow-y-auto p-2.5 rounded-2xl bg-black/30 border border-white/10">
+          ${msgs.length ? msgs.map(m => `
+            <div class="flex flex-col ${m.fromRole === 'owner' ? 'items-start' : 'items-end'}">
+              <span class="px-3 py-2 rounded-2xl ${m.fromRole === 'owner' ? 'bg-white/10 text-gray-100' : 'bg-[#00b14f] text-white'} font-semibold">${m.text}</span>
+              <span class="text-[9px] text-gray-500 mt-0.5">${m.time || ''}</span>
+            </div>
+          `).join('') : '<p class="text-gray-400 text-center py-4">Escríbenos aquí y el equipo de TaxiGo te responderá.</p>'}
+        </div>
+        <textarea id="pas-sup-msg" rows="2" placeholder="Describe tu problema o consulta..." class="w-full p-3 rounded-2xl bg-white/10 border border-white/15 text-white"></textarea>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="if(typeof openSupportWhatsapp==='function') openSupportWhatsapp()" class="py-3 rounded-2xl bg-emerald-600 text-white font-black">📲 WhatsApp</button>
+          <button type="button" onclick="sendPasSupportMessage()" class="py-3 rounded-2xl bg-[#00b14f] text-white font-black">Enviar Mensaje</button>
+        </div>
+      `;
+      document.getElementById('pas-account-submodal').classList.remove('hidden');
+    }
+
+    async function sendPasSupportMessage() {
+      const me = getActiveUser();
+      const text = (document.getElementById('pas-sup-msg')?.value || '').trim();
+      if (!me || !text) return;
+      const msgId = 'sup-' + Date.now();
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      await cloudPut('supportThreads/' + me.id + '/messages/' + msgId, {
+        id: msgId, fromRole: 'passenger', senderId: me.id, text, time: timeStr, ts: Date.now()
+      });
+      await cloudPatch('supportThreads/' + me.id, {
+        userId: me.id,
+        userInfo: { userId: me.id, name: me.name, role: 'passenger', phone: me.phone || '' },
+        unreadForOwner: true, lastMessage: text, lastTime: timeStr, lastTs: Date.now()
+      });
+      await syncFromCloud(openPasSupportModal);
+      showToast('Mensaje enviado a soporte ✓');
+    }
+
+    function openPasTermsModal() {
+      const meta = appState.appMeta || {};
+      const termsTxt = meta.terms || (typeof DEFAULT_TERMS_TEXT !== 'undefined' ? DEFAULT_TERMS_TEXT : 'Uso responsable de la plataforma TaxiGo.');
+      document.getElementById('pas-submodal-title').textContent = '📄 Términos, Misión y Visión';
+      document.getElementById('pas-submodal-body').innerHTML = `
+        ${meta.mission ? `<div class="bg-white/5 p-3 rounded-2xl border border-white/10"><p class="font-black text-[#27e838] mb-1">Nuestra Misión</p><p class="text-gray-300 leading-relaxed">${meta.mission}</p></div>` : ''}
+        ${meta.vision ? `<div class="bg-white/5 p-3 rounded-2xl border border-white/10"><p class="font-black text-[#27e838] mb-1">Nuestra Visión</p><p class="text-gray-300 leading-relaxed">${meta.vision}</p></div>` : ''}
+        <div class="bg-white/5 p-3 rounded-2xl border border-white/10">
+          <p class="font-black text-white mb-1">Términos y Condiciones</p>
+          <p class="whitespace-pre-line text-gray-300 leading-relaxed">${termsTxt}</p>
+        </div>
+      `;
+      document.getElementById('pas-account-submodal').classList.remove('hidden');
+    }
+
+    function handleBecomeOrSwitchDriver() {
+      const me = getActiveUser();
+      if (!me) return;
+      if (me.role === 'driver' && me.approved) {
+        appState.viewModeOverride = 'driver';
+        saveLocalOnly();
+        window.location.href = 'conductor.html';
+        return;
+      }
+
+      document.getElementById('pas-submodal-title').textContent = '🏍️ Solicitud de Conductor';
+      document.getElementById('pas-submodal-body').innerHTML = `
+        <form onsubmit="submitDriverUpgradeApplication(event)" class="space-y-2.5">
+          <p class="text-gray-300">Completa los datos y adjunta tus documentos para conducir en TaxiGo:</p>
+          <input type="text" id="drv-app-ci" value="${me.ci || ''}" placeholder="Cédula de Identidad (ej. V-27123456)" class="w-full px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="drv-app-model" placeholder="Modelo Moto (ej. Bera SBR)" class="w-full px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
+            <input type="text" id="drv-app-plate" placeholder="Placa (ej. AB1C23D)" class="w-full px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold uppercase" required />
+          </div>
+
+          <div class="space-y-1.5 pt-1">
+            <label class="block text-[11px] font-bold text-gray-300">Foto Cédula <input type="file" id="doc-cedula" accept="image/*" class="block w-full text-[11px] mt-1" required /></label>
+            <label class="block text-[11px] font-bold text-gray-300">Foto Licencia <input type="file" id="doc-licencia" accept="image/*" class="block w-full text-[11px] mt-1" required /></label>
+            <label class="block text-[11px] font-bold text-gray-300">Foto RCV <input type="file" id="doc-rcv" accept="image/*" class="block w-full text-[11px] mt-1" required /></label>
+            <label class="block text-[11px] font-bold text-gray-300">Foto Carta Médica <input type="file" id="doc-medica" accept="image/*" class="block w-full text-[11px] mt-1" required /></label>
+            <label class="block text-[11px] font-bold text-gray-300">Foto Título Vehículo <input type="file" id="doc-titulo" accept="image/*" class="block w-full text-[11px] mt-1" required /></label>
+            <label class="block text-[11px] font-bold text-gray-300">Foto Placa y Vehículo <input type="file" id="doc-placa" accept="image/*" class="block w-full text-[11px] mt-1" required /></label>
+          </div>
+
+          <button type="submit" id="btn-send-drv-app" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white font-black mt-2">
+            Enviar Documentos para Revisión
+          </button>
+        </form>
+      `;
+      document.getElementById('pas-account-submodal').classList.remove('hidden');
+    }
+
+    async function submitDriverUpgradeApplication(e) {
+      e.preventDefault();
+      const me = getActiveUser();
+      if (!me) return;
+      const btn = document.getElementById('btn-send-drv-app');
+      btn.disabled = true;
+      btn.textContent = 'Subiendo recaudos...';
+
+      try {
+        const readDoc = async id => {
+          const f = document.getElementById(id)?.files?.[0];
+          return f ? await compressImageToDataUrl(f, 640, 0.7) : '';
+        };
+
+        const updates = {
+          role: 'driver',
+          approved: false,
+          driverApplicationPending: true,
+          ci: document.getElementById('drv-app-ci').value.trim(),
+          vehicleType: 'Moto',
+          vehicleModel: document.getElementById('drv-app-model').value.trim(),
+          plate: document.getElementById('drv-app-plate').value.trim().toUpperCase(),
+          cedulaImg: await readDoc('doc-cedula'),
+          licenciaImg: await readDoc('doc-licencia'),
+          rcvImg: await readDoc('doc-rcv'),
+          cartaMedicaImg: await readDoc('doc-medica'),
+          tituloImg: await readDoc('doc-titulo'),
+          plateImg: await readDoc('doc-placa')
+        };
+
+        Object.assign(me, updates);
+        await cloudPatch('users/' + me.id, updates);
+        saveLocalOnly();
+        document.getElementById('pas-account-submodal').classList.add('hidden');
+        openPasAccountDrawer();
+        showToast('Documentos enviados al administrador ✓');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Enviar Documentos para Revisión';
+      }
+    }
+
+    // ==================== CALIFICACIÓN CONDUCTOR ====================
     function checkUnratedCompletedTrip() {
       const me = getActiveUser();
       if (!me || pasRatingTripId) return;
@@ -953,7 +1286,7 @@
         await syncFromCloud(() => {
           renderPassengerScreen();
           checkUnratedCompletedTrip();
-          if (!document.getElementById('pas-account-drawer').classList.contains('hidden')) {
+          if (!document.getElementById('pas-history-screen').classList.contains('hidden')) {
             renderPasHistoryContent();
           }
         });
