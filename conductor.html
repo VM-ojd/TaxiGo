@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Conductor · TaxiGo</title>
+  <title>Motorizado · TaxiGo</title>
   <meta name="theme-color" content="#0d1117" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -78,6 +78,7 @@
         <img id="inc-passenger-avatar" src="icon-192.png" alt="Pasajero" class="w-16 h-16 rounded-full object-cover border-2 border-white shadow-md bg-gray-200" />
         <p class="text-xs font-black text-amber-500 mt-1.5" id="inc-passenger-rating">★ 5,0</p>
         <h3 id="inc-passenger-name" class="text-lg font-black text-[#111827] leading-tight">Pasajero</h3>
+        <span id="inc-service-tag" class="mt-1 px-2.5 py-0.5 rounded-full bg-[#00b14f]/15 text-[#00b14f] text-[11px] font-black">🏍️ Moto Rider</span>
       </div>
 
       <div class="bg-white rounded-3xl p-4 shadow-sm border border-gray-200/80 flex flex-col items-center text-center space-y-1.5">
@@ -131,7 +132,7 @@
     </div>
   </div>
 
-  <!-- VENTANA EMERGENTE AL CONDUCTOR CUANDO EL PASAJERO REPORTA EL PAGO -->
+  <!-- VENTANA EMERGENTE AL MOTORIZADO CUANDO EL PASAJERO REPORTA EL PAGO -->
   <div id="payment-proof-modal" class="hidden fixed inset-0 z-[75] bg-black/85 flex items-center justify-center p-4">
     <div class="bg-[#161b26] border border-[#00b14f]/50 text-white rounded-3xl p-5 max-w-sm w-full space-y-3.5 shadow-2xl">
       <div class="flex items-center justify-between">
@@ -212,7 +213,7 @@
         <div class="w-9 h-9 rounded-full bg-[#00b14f]/20 text-[#27e838] font-black text-xs flex items-center justify-center" id="chat-peer-initial">P</div>
         <div>
           <h3 id="chat-peer-name" class="text-sm font-black leading-tight">Pasajero</h3>
-          <p class="text-[10px] text-[#27e838] font-bold">Chat del viaje · TaxiGo</p>
+          <p class="text-[10px] text-[#27e838] font-bold">Chat del servicio · TaxiGo</p>
         </div>
       </div>
       <button type="button" id="chat-call-btn" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-extrabold">📞 Llamar</button>
@@ -233,14 +234,14 @@
     </div>
   </div>
 
-  <!-- MENÚ LATERAL / PERFIL DEL CONDUCTOR -->
+  <!-- MENÚ LATERAL / PERFIL DEL MOTORIZADO -->
   <div id="account-drawer" class="hidden fixed inset-0 z-50 bg-[#0d1117] text-white overflow-y-auto pb-8">
     <div class="sticky top-0 bg-[#0d1117] px-4 py-3.5 flex items-center justify-between border-b border-white/10 z-10">
       <div class="flex items-center gap-3">
         <button type="button" onclick="closeAccountDrawer()" class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-sm font-black">←</button>
         <h2 class="text-base font-black">Perfil Taxi<span class="text-[#00b14f]">Go</span></h2>
       </div>
-      <span class="px-2.5 py-1 rounded-full bg-[#00b14f]/20 text-[#27e838] text-[10px] font-black uppercase">Conductor</span>
+      <span class="px-2.5 py-1 rounded-full bg-[#00b14f]/20 text-[#27e838] text-[10px] font-black uppercase">Motorizado</span>
     </div>
 
     <div class="max-w-md mx-auto p-4 space-y-4">
@@ -253,7 +254,7 @@
           </label>
         </div>
         <div class="min-w-0 flex-1">
-          <h3 id="acc-name" class="text-base font-black truncate">Conductor</h3>
+          <h3 id="acc-name" class="text-base font-black truncate">Motorizado</h3>
           <p id="acc-phone" class="text-xs text-gray-400 font-semibold">0412-0000000</p>
           <div class="flex items-center gap-3 mt-1.5 text-xs font-extrabold">
             <span id="acc-rating" class="text-amber-400">★ 5.0</span>
@@ -274,7 +275,7 @@
 
         <button type="button" onclick="openVehiclesModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left active:bg-white/5">
           <div>
-            <p class="font-black">🏍️ Mi Vehículo</p>
+            <p class="font-black">🏍️ Mi Moto</p>
             <p id="acc-vehicle-sub" class="text-[11px] text-gray-400 mt-0.5">Placa y modelo</p>
           </div>
           <span class="text-gray-500">›</span>
@@ -421,7 +422,7 @@
   <script src="tarifas-rutas.js"></script>
   <script>
     let driverMap, myMarker, originMarker, destMarker, driverRouteLine;
-    let driverCoords = { lat: 10.2008, lng: -71.3125 };
+    let driverCoords = { lat: 9.9547, lng: -71.1389 };
     let currentActiveTripRef = null;
     let lastDriverRouteKey = '';
     let sheetExpanded = false;
@@ -439,6 +440,23 @@
       4: '4 estrellas: Muy bueno',
       5: '5 estrellas: Excelente'
     };
+
+    function getDriverActiveVehicle(u) {
+      if (!u) return { type: 'Moto', model: '', plate: '' };
+      if (Array.isArray(u.vehicles) && u.vehicles.length) {
+        const moto = u.vehicles.find(v => (v.type || '').toLowerCase() === 'moto') || u.vehicles[0];
+        return {
+          type: 'Moto',
+          model: moto.model || u.vehicleModel || '',
+          plate: moto.plate || u.plate || ''
+        };
+      }
+      return {
+        type: 'Moto',
+        model: u.vehicleModel || '',
+        plate: u.plate || ''
+      };
+    }
 
     function applyDriverSheetHeight(modeOrExpand) {
       const expand = typeof modeOrExpand === 'boolean'
@@ -636,10 +654,12 @@
       const tripMin = Math.max(1, Math.round(tripKm * 2.5));
 
       const priceNum = Number(trip.priceUsd || 0);
+      const isEnvio = (trip.serviceType || '').toLowerCase().includes('env');
 
       document.getElementById('inc-passenger-avatar').src = avatarSrc;
       document.getElementById('inc-passenger-rating').textContent = '★ ' + formatCommaNum(ratingVal, 1);
       document.getElementById('inc-passenger-name').textContent = trip.passengerName || 'Pasajero';
+      document.getElementById('inc-service-tag').textContent = isEnvio ? '📦 Envío en Moto' : '🏍️ Moto Rider';
       document.getElementById('inc-payment').textContent = trip.paymentMethod || 'Pago móvil';
       document.getElementById('inc-price-usd').textContent = '$' + formatCommaNum(priceNum, 2);
       document.getElementById('inc-price-bs').textContent = 'Bs. ' + formatUsdToBs(priceNum);
@@ -711,7 +731,7 @@
       const isOnline = me.online !== false;
       const btn = document.getElementById('btn-main-online');
       const waitTxt = document.getElementById('waiting-status-text');
-      document.getElementById('drv-vehicle-badge').textContent = `${me.vehicleType || 'Moto'} · ${me.plate || ''}`;
+      document.getElementById('drv-vehicle-badge').textContent = `Moto · ${me.plate || ''}`;
 
       if (isOnline) {
         btn.className = 'px-5 py-3 rounded-2xl bg-red-500/20 border border-red-500/40 text-red-400 text-xs font-black active:scale-95 transition';
@@ -745,7 +765,6 @@
         idleView.classList.add('hidden');
         activeView.classList.remove('hidden');
 
-        // Abrir automáticamente la ventana del capture si el pasajero reportó y aún no está confirmado
         if (activeTrip.paymentProofImg && !activeTrip.paymentConfirmedByDriver) {
           const proofKey = activeTrip.id + '_' + (activeTrip.paymentReportedTs || '1');
           if (shownProofForKey !== proofKey) {
@@ -763,11 +782,12 @@
         }
         lastSeenChatCount = chatMsgs.length;
 
+        const isEnvio = (activeTrip.serviceType || '').toLowerCase().includes('env');
         const stageLabel = activeTrip.status === 'accepted'
-          ? 'Recoge al pasajero'
+          ? (isEnvio ? 'Recoge el envío' : 'Recoge al pasajero')
           : activeTrip.status === 'arrived'
-            ? 'Esperando al pasajero en el punto'
-            : 'En viaje hacia el destino';
+            ? 'Esperando en el punto'
+            : (isEnvio ? 'Llevando el envío al destino' : 'En viaje hacia el destino');
 
         const targetLat = activeTrip.status === 'in_progress' ? activeTrip.destLat : activeTrip.originLat;
         const targetLng = activeTrip.status === 'in_progress' ? activeTrip.destLng : activeTrip.originLng;
@@ -783,13 +803,13 @@
         const stepBtn = activeTrip.status === 'accepted'
           ? `<button type="button" onclick="updateTripStatus('${activeTrip.id}', 'arrived')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg active:scale-95">He llegado</button>`
           : activeTrip.status === 'arrived'
-            ? `<button type="button" onclick="updateTripStatus('${activeTrip.id}', 'in_progress')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg active:scale-95">Iniciar viaje</button>`
-            : `<button type="button" onclick="finishDriverTrip('${activeTrip.id}')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg active:scale-95">Finalizar viaje</button>`;
+            ? `<button type="button" onclick="updateTripStatus('${activeTrip.id}', 'in_progress')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg active:scale-95">${isEnvio ? 'Iniciar entrega' : 'Iniciar viaje'}</button>`
+            : `<button type="button" onclick="finishDriverTrip('${activeTrip.id}')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg active:scale-95">${isEnvio ? 'Finalizar entrega' : 'Finalizar viaje'}</button>`;
 
         activeView.innerHTML = `
           <div class="flex items-start justify-between gap-2">
             <div>
-              <p class="text-[11px] font-bold text-[#27e838]">${stageLabel}</p>
+              <p class="text-[11px] font-bold text-[#27e838]">${stageLabel} · ${isEnvio ? '📦 Envío' : '🏍️ Rider'}</p>
               <h3 class="text-xl font-black text-white leading-tight">${activeTrip.passengerName || 'Pasajero'}</h3>
             </div>
             <div class="flex items-center gap-1.5">
@@ -812,7 +832,7 @@
 
           <div class="bg-[#171e2b] border border-white/10 rounded-2xl p-3.5 flex items-center justify-between gap-2">
             <div>
-              <p class="text-[11px] font-bold text-gray-400">Tarifa del viaje</p>
+              <p class="text-[11px] font-bold text-gray-400">Tarifa del servicio</p>
               <p class="text-xl font-black text-white">$${Number(activeTrip.priceUsd).toFixed(2)} <span class="text-gray-400 font-bold">/ Bs. ${formatUsdToBs(activeTrip.priceUsd)}</span></p>
             </div>
             <div class="flex flex-col items-end gap-1.5">
@@ -834,7 +854,7 @@
           ${stepBtn}
 
           <button type="button" onclick="cancelActiveTrip('${activeTrip.id}')" class="w-full py-1.5 text-center text-xs font-bold text-gray-400 hover:text-red-400">
-            Quiero cancelar el viaje
+            Quiero cancelar el servicio
           </button>
         `;
 
@@ -846,7 +866,7 @@
         shownProofForKey = '';
 
         const searching = (appState.trips || []).filter(t => t.status === 'searching');
-        if (searching.length > 0) {
+        if (searching.length > 0 && isOnline) {
           const nextTrip = searching.find(t => !ignoredRideIds.has(t.id));
           if (nextTrip) triggerIncomingRideAlert(nextTrip);
         } else {
@@ -859,7 +879,7 @@
           ? searching.map(t => `
             <div class="bg-[#171e2b] border border-white/10 rounded-2xl p-3 flex items-center justify-between text-xs">
               <div class="truncate pr-2">
-                <p class="font-black truncate">${t.originText} → ${t.destText}</p>
+                <p class="font-black truncate">${(t.serviceType || '').toLowerCase().includes('env') ? '📦' : '🏍️'} ${t.originText} → ${t.destText}</p>
                 <p class="text-[11px] text-gray-400">$${Number(t.priceUsd).toFixed(2)} · ${t.passengerName}</p>
               </div>
               <button type="button" onclick="acceptDriverTrip('${t.id}')" class="px-3 py-2 rounded-xl bg-[#00b14f] text-white font-black shrink-0">Tomar</button>
@@ -953,12 +973,12 @@
         driverId: me.id,
         driverName: me.name,
         driverPhone: me.phone || '',
-        driverVehicleType: veh.type || 'Moto',
+        driverVehicleType: 'Moto',
         driverVehicleModel: veh.model || '',
         driverPlate: veh.plate || '',
         driverPagoMovilBank: me.pagoMovilBank || '',
         driverPagoMovilPhone: me.pagoMovilPhone || me.phone || '',
-        driverPagoMovilCi: me.pagoMovilCi || me.ci || ''
+        driverPagoMovilCi: me.pagoMovilCi || me.ci || me.cedula || ''
       });
       await syncFromCloud(renderDriverDashboard);
       showToast('¡Carrera asignada! ✓');
@@ -970,7 +990,7 @@
     }
 
     async function cancelActiveTrip(tripId) {
-      if (!confirm('¿Seguro que quieres cancelar el viaje?')) return;
+      if (!confirm('¿Seguro que quieres cancelar el servicio?')) return;
       closeTripChat();
       await cloudPatch('trips/' + tripId, { status: 'cancelled', cancelledBy: 'driver', completedAt: new Date().toLocaleString() });
       await syncFromCloud(renderDriverDashboard);
@@ -1038,7 +1058,7 @@
     function openAccountDrawer() {
       const me = getActiveUser();
       if (!me) return;
-      document.getElementById('acc-name').textContent = me.name || 'Conductor';
+      document.getElementById('acc-name').textContent = me.name || 'Motorizado';
       document.getElementById('acc-phone').textContent = me.phone || '';
       if (me.selfieImg) document.getElementById('acc-avatar').src = me.selfieImg;
       document.getElementById('acc-rating').textContent = `★ ${Number(me.rating || 5.0).toFixed(1)}`;
@@ -1047,7 +1067,7 @@
       document.getElementById('acc-pm-sub').textContent = (me.pagoMovilBank && me.pagoMovilPhone)
         ? `${me.pagoMovilBank} · ${me.pagoMovilPhone} · CI: ${me.pagoMovilCi || ''}`
         : 'Toca aquí para guardar tu Pago Móvil';
-      document.getElementById('acc-vehicle-sub').textContent = `${me.vehicleType || 'Moto'} · ${me.vehicleModel || ''} (${me.plate || ''})`;
+      document.getElementById('acc-vehicle-sub').textContent = `Moto · ${me.vehicleModel || ''} (${me.plate || ''})`;
       document.getElementById('acc-debt-sub').textContent = `Comisión acumulada: $${Number(me.debtUsd || 0).toFixed(2)}`;
       document.getElementById('acc-history-sub').textContent = `${myTrips.length || me.tripsCount || 0} carreras realizadas`;
       document.getElementById('account-drawer').classList.remove('hidden');
@@ -1151,10 +1171,10 @@
 
     function openVehiclesModal() {
       const me = getActiveUser();
-      document.getElementById('submodal-title').textContent = '🏍️ Mi Vehículo';
+      document.getElementById('submodal-title').textContent = '🏍️ Mi Moto';
       document.getElementById('submodal-body').innerHTML = `
         <div class="bg-white/5 rounded-2xl p-3.5 border border-white/10 space-y-1">
-          <p class="font-black text-sm">${me.vehicleType || 'Moto'} · ${me.vehicleModel || ''}</p>
+          <p class="font-black text-sm">Moto · ${me.vehicleModel || ''}</p>
           <p class="text-gray-300 font-bold">Placa: ${me.plate || 'N/A'}</p>
           <span class="inline-block px-2.5 py-0.5 rounded-full bg-[#00b14f]/20 text-[#27e838] text-[10px] font-extrabold">Aprobado ✓</span>
         </div>
@@ -1197,7 +1217,7 @@
             <p class="text-xs font-black text-[#27e838]">Datos Pago Móvil (los verá el pasajero al pagar)</p>
             <input type="text" id="set-drv-pm-bank" value="${me.pagoMovilBank || ''}" placeholder="Banco (ej. 0102 - Banco de Venezuela)" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
             <input type="tel" id="set-drv-pm-phone" value="${me.pagoMovilPhone || me.phone || ''}" placeholder="Teléfono Pago Móvil (ej. 04121234567)" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
-            <input type="text" id="set-drv-pm-ci" value="${me.pagoMovilCi || me.ci || ''}" placeholder="Cédula (ej. V-27123456)" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
+            <input type="text" id="set-drv-pm-ci" value="${me.pagoMovilCi || me.ci || me.cedula || ''}" placeholder="Cédula (ej. V-27123456)" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 font-bold" required />
           </div>
 
           <button type="submit" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white font-black">Guardar Datos y Pago Móvil</button>
