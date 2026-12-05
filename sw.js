@@ -1,60 +1,61 @@
-const CACHE_NAME = 'taxigo-ojeda-v12';
-const APP_SHELL = [
+const CACHE_NAME = 'taxigo-ojeda-v15-modular';
+const ASSETS_TO_CACHE = [
   './',
   './index.html',
+  './pasajero.html',
+  './conductor.html',
+  './dueno.html',
+  './firebase-core.js',
+  './tarifas-rutas.js',
+  './proteccion.js',
+  './privacidad.html',
   './manifest.json',
-  './privacidad.html'
+  './icon-192.png',
+  './icon-512.png'
 ];
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(APP_SHELL).catch(() => {});
-    })
-  );
+self.addEventListener('install', event => {
   self.skipWaiting();
-});
-
-self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames
-          .filter((name) => name !== CACHE_NAME)
-          .map((name) => caches.delete(name))
-      );
+    caches.open(CACHE_NAME).then(cache => {
+      return cache.addAll(ASSETS_TO_CACHE).catch(() => {});
     })
   );
-  self.clients.claim();
 });
 
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  if (req.method !== 'GET') return;
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(
+        keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))
+      )
+    ).then(() => self.clients.claim())
+  );
+});
 
-  const url = req.url;
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
 
+  // Nunca cachear llamadas a Firebase / APIs externas
   if (
-    url.includes('firebaseio.com') ||
-    url.includes('googleapis.com') ||
-    url.includes('nominatim.openstreetmap.org') ||
-    url.includes('router.project-osrm.org') ||
-    url.includes('tile.openstreetmap.org')
+    url.origin !== location.origin ||
+    url.hostname.includes('firebaseio.com') ||
+    url.hostname.includes('googleapis.com')
   ) {
     return;
   }
 
+  // Network-first para que siempre descargue los cambios nuevos primero
   event.respondWith(
-    fetch(req)
-      .then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200 && url.startsWith(self.location.origin)) {
-          const responseClone = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, responseClone));
+    fetch(event.request)
+      .then(response => {
+        if (response && response.status === 200) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
         }
-        return networkResponse;
+        return response;
       })
-      .catch(() => {
-        return caches.match(req).then((cached) => cached || caches.match('./index.html'));
-      })
+      .catch(() => caches.match(event.request))
   );
 });
