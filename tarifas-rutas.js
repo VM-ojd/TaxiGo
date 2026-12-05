@@ -33,8 +33,7 @@ function getActiveHourlySurchargePct() {
 
 function calculateRideFareUsd(km, serviceType = 'Moto') {
   const dist = Math.max(0, Number(km) || 0);
-  const normalizedType = serviceType === 'Envío' ? 'Envío' : 'Moto';
-  const cfg = TARIFAS_CONFIG[normalizedType] || TARIFAS_CONFIG.Moto;
+  const cfg = TARIFAS_CONFIG[serviceType] || TARIFAS_CONFIG.Moto;
 
   let subtotal = cfg.basePriceUsd;
   if (dist > cfg.baseMinKm) {
