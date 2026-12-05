@@ -35,7 +35,7 @@
       transition: max-height 0.22s ease, height 0.22s ease !important;
     }
     .sheet-compact {
-      max-height: 48vh !important;
+      max-height: 52vh !important;
       height: auto !important;
     }
     .sheet-full {
@@ -73,7 +73,6 @@
 
   <!-- PANEL INFERIOR DESLIZABLE -->
   <div id="pas-bottom-sheet" class="sheet-compact fixed bottom-0 inset-x-0 z-30 bg-[#11161f] rounded-t-3xl shadow-[0_-10px_35px_rgba(0,0,0,0.75)] border-t border-white/15 px-4 pt-2.5 pb-4 max-w-lg mx-auto overflow-y-auto">
-    <!-- MANIJA ARRASTRABLE / CLICKEABLE PARA SUBIR HASTA ARRIBA O BAJAR -->
     <div id="pas-sheet-handle" onclick="togglePasSheetTop()" class="py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer">
       <div class="w-12 h-1.5 bg-white/30 rounded-full"></div>
       <span id="pas-sheet-state-hint" class="text-[10px] font-bold text-gray-300">▲ Toca o desliza para subir hasta arriba</span>
@@ -240,6 +239,7 @@
     let destCoords = { lat: 10.2115, lng: -71.3045 };
     let hasPickedDest = false;
     let map, originMarker, destMarker, routeLine;
+    let lastPasRouteKey = '';
     let ratedTripsSet = new Set();
     let pendingRateTripId = null, selectedDrvStarVal = 5;
     let openPasChatTripId = null, lastPasChatCount = 0;
@@ -294,6 +294,20 @@
       });
     }
 
+    async function fetchPasStreetRoute(fromLat, fromLng, toLat, toLng) {
+      try {
+        const url = `https://router.project-osrm.org/route/v1/driving/${fromLng},${fromLat};${toLng},${toLat}?overview=full&geometries=geojson`;
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        const data = await res.json();
+        const coords = data?.routes?.[0]?.geometry?.coordinates;
+        if (Array.isArray(coords) && coords.length > 1) {
+          return coords.map(c => [c[1], c[0]]);
+        }
+      } catch (_) {}
+      return null;
+    }
+
     function initPassengerMap() {
       if (typeof L === 'undefined') return;
       map = L.map('passenger-map', { zoomControl: false }).setView([originCoords.lat, originCoords.lng], 15);
@@ -315,12 +329,12 @@
       routeLine = L.polyline([
         [originCoords.lat, originCoords.lng],
         [destCoords.lat, destCoords.lng]
-      ], { color: '#00b14f', weight: 3.5, dashArray: '6,6' }).addTo(map);
+      ], { color: '#00b14f', weight: 4.5 }).addTo(map);
 
       originMarker.on('dragend', async () => {
         const pos = originMarker.getLatLng();
         originCoords = { lat: pos.lat, lng: pos.lng };
-        updateRouteLine();
+        updateRouteLine(true);
         recalcFare();
         if (typeof reverseGeocodeNominatim === 'function') {
           const addr = await reverseGeocodeNominatim(pos.lat, pos.lng);
@@ -333,7 +347,7 @@
         const pos = destMarker.getLatLng();
         destCoords = { lat: pos.lat, lng: pos.lng };
         hasPickedDest = true;
-        updateRouteLine();
+        updateRouteLine(true);
         recalcFare();
         if (typeof reverseGeocodeNominatim === 'function') {
           const addr = await reverseGeocodeNominatim(pos.lat, pos.lng);
@@ -347,7 +361,7 @@
         if (mapPickMode === 'origin') {
           originCoords = { lat, lng };
           originMarker.setLatLng([lat, lng]);
-          updateRouteLine();
+          updateRouteLine(true);
           recalcFare();
           showToast('Pin de recogida (A) actualizado ✓');
           if (typeof reverseGeocodeNominatim === 'function') {
@@ -358,7 +372,7 @@
           destCoords = { lat, lng };
           destMarker.setLatLng([lat, lng]);
           hasPickedDest = true;
-          updateRouteLine();
+          updateRouteLine(true);
           recalcFare();
           showToast('Pin de destino (B) actualizado ✓');
           if (typeof reverseGeocodeNominatim === 'function') {
@@ -371,15 +385,24 @@
       setTimeout(() => map.invalidateSize(), 150);
       setTimeout(() => map.invalidateSize(), 600);
       useCurrentGpsForOrigin(true);
+      updateRouteLine(false);
       recalcFare();
     }
 
-    function updateRouteLine() {
-      if (routeLine) {
-        routeLine.setLatLngs([
-          [originCoords.lat, originCoords.lng],
-          [destCoords.lat, destCoords.lng]
-        ]);
+    async function updateRouteLine(fitView = false) {
+      if (!routeLine || !map) return;
+      const key = `${originCoords.lat.toFixed(5)},${originCoords.lng.toFixed(5)}|${destCoords.lat.toFixed(5)},${destCoords.lng.toFixed(5)}`;
+      if (key === lastPasRouteKey) return;
+      lastPasRouteKey = key;
+
+      const streetPts = await fetchPasStreetRoute(originCoords.lat, originCoords.lng, destCoords.lat, destCoords.lng);
+      const pts = streetPts || [
+        [originCoords.lat, originCoords.lng],
+        [destCoords.lat, destCoords.lng]
+      ];
+      routeLine.setLatLngs(pts);
+      if (fitView && pts.length >= 2) {
+        map.fitBounds(L.latLngBounds(pts).pad(0.25));
       }
     }
 
@@ -418,7 +441,7 @@
           map.invalidateSize();
           map.setView([originCoords.lat, originCoords.lng], 15);
         }
-        updateRouteLine();
+        updateRouteLine(false);
         recalcFare();
 
         const inp = document.getElementById('pas-origin');
@@ -444,7 +467,7 @@
           lng: originCoords.lng + (0.005 * factor)
         };
         if (destMarker) destMarker.setLatLng([destCoords.lat, destCoords.lng]);
-        updateRouteLine();
+        updateRouteLine(false);
       }
       if (oTxt.length > 0 || dTxt.length > 0) recalcFare();
     }
@@ -561,6 +584,14 @@
         banner.classList.add('hidden');
         activeBox.classList.remove('hidden');
 
+        if (activeTrip.originLat && activeTrip.originLng && activeTrip.destLat && activeTrip.destLng) {
+          originCoords = { lat: Number(activeTrip.originLat), lng: Number(activeTrip.originLng) };
+          destCoords = { lat: Number(activeTrip.destLat), lng: Number(activeTrip.destLng) };
+          if (originMarker) originMarker.setLatLng([originCoords.lat, originCoords.lng]);
+          if (destMarker) destMarker.setLatLng([destCoords.lat, destCoords.lng]);
+          updateRouteLine(true);
+        }
+
         const chatMsgs = activeTrip.chat ? Object.values(activeTrip.chat) : [];
         const unreadFromDrv = chatMsgs.filter(m => m.from === 'driver' && !m.readByPassenger).length;
         if (chatMsgs.length > lastPasChatCount && lastPasChatCount > 0 && !openPasChatTripId) {
@@ -576,6 +607,12 @@
           in_progress: '🚀 Viaje en curso hacia tu destino'
         }[activeTrip.status] || activeTrip.status;
 
+        const drvObj = (appState.users || []).find(u => u.id === activeTrip.driverId) || {};
+        const pmBank = activeTrip.driverPagoMovilBank || drvObj.pagoMovilBank || '';
+        const pmPhone = activeTrip.driverPagoMovilPhone || drvObj.pagoMovilPhone || activeTrip.driverPhone || '';
+        const pmCi = activeTrip.driverPagoMovilCi || drvObj.pagoMovilCi || drvObj.ci || '';
+        const copyPmStr = `Banco: ${pmBank} | Teléfono: ${pmPhone} | Cédula: ${pmCi} | Monto: Bs. ${formatUsdToBs(activeTrip.priceUsd)}`;
+
         activeBox.innerHTML = `
           <div class="flex justify-between items-center">
             <span class="text-xs font-black text-[#27e838]">${statusText}</span>
@@ -583,11 +620,24 @@
           </div>
           <p class="text-xs text-gray-300">📍 ${activeTrip.originText} → 🏁 ${activeTrip.destText}</p>
           ${activeTrip.driverName ? `
-            <div class="bg-[#171e2b] border border-white/10 rounded-2xl p-3 text-xs space-y-2">
+            <div class="bg-[#171e2b] border border-white/10 rounded-2xl p-3 text-xs space-y-2.5">
               <div>
                 <p class="font-black text-white text-sm">${activeTrip.driverName}</p>
                 <p class="text-gray-300">${activeTrip.driverVehicleType || 'Moto'}: ${activeTrip.driverVehicleModel || ''} · Placa: <strong class="text-[#27e838]">${activeTrip.driverPlate || ''}</strong></p>
               </div>
+
+              <div class="bg-[#00b14f]/10 border border-[#00b14f]/30 rounded-xl p-2.5 space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-black text-[#27e838]">📲 Pago Móvil del Conductor</span>
+                  <button type="button" onclick="copyTextToClipboard('${copyPmStr.replace(/'/g, "\\'")}', 'Datos Pago Móvil copiados ✓')" class="px-2.5 py-1 rounded-lg bg-[#00b14f] text-white text-[10px] font-black active:scale-95">
+                    Copiar datos
+                  </button>
+                </div>
+                <p class="text-[11px] text-gray-200">Banco: <strong>${pmBank || 'Consultar al conductor'}</strong></p>
+                <p class="text-[11px] text-gray-200">Teléfono: <strong>${pmPhone || 'N/A'}</strong></p>
+                <p class="text-[11px] text-gray-200">Cédula: <strong>${pmCi || 'Consultar al conductor'}</strong></p>
+              </div>
+
               <div class="grid grid-cols-2 gap-2">
                 <button type="button" onclick="dialPhoneNumber('${activeTrip.driverPhone || ''}')" class="py-2.5 rounded-xl bg-white/10 font-extrabold">📞 Llamar</button>
                 <button type="button" onclick="openPasTripChat('${activeTrip.id}')" class="py-2.5 rounded-xl bg-[#00b14f] text-white font-extrabold flex items-center justify-center gap-1.5">
