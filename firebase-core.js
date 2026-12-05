@@ -1,11 +1,10 @@
-// firebase-core.js · Núcleo Firebase y utilidades compartidas para TaxiGo
+// firebase-core.js · Núcleo Firebase y sesión para TaxiGo
 
-const TAXIGO_FB_CONFIG_KEY = 'taxigo_firebase_config_v1';
-const TAXIGO_STATE_KEY = 'taxigo_local_state_v1';
-const TAXIGO_ACTIVE_UID_KEY = 'taxigo_active_user_id_v1';
+const FB_CFG_KEY = 'taxigo_firebase_config_v1';
+const STATE_KEY = 'taxigo_local_state_v1';
 
-// Coloca aquí tus credenciales reales de Firebase si aún no están guardadas en el navegador
-const DEFAULT_FIREBASE_CONFIG = {
+// Pon aquí tus datos de Firebase si aún no están guardados en el navegador
+const FIREBASE_CONFIG = {
   apiKey: "",
   authDomain: "",
   databaseURL: "",
@@ -15,24 +14,21 @@ const DEFAULT_FIREBASE_CONFIG = {
   appId: ""
 };
 
-function getSavedFirebaseConfig() {
+function readConfig() {
   try {
-    const raw = localStorage.getItem(TAXIGO_FB_CONFIG_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.apiKey) return parsed;
-    }
+    const saved = JSON.parse(localStorage.getItem(FB_CFG_KEY) || 'null');
+    if (saved && saved.apiKey) return saved;
   } catch (_) {}
-  return DEFAULT_FIREBASE_CONFIG;
+  return FIREBASE_CONFIG;
 }
 
 function saveFirebaseConfig(cfg) {
   try {
-    localStorage.setItem(TAXIGO_FB_CONFIG_KEY, JSON.stringify(cfg));
+    localStorage.setItem(FB_CFG_KEY, JSON.stringify(cfg));
   } catch (_) {}
 }
 
-const activeFbConfig = getSavedFirebaseConfig();
+const cfg = readConfig();
 
 let app = null;
 let auth = null;
@@ -41,29 +37,27 @@ let rtdb = null;
 if (typeof firebase !== 'undefined') {
   try {
     if (!firebase.apps.length) {
-      if (activeFbConfig.apiKey && activeFbConfig.projectId) {
-        app = firebase.initializeApp(activeFbConfig);
-      } else {
-        app = firebase.initializeApp({
-          apiKey: "AIzaSyDemoKeyTaxiGoNotConfigured",
-          authDomain: "taxigo-demo.firebaseapp.com",
-          databaseURL: "https://taxigo-demo-default-rtdb.firebaseio.com",
-          projectId: "taxigo-demo"
-        });
-      }
+      app = firebase.initializeApp(
+        cfg.apiKey && cfg.projectId
+          ? cfg
+          : {
+              apiKey: "AIzaSyDemoKeyTaxiGo",
+              authDomain: "taxigo-app.firebaseapp.com",
+              databaseURL: "https://taxigo-app-default-rtdb.firebaseio.com",
+              projectId: "taxigo-app"
+            }
+      );
     } else {
       app = firebase.app();
     }
-    if (typeof firebase.auth === 'function') {
-      auth = firebase.auth();
-    }
-    if (typeof firebase.database === 'function' && activeFbConfig.databaseURL) {
-      rtdb = firebase.database();
-    }
+    if (typeof firebase.auth === 'function') auth = firebase.auth();
+    if (typeof firebase.database === 'function' && cfg.databaseURL) rtdb = firebase.database();
   } catch (err) {
-    console.warn('Error inicializando Firebase:', err);
+    console.warn('Firebase init:', err);
   }
 }
+
+var db = rtdb;
 
 window.appState = window.appState || {
   activeUserId: null,
@@ -77,112 +71,52 @@ window.appState = window.appState || {
 
 function saveLocalOnly() {
   try {
-    localStorage.setItem(TAXIGO_STATE_KEY, JSON.stringify(window.appState));
-    if (window.appState.activeUserId) {
-      localStorage.setItem(TAXIGO_ACTIVE_UID_KEY, String(window.appState.activeUserId));
-    }
+    localStorage.setItem(STATE_KEY, JSON.stringify(window.appState));
   } catch (_) {}
 }
 
 function loadLocalSession() {
   try {
-    const raw = localStorage.getItem(TAXIGO_STATE_KEY);
+    const raw = localStorage.getItem(STATE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      window.appState = Object.assign({}, window.appState, parsed);
+      if (parsed && typeof parsed === 'object') {
+        window.appState = Object.assign({}, window.appState, parsed);
+      }
     }
   } catch (_) {}
 
-  if (!Array.isArray(window.appState.users)) {
-    window.appState.users = [];
-  }
-  if (!Array.isArray(window.appState.trips)) {
-    window.appState.trips = [];
-  }
+  if (!Array.isArray(window.appState.users)) window.appState.users = [];
+  if (!Array.isArray(window.appState.trips)) window.appState.trips = [];
 
-  if (!window.appState.activeUserId) {
-    try {
-      const savedUid = localStorage.getItem(TAXIGO_ACTIVE_UID_KEY);
-      if (savedUid) window.appState.activeUserId = savedUid;
-    } catch (_) {}
-  }
-
-  // Si hay usuario en Firebase Auth, priorizar su UID o correo para encontrar su registro real
   if (auth && auth.currentUser) {
     const cu = auth.currentUser;
-    const byUid = window.appState.users.find(u => u.id === cu.uid || u.uid === cu.uid);
-    const byEmail = cu.email
-      ? window.appState.users.find(u => u.email && u.email.toLowerCase() === cu.email.toLowerCase())
-      : null;
-    const matched = byUid || byEmail;
-    if (matched) {
-      window.appState.activeUserId = matched.id;
+    const match = window.appState.users.find(
+      u => u.id === cu.uid || u.uid === cu.uid ||
+      (u.email && cu.email && u.email.toLowerCase() === cu.email.toLowerCase())
+    );
+    if (match) {
+      window.appState.activeUserId = match.id;
     } else if (!window.appState.activeUserId) {
       window.appState.activeUserId = cu.uid;
     }
   }
 
-  // Si aún no hay activeUserId pero existe un usuario dueño o algún usuario guardado, tomarlo sin crear uno falso encima
   if (!window.appState.activeUserId && window.appState.users.length > 0) {
-    const ownerUser = window.appState.users.find(u => u.role === 'owner' || u.isOwner === true);
-    window.appState.activeUserId = (ownerUser || window.appState.users[0]).id;
+    const owner = window.appState.users.find(u => u.role === 'owner' || u.isOwner === true);
+    window.appState.activeUserId = (owner || window.appState.users[0]).id;
   }
 
   saveLocalOnly();
-}
-
-function resolveUserForCurrentAuth(user) {
-  if (!Array.isArray(window.appState.users)) window.appState.users = [];
-  if (!user) return getActiveUser();
-
-  const byId = window.appState.users.find(u => u.id === user.uid || u.uid === user.uid);
-  if (byId) {
-    window.appState.activeUserId = byId.id;
-    saveLocalOnly();
-    return byId;
-  }
-
-  if (user.email) {
-    const byEmail = window.appState.users.find(
-      u => u.email && String(u.email).toLowerCase() === String(user.email).toLowerCase()
-    );
-    if (byEmail) {
-      window.appState.activeUserId = byEmail.id;
-      saveLocalOnly();
-      return byEmail;
-    }
-  }
-
-  // Si no estaba en la lista cargada aún, crear entrada conservando lo demás
-  const newEntry = {
-    id: user.uid,
-    uid: user.uid,
-    name: user.displayName || (user.email ? user.email.split('@')[0] : 'Usuario'),
-    email: user.email || '',
-    phone: user.phoneNumber || '',
-    role: 'passenger',
-    approved: true,
-    blocked: false,
-    online: true,
-    rating: 5.0,
-    tripsCount: 0,
-    earnedUsd: 0,
-    debtUsd: 0
-  };
-  window.appState.users.push(newEntry);
-  window.appState.activeUserId = newEntry.id;
-  saveLocalOnly();
-  return newEntry;
 }
 
 function getActiveUser() {
   const users = Array.isArray(window.appState.users) ? window.appState.users : [];
   if (!users.length) return null;
 
-  const uid = window.appState.activeUserId;
-  if (uid) {
-    const direct = users.find(u => u.id === uid || u.uid === uid);
-    if (direct) return direct;
+  if (window.appState.activeUserId) {
+    const byActive = users.find(u => u.id === window.appState.activeUserId || u.uid === window.appState.activeUserId);
+    if (byActive) return byActive;
   }
 
   if (auth && auth.currentUser) {
@@ -194,8 +128,7 @@ function getActiveUser() {
     if (byAuth) return byAuth;
   }
 
-  const owner = users.find(u => u.role === 'owner' || u.isOwner === true);
-  return owner || users[0] || null;
+  return users.find(u => u.role === 'owner' || u.isOwner === true) || users[0] || null;
 }
 
 function getDriverActiveVehicle(user) {
@@ -207,48 +140,46 @@ function getDriverActiveVehicle(user) {
   };
 }
 
-function normalizePath(path) {
-  return String(path || '').replace(/^\/+|\/+$/g, '');
+function cleanPath(p) {
+  return String(p || '').replace(/^\/+|\/+$/g, '');
 }
 
 async function cloudGet(path) {
-  const clean = normalizePath(path);
+  const clean = cleanPath(path);
   if (rtdb) {
     try {
       const snap = await rtdb.ref(clean).once('value');
       return snap.val();
     } catch (e) {
-      console.warn('cloudGet error:', e);
+      console.warn('cloudGet:', e);
     }
   }
   const parts = clean.split('/');
   let cur = window.appState;
-  for (const p of parts) {
+  for (const part of parts) {
     if (!cur || typeof cur !== 'object') return null;
-    cur = cur[p];
+    cur = cur[part];
   }
   return cur ?? null;
 }
 
 async function cloudPut(path, value) {
-  const clean = normalizePath(path);
+  const clean = cleanPath(path);
   if (rtdb) {
     try {
       await rtdb.ref(clean).set(value);
     } catch (e) {
-      console.warn('cloudPut error:', e);
+      console.warn('cloudPut:', e);
     }
   }
   const parts = clean.split('/');
   if (parts[0] === 'trips' && parts.length === 2 && value && value.id) {
-    window.appState.trips = Array.isArray(window.appState.trips) ? window.appState.trips : [];
     const idx = window.appState.trips.findIndex(t => t.id === value.id);
     if (idx >= 0) window.appState.trips[idx] = value;
     else window.appState.trips.unshift(value);
     saveLocalOnly();
   } else if (parts[0] === 'users' && parts.length === 2 && value) {
     const uid = parts[1];
-    window.appState.users = Array.isArray(window.appState.users) ? window.appState.users : [];
     const item = Object.assign({ id: uid }, value);
     const idx = window.appState.users.findIndex(u => u.id === uid);
     if (idx >= 0) window.appState.users[idx] = Object.assign({}, window.appState.users[idx], item);
@@ -258,28 +189,24 @@ async function cloudPut(path, value) {
 }
 
 async function cloudPatch(path, patchObj) {
-  const clean = normalizePath(path);
+  const clean = cleanPath(path);
   if (rtdb) {
     try {
       await rtdb.ref(clean).update(patchObj);
     } catch (e) {
-      console.warn('cloudPatch error:', e);
+      console.warn('cloudPatch:', e);
     }
   }
   const parts = clean.split('/');
   if (parts[0] === 'users' && parts.length === 2) {
-    const uid = parts[1];
-    const u = (window.appState.users || []).find(item => item.id === uid || item.uid === uid);
+    const u = window.appState.users.find(x => x.id === parts[1] || x.uid === parts[1]);
     if (u) Object.assign(u, patchObj);
   } else if (parts[0] === 'trips' && parts.length === 2) {
-    const tid = parts[1];
-    const t = (window.appState.trips || []).find(item => item.id === tid);
+    const t = window.appState.trips.find(x => x.id === parts[1]);
     if (t) Object.assign(t, patchObj);
   } else if (parts[0] === 'trips' && parts.length === 4 && parts[2] === 'chat') {
-    const tid = parts[1];
-    const mid = parts[3];
-    const t = (window.appState.trips || []).find(item => item.id === tid);
-    if (t && t.chat && t.chat[mid]) Object.assign(t.chat[mid], patchObj);
+    const t = window.appState.trips.find(x => x.id === parts[1]);
+    if (t && t.chat && t.chat[parts[3]]) Object.assign(t.chat[parts[3]], patchObj);
   }
   saveLocalOnly();
 }
@@ -297,12 +224,13 @@ async function syncFromCloud(onDone) {
       const usersVal = usersSnap.val();
       if (usersVal && typeof usersVal === 'object') {
         const cloudList = Object.keys(usersVal).map(k => Object.assign({ id: k }, usersVal[k]));
-        // Combinar usuarios de la nube con usuarios locales existentes sin perder ninguno
         const merged = [...cloudList];
         for (const lu of localUsers) {
-          if (!merged.some(cu => cu.id === lu.id || (cu.email && lu.email && cu.email.toLowerCase() === lu.email.toLowerCase()))) {
-            merged.push(lu);
-          }
+          const exists = merged.some(
+            cu => cu.id === lu.id ||
+            (cu.email && lu.email && cu.email.toLowerCase() === lu.email.toLowerCase())
+          );
+          if (!exists) merged.push(lu);
         }
         window.appState.users = merged;
       }
@@ -320,9 +248,10 @@ async function syncFromCloud(onDone) {
         if (cfgVal.ownerPayment) window.appState.ownerPayment = cfgVal.ownerPayment;
         if (cfgVal.appMeta) window.appState.appMeta = cfgVal.appMeta;
       }
+
       saveLocalOnly();
     } catch (e) {
-      console.warn('syncFromCloud error:', e);
+      console.warn('syncFromCloud:', e);
     }
   }
   if (typeof onDone === 'function') onDone();
@@ -422,12 +351,8 @@ async function logoutApp() {
       await auth.signOut();
     }
   } catch (_) {}
-  // Conserva los usuarios y datos guardados, solo limpia el usuario activo actual
   window.appState.activeUserId = null;
   window.appState.viewModeOverride = null;
-  try {
-    localStorage.removeItem(TAXIGO_ACTIVE_UID_KEY);
-    localStorage.setItem(TAXIGO_STATE_KEY, JSON.stringify(window.appState));
-  } catch (_) {}
+  saveLocalOnly();
   window.location.href = 'index.html';
 }
