@@ -71,8 +71,8 @@
     </div>
   </header>
 
-  <!-- PANTALLA DE CARRERA ENTRANTE ESTILO REFERENCIA -->
-  <div id="incoming-ride-sheet" class="hidden fixed inset-x-0 bottom-0 top-14 z-40 bg-[#f4f5f7] text-[#111827] rounded-t-3xl shadow-[0_-12px_40px_rgba(0,0,0,0.75)] flex flex-col justify-between max-w-lg mx-auto overflow-hidden">
+  <!-- PANTALLA DE CARRERA ENTRANTE (CLARA Y SÓLIDA TIPO REFERENCIA) -->
+  <div id="incoming-ride-sheet" class="hidden fixed inset-x-0 bottom-0 top-12 z-40 bg-[#f4f5f7] text-[#111827] rounded-t-3xl shadow-[0_-12px_40px_rgba(0,0,0,0.8)] flex flex-col justify-between max-w-lg mx-auto overflow-hidden">
     <div class="overflow-y-auto px-5 pt-4 pb-3 space-y-3">
       <!-- Perfil pasajero -->
       <div class="flex flex-col items-center text-center">
@@ -561,6 +561,7 @@
     }
 
     function triggerIncomingRideAlert(trip) {
+      if (!trip) return;
       if (incomingRide && incomingRide.id === trip.id) return;
       incomingRide = trip;
       incomingMsLeft = 5000;
@@ -659,6 +660,7 @@
       const activeView = document.getElementById('sheet-active-trip-view');
 
       if (activeTrip) {
+        document.getElementById('incoming-ride-sheet').classList.add('hidden');
         idleView.classList.add('hidden');
         activeView.classList.remove('hidden');
 
@@ -741,9 +743,12 @@
         lastSeenChatCount = 0;
 
         const searching = (appState.trips || []).filter(t => t.status === 'searching');
-        if (isOnline && searching.length > 0) {
+        if (searching.length > 0) {
           const nextTrip = searching.find(t => !ignoredRideIds.has(t.id));
           if (nextTrip) triggerIncomingRideAlert(nextTrip);
+        } else {
+          document.getElementById('incoming-ride-sheet').classList.add('hidden');
+          incomingRide = null;
         }
 
         const expList = document.getElementById('expanded-pending-list');
@@ -1133,6 +1138,8 @@
     setupDriverSheetDrag();
     initDriverMap();
     if (typeof loadLocalSession === 'function') loadLocalSession();
+    renderDriverDashboard();
+
     if (typeof auth !== 'undefined') {
       auth.onAuthStateChanged(async user => {
         if (!user) { window.location.href = 'index.html'; return; }
@@ -1143,7 +1150,15 @@
           renderDriverDashboard();
         });
       });
-      setInterval(() => { if (auth.currentUser) syncFromCloud(renderDriverDashboard); }, 4000);
+      setInterval(() => {
+        if (typeof auth !== 'undefined' && auth.currentUser) {
+          syncFromCloud(renderDriverDashboard);
+        } else {
+          renderDriverDashboard();
+        }
+      }, 3000);
+    } else {
+      setInterval(renderDriverDashboard, 3000);
     }
   </script>
 </body>
