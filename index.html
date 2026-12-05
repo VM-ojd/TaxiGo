@@ -3,323 +3,637 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TaxiGo - Acceso</title>
+  <title>TaxiGo · Movilidad y Envíos</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#11131a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Firebase SDK v9 compat -->
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; }
+  </style>
 </head>
-<body class="bg-slate-950 text-white min-h-screen flex items-center justify-center p-4 font-sans">
+<body class="bg-[#11131a] text-white select-none">
 
-  <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl my-4">
-    <!-- Logo TaxiGo (Go en verde) -->
-    <div class="text-center mb-6">
-      <h1 class="text-3xl font-extrabold tracking-tight">
-        Taxi<span class="text-emerald-400">Go</span>
-      </h1>
-      <p class="text-xs text-slate-400 mt-1">Ciudad Ojeda • Traslados en Moto y Carro</p>
+<!-- PANTALLA INICIO / REGISTRO -->
+<div id="screen-auth" class="fixed inset-0 z-50 bg-[#11131a] text-white flex flex-col justify-between p-5 overflow-y-auto">
+  <div class="pt-2 flex items-center justify-between">
+    <span class="px-3 py-1 rounded-full bg-white/10 text-[10px] font-extrabold tracking-wide inline-flex items-center gap-1.5">
+      <span class="w-2 h-2 rounded-full bg-[#00b14f]"></span> VENEZUELA
+    </span>
+    <button type="button" onclick="openPublicSupportModal()" class="px-3.5 py-1.5 rounded-full bg-[#00b14f]/20 border border-[#00b14f]/50 text-[#27e838] text-xs font-extrabold flex items-center gap-1.5 shadow active:scale-95 transition">
+      🎧 Soporte
+    </button>
+  </div>
+
+  <div class="pt-2 text-center space-y-1">
+    <h1 id="secret-owner-trigger" onclick="handleSecretOwnerTap()" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="text-3xl font-black tracking-tight cursor-pointer select-none inline-block px-3 py-1">
+      Taxi<span class="text-[#00b14f]">Go</span>
+    </h1>
+    <p class="text-xs text-gray-400">Traslados rápidos y envíos seguros en Ciudad Ojeda</p>
+  </div>
+
+  <div class="my-auto py-4 max-w-md w-full mx-auto space-y-3.5">
+    <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-white/10">
+      <button type="button" id="tab-login" onclick="toggleAuthTab('login')" class="py-2.5 rounded-xl bg-[#00b14f] text-white text-xs font-extrabold transition">Iniciar Sesión</button>
+      <button type="button" id="tab-register" onclick="toggleAuthTab('register')" class="py-2.5 rounded-xl text-gray-300 text-xs font-extrabold transition">Crear Cuenta</button>
     </div>
 
-    <!-- Selector Login / Registro -->
-    <div class="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl mb-5">
-      <button id="tab-login" onclick="cambiarModoAuth('login')" class="py-2 rounded-lg text-sm font-semibold bg-emerald-500 text-slate-950 transition">
-        Iniciar Sesión
-      </button>
-      <button id="tab-register" onclick="cambiarModoAuth('register')" class="py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition">
-        Registrarme
-      </button>
-    </div>
-
-    <!-- Mensaje de estado / error -->
-    <div id="auth-msg" class="hidden mb-4 p-3 rounded-xl text-xs font-medium bg-red-500/15 border border-red-500/40 text-red-300"></div>
-
-    <!-- Formulario Login -->
-    <form id="form-login" onsubmit="iniciarSesion(event)" class="space-y-4">
+    <!-- LOGIN -->
+    <form id="form-login" onsubmit="handleLogin(event)" class="bg-white/5 border border-white/10 rounded-3xl p-5 space-y-3">
       <div>
-        <label class="block text-xs text-slate-400 mb-1">Correo electrónico</label>
-        <input id="login-email" type="email" required placeholder="tucorreo@gmail.com"
-          class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-400" />
+        <label class="text-[11px] font-bold text-gray-300">Correo electrónico</label>
+        <input type="email" id="login-email" required placeholder="tucorreo@gmail.com" class="mt-1 w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-[#00b14f]" />
       </div>
       <div>
-        <label class="block text-xs text-slate-400 mb-1">Contraseña</label>
-        <input id="login-pass" type="password" required minlength="6" placeholder="••••••"
-          class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-400" />
+        <div class="flex items-center justify-between">
+          <label class="text-[11px] font-bold text-gray-300">Contraseña</label>
+          <button type="button" onclick="openForgotPasswordModal()" class="text-[11px] font-extrabold text-[#27e838] underline">
+            ¿Olvidaste tu contraseña?
+          </button>
+        </div>
+        <div class="relative mt-1">
+          <input type="password" id="login-pass" required placeholder="••••••" class="w-full px-4 py-3 pr-11 rounded-2xl bg-white/10 border border-white/15 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-[#00b14f]" />
+          <button type="button" onclick="togglePassVisibility('login-pass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-300 font-bold px-1.5 py-1">👁️</button>
+        </div>
       </div>
-      <button type="submit" id="btn-login"
-        class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3 rounded-xl text-sm transition">
+      <button type="submit" id="btn-submit-login" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-extrabold shadow-lg active:scale-95 transition">
         Entrar a TaxiGo
       </button>
     </form>
 
-    <!-- Formulario Registro -->
-    <form id="form-register" onsubmit="registrarUsuario(event)" class="hidden space-y-3">
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Tipo de cuenta</label>
-        <select id="reg-role" onchange="toggleCamposConductor()"
-          class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-400">
-          <option value="passenger">Pasajero (Pedir carrera)</option>
-          <option value="driver">Conductor (Trabajar en Moto / Carro)</option>
-        </select>
-      </div>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Nombre y Apellido</label>
-        <input id="reg-name" type="text" required placeholder="Ej. Carlos Pérez"
-          class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-400" />
-      </div>
+    <!-- REGISTRO -->
+    <form id="form-register" onsubmit="handleRegister(event)" class="hidden bg-white/5 border border-white/10 rounded-3xl p-5 space-y-3">
       <div class="grid grid-cols-2 gap-2">
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Cédula</label>
-          <input id="reg-cedula" type="text" required placeholder="V-12345678"
-            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-400" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Teléfono / WhatsApp</label>
-          <input id="reg-phone" type="tel" required placeholder="04141234567"
-            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-400" />
-        </div>
+        <button type="button" id="role-btn-passenger" onclick="selectRegisterRole('passenger')" class="py-2.5 rounded-xl bg-[#00b14f] text-white text-xs font-extrabold border border-[#00b14f]">🧍 Pasajero</button>
+        <button type="button" id="role-btn-driver" onclick="selectRegisterRole('driver')" class="py-2.5 rounded-xl bg-white/10 text-gray-300 text-xs font-extrabold border border-white/15">🏍️ Conductor</button>
+      </div>
+      <input type="hidden" id="reg-role" value="passenger" />
+
+      <input type="text" id="reg-name" required placeholder="Nombre y Apellido" class="w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400" />
+      <input type="email" id="reg-email" required placeholder="Correo electrónico (Ej: tucorreo@gmail.com)" class="w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400" />
+      <input type="tel" id="reg-phone" required placeholder="Teléfono / WhatsApp (Ej: 04121234567)" class="w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400" />
+      <div class="relative">
+        <input type="password" id="reg-pass" minlength="6" required placeholder="Crea una contraseña (mínimo 6 caracteres)" class="w-full px-4 py-3 pr-11 rounded-2xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400" />
+        <button type="button" onclick="togglePassVisibility('reg-pass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-300 font-bold px-1.5 py-1">👁️</button>
       </div>
 
-      <!-- Foto de Perfil -->
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">📸 1. Foto de Perfil (Obligatoria para conductor)</label>
-        <input id="reg-photo-profile" type="file" accept="image/*"
-          class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-emerald-400 bg-slate-950 border border-slate-800 rounded-xl p-1.5" />
+      <div id="kyc-user-fields" class="space-y-2.5 pt-2 border-t border-white/15">
+        <p class="text-[11px] font-extrabold text-[#00b14f] uppercase">Verificación de Identidad (Obligatorio)</p>
+        <input type="text" id="reg-cedula-num" required placeholder="Número de Cédula (Ej: V-27123456)" class="w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400" />
+        <label class="block text-[11px] font-bold text-gray-200">📸 Foto de Cédula de Identidad *
+          <input type="file" id="reg-cedula-photo" accept="image/*" required class="mt-1 block w-full text-[10px] text-gray-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
+        </label>
+        <label class="block text-[11px] font-bold text-gray-200">🤳 Tomar Selfie en Vivo *
+          <input type="file" id="reg-selfie-photo" accept="image/*" capture="user" required class="mt-1 block w-full text-[10px] text-gray-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
+        </label>
       </div>
 
-      <!-- Datos y 6 Documentos obligatorios si elige Conductor -->
-      <div id="driver-extra-fields" class="hidden space-y-3 pt-2 border-t border-slate-800">
+      <div id="driver-register-fields" class="hidden space-y-2.5 pt-2 border-t border-white/15">
+        <p class="text-[11px] font-extrabold text-[#00b14f] uppercase">Datos del Vehículo y 6 Documentos</p>
         <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Vehículo</label>
-            <select id="reg-veh-type"
-              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-400">
-              <option value="moto">Moto Go</option>
-              <option value="carro">Carro Go</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Placa</label>
-            <input id="reg-plate" type="text" placeholder="AB1C23D"
-              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm uppercase focus:outline-none focus:border-emerald-400" />
-          </div>
+          <select id="reg-vehicle-type" class="px-3 py-2.5 rounded-xl bg-[#1c2030] border border-white/15 text-xs text-white">
+            <option value="Moto">🏍️ Moto</option>
+            <option value="Carro">🚗 Carro</option>
+          </select>
+          <input type="text" id="reg-plate" placeholder="Placa (Ej: AA123BB)" class="px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400" />
         </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Modelo / Color</label>
-          <input id="reg-veh-model" type="text" placeholder="Ej. Bera SBR Azul"
-            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-400" />
-        </div>
+        <input type="text" id="reg-vehicle-model" placeholder="Marca / Modelo / Color" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400" />
 
-        <p class="text-xs font-bold text-emerald-400 pt-1">Documentación Obligatoria del Conductor:</p>
-
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">🪪 2. Foto de Cédula de Identidad</label>
-          <input id="reg-photo-cedula" type="file" accept="image/*"
-            class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-emerald-400 bg-slate-950 border border-slate-800 rounded-xl p-1.5" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">🚘 3. Foto de Licencia de Conducir</label>
-          <input id="reg-photo-licencia" type="file" accept="image/*"
-            class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-emerald-400 bg-slate-950 border border-slate-800 rounded-xl p-1.5" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">🩺 4. Foto de Carta Médica</label>
-          <input id="reg-photo-medica" type="file" accept="image/*"
-            class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-emerald-400 bg-slate-950 border border-slate-800 rounded-xl p-1.5" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">📄 5. Foto de Título / Carnet de Circulación</label>
-          <input id="reg-photo-titulo" type="file" accept="image/*"
-            class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-emerald-400 bg-slate-950 border border-slate-800 rounded-xl p-1.5" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">🛡️ 6. Foto de RCV (Seguro Responsabilidad Civil)</label>
-          <input id="reg-photo-rcv" type="file" accept="image/*"
-            class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-emerald-400 bg-slate-950 border border-slate-800 rounded-xl p-1.5" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">🏍️ 7. Foto del Vehículo donde se vea la Placa</label>
-          <input id="reg-photo-vehicle" type="file" accept="image/*"
-            class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-emerald-400 bg-slate-950 border border-slate-800 rounded-xl p-1.5" />
+        <div class="space-y-2 text-[11px]">
+          <label class="block font-bold text-[#27e838]">📸 1. Foto de la Placa del Vehículo *
+            <input type="file" id="doc-placa-img" accept="image/*" class="mt-1 block w-full text-[10px] text-gray-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
+          </label>
+          <label class="block font-bold text-gray-200">2. Cédula de Identidad (C.I.) *
+            <input type="file" id="doc-ci" accept="image/*" class="mt-1 block w-full text-[10px] text-gray-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
+          </label>
+          <label class="block font-bold text-gray-200">3. Carnet de Circulación *
+            <input type="file" id="doc-carnet" accept="image/*" class="mt-1 block w-full text-[10px] text-gray-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
+          </label>
+          <label class="block font-bold text-gray-200">4. Licencia de Conducir *
+            <input type="file" id="doc-licencia" accept="image/*" class="mt-1 block w-full text-[10px] text-gray-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
+          </label>
+          <label class="block font-bold text-gray-200">5. Carta Médica Vial *
+            <input type="file" id="doc-medica" accept="image/*" class="mt-1 block w-full text-[10px] text-gray-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
+          </label>
+          <label class="block font-bold text-gray-200">6. Póliza RCV Vigente *
+            <input type="file" id="doc-rcv" accept="image/*" class="mt-1 block w-full text-[10px] text-gray-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
+          </label>
         </div>
       </div>
 
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Correo electrónico</label>
-        <input id="reg-email" type="email" required placeholder="tucorreo@gmail.com"
-          class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-400" />
-      </div>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Contraseña (mínimo 6 caracteres)</label>
-        <input id="reg-pass" type="password" required minlength="6" placeholder="••••••"
-          class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-400" />
-      </div>
+      <label class="flex items-center gap-2 text-[11px] text-gray-300 pt-1">
+        <input type="checkbox" required checked class="accent-[#00b14f]" />
+        <span>Acepto los <button type="button" onclick="openTermsPublicModal('terms')" class="underline text-[#00b14f] font-bold">Términos</button> y la <a href="privacidad.html" target="_blank" class="underline text-[#00b14f] font-bold">Privacidad</a></span>
+      </label>
 
-      <button type="submit" id="btn-register"
-        class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3 rounded-xl text-sm transition">
-        Crear Cuenta
+      <button type="submit" id="btn-submit-register" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-extrabold shadow-lg active:scale-95 transition">
+        Registrarme
       </button>
     </form>
   </div>
 
-  <script src="firebase-core.js"></script>
-  <script>
-    auth.onAuthStateChanged(async (user) => {
-      if (!user) return;
-      const snap = await db.ref('users/' + user.uid).once('value');
-      redirigirPorRol(user.uid, snap.val());
-    });
+  <div class="pb-2 text-center space-x-2">
+    <button type="button" onclick="openTermsPublicModal('terms')" class="text-[10px] text-gray-400 font-semibold underline">Términos y Condiciones</button>
+    <span class="text-[10px] text-gray-500">·</span>
+    <button type="button" onclick="openTermsPublicModal('mission')" class="text-[10px] text-[#27e838] font-semibold underline">Misión y Visión</button>
+    <span class="text-[10px] text-gray-500">·</span>
+    <a href="privacidad.html" target="_blank" class="text-[10px] text-gray-400 font-semibold underline">Privacidad</a>
+  </div>
+</div>
 
-    function mostrarError(texto) {
-      const box = document.getElementById('auth-msg');
-      box.textContent = texto;
-      box.classList.remove('hidden');
+<!-- PANTALLA ESPERA DE APROBACIÓN -->
+<div id="screen-pending" class="hidden fixed inset-0 z-50 bg-[#11131a] text-white flex flex-col items-center justify-center p-6 text-center space-y-4">
+  <div class="w-16 h-16 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center text-3xl">⏳</div>
+  <h2 class="text-xl font-black">Cuenta Pendiente de Autorización</h2>
+  <p id="pending-user-msg" class="text-xs text-gray-300 max-w-xs leading-relaxed">
+    Tu registro ha sido enviado. El administrador de TaxiGo debe verificar tus datos y autorizar tu ingreso antes de comenzar.
+  </p>
+  <div class="w-full max-w-xs space-y-2 pt-2">
+    <button type="button" onclick="checkApprovalStatus()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold">Verificar Aprobación</button>
+    <button type="button" onclick="openPublicSupportModal()" class="w-full py-3 rounded-2xl bg-white/10 text-white text-xs font-extrabold border border-white/15">🎧 Hablar con Soporte</button>
+    <button type="button" onclick="logoutApp()" class="w-full py-3 rounded-2xl bg-red-500/20 text-red-400 text-xs font-extrabold border border-red-500/30">🚪 Cerrar Sesión</button>
+  </div>
+</div>
+
+<!-- MODAL OLVIDÓ SU CONTRASEÑA -->
+<div id="forgot-password-modal" class="hidden fixed inset-0 z-[98] bg-black/85 flex items-center justify-center p-4">
+  <form onsubmit="sendRealPasswordResetEmail(event)" class="bg-[#1a1d27] border border-white/15 text-white rounded-3xl p-5 max-w-sm w-full space-y-3.5 shadow-2xl">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-[10px] font-extrabold uppercase text-[#00b14f]">Recuperación Oficial</p>
+        <h3 class="text-sm font-black">Restablecer Contraseña</h3>
+      </div>
+      <button type="button" onclick="document.getElementById('forgot-password-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/10 text-xs font-bold">✕</button>
+    </div>
+    <p class="text-xs text-gray-300 leading-relaxed">Escribe el correo con el que te registraste. Te llegará un enlace oficial para poner tu nueva contraseña.</p>
+    <input type="email" id="forgot-email-input" required placeholder="tucorreo@gmail.com" class="w-full px-3.5 py-3 rounded-2xl bg-white/10 border border-white/15 text-xs text-white" />
+    <button type="submit" id="btn-send-reset-email" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black shadow-lg">✉️ Enviar enlace a mi correo</button>
+  </form>
+</div>
+
+<!-- MODAL SOPORTE PÚBLICO -->
+<div id="public-support-modal" class="hidden fixed inset-0 z-[97] bg-black/85 flex items-center justify-center p-4">
+  <form onsubmit="sendPublicSupportTicket(event)" class="bg-[#1a1d27] border border-white/15 text-white rounded-3xl p-5 max-w-sm w-full space-y-3 shadow-2xl">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-[10px] font-extrabold uppercase text-[#00b14f]">Atención Inmediata</p>
+        <h3 class="text-sm font-black">🎧 Soporte TaxiGo</h3>
+      </div>
+      <button type="button" onclick="document.getElementById('public-support-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/10 text-xs font-bold">✕</button>
+    </div>
+    <input type="text" id="pub-sup-name" required placeholder="Tu Nombre y Apellido *" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white" />
+    <input type="tel" id="pub-sup-phone" required placeholder="Tu Teléfono de contacto *" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white" />
+    <textarea id="pub-sup-msg" rows="3" required placeholder="Explica tu problema o consulta..." class="w-full p-3 rounded-xl bg-white/10 border border-white/15 text-xs text-white"></textarea>
+    <div class="grid grid-cols-2 gap-2">
+      <button type="button" onclick="openSupportWhatsapp()" class="py-3 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold">📲 Ir a WhatsApp</button>
+      <button type="submit" class="py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow">Enviar al Panel</button>
+    </div>
+  </form>
+</div>
+
+<!-- MODAL ACCESO SECRETO DUEÑO (5 TOQUES) -->
+<div id="owner-secret-login-modal" class="hidden fixed inset-0 z-[99] bg-black/85 flex items-center justify-center p-4">
+  <form onsubmit="handleOwnerSecretLogin(event)" class="bg-[#1a1d27] border border-white/15 text-white rounded-3xl p-5 max-w-sm w-full space-y-3.5 shadow-2xl">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-[10px] font-extrabold uppercase text-[#00b14f]">Acceso Administrador</p>
+        <h3 class="text-sm font-black">Panel Central TaxiGo</h3>
+      </div>
+      <button type="button" onclick="document.getElementById('owner-secret-login-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/10 text-xs font-bold">✕</button>
+    </div>
+    <div>
+      <label class="text-[11px] font-bold text-gray-300">Correo de Administrador</label>
+      <input type="email" id="owner-secret-email" required placeholder="admin@correo.com" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white" />
+    </div>
+    <div>
+      <label class="text-[11px] font-bold text-gray-300">Contraseña</label>
+      <div class="relative mt-1">
+        <input type="password" id="owner-secret-pass" required placeholder="••••••••" class="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-white/10 border border-white/15 text-xs text-white" />
+        <button type="button" onclick="togglePassVisibility('owner-secret-pass', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-300 font-bold px-1">👁️</button>
+      </div>
+    </div>
+    <button type="submit" id="btn-owner-secret-submit" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow-lg">Entrar al Panel</button>
+  </form>
+</div>
+
+<div id="global-toast" class="hidden fixed top-16 left-4 right-4 mx-auto max-w-sm z-[9999] px-4 py-2.5 rounded-2xl bg-[#11131a] text-white text-xs font-extrabold shadow-2xl border border-white/15 text-center leading-snug"></div>
+
+<script src="firebase-core.js"></script>
+<script src="tarifas-rutas.js"></script>
+<script>
+  function toggleAuthTab(tab) {
+    const fLogin = document.getElementById('form-login');
+    const fReg = document.getElementById('form-register');
+    const tLogin = document.getElementById('tab-login');
+    const tReg = document.getElementById('tab-register');
+    if (tab === 'login') {
+      fLogin.classList.remove('hidden'); fReg.classList.add('hidden');
+      tLogin.className = 'py-2.5 rounded-xl bg-[#00b14f] text-white text-xs font-extrabold transition';
+      tReg.className = 'py-2.5 rounded-xl text-gray-300 text-xs font-extrabold transition';
+    } else {
+      fLogin.classList.add('hidden'); fReg.classList.remove('hidden');
+      tReg.className = 'py-2.5 rounded-xl bg-[#00b14f] text-white text-xs font-extrabold transition';
+      tLogin.className = 'py-2.5 rounded-xl text-gray-300 text-xs font-extrabold transition';
     }
+  }
 
-    function cambiarModoAuth(modo) {
-      document.getElementById('auth-msg').classList.add('hidden');
-      const esLogin = modo === 'login';
-      document.getElementById('form-login').classList.toggle('hidden', !esLogin);
-      document.getElementById('form-register').classList.toggle('hidden', esLogin);
-
-      document.getElementById('tab-login').className = esLogin
-        ? 'py-2 rounded-lg text-sm font-semibold bg-emerald-500 text-slate-950 transition'
-        : 'py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition';
-      document.getElementById('tab-register').className = !esLogin
-        ? 'py-2 rounded-lg text-sm font-semibold bg-emerald-500 text-slate-950 transition'
-        : 'py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition';
+  function selectRegisterRole(role) {
+    document.getElementById('reg-role').value = role;
+    const btnP = document.getElementById('role-btn-passenger');
+    const btnD = document.getElementById('role-btn-driver');
+    const drvFields = document.getElementById('driver-register-fields');
+    if (role === 'driver') {
+      btnD.className = 'py-2.5 rounded-xl bg-[#00b14f] text-white text-xs font-extrabold border border-[#00b14f]';
+      btnP.className = 'py-2.5 rounded-xl bg-white/10 text-gray-300 text-xs font-extrabold border border-white/15';
+      drvFields.classList.remove('hidden');
+    } else {
+      btnP.className = 'py-2.5 rounded-xl bg-[#00b14f] text-white text-xs font-extrabold border border-[#00b14f]';
+      btnD.className = 'py-2.5 rounded-xl bg-white/10 text-gray-300 text-xs font-extrabold border border-white/15';
+      drvFields.classList.add('hidden');
     }
+  }
 
-    function toggleCamposConductor() {
-      const esConductor = document.getElementById('reg-role').value === 'driver';
-      document.getElementById('driver-extra-fields').classList.toggle('hidden', !esConductor);
+  let secretTapCount = 0, secretTapTimer = null;
+  function handleSecretOwnerTap() {
+    secretTapCount++;
+    clearTimeout(secretTapTimer);
+    secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 2200);
+    if (secretTapCount >= 5) {
+      secretTapCount = 0;
+      document.getElementById('owner-secret-email').value = '';
+      document.getElementById('owner-secret-pass').value = '';
+      document.getElementById('owner-secret-login-modal').classList.remove('hidden');
     }
+  }
 
-    function comprimirFoto(inputId) {
-      return new Promise((resolve) => {
-        const input = document.getElementById(inputId);
-        if (!input || !input.files || !input.files[0]) {
-          resolve('');
-          return;
-        }
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            const max = 600;
-            let w = img.width;
-            let h = img.height;
-            if (w > max || h > max) {
-              if (w > h) { h = Math.round(h * max / w); w = max; }
-              else { w = Math.round(w * max / h); h = max; }
-            }
-            canvas.width = w;
-            canvas.height = h;
-            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL('image/jpeg', 0.60));
-          };
-          img.onerror = () => resolve('');
-          img.src = ev.target.result;
-        };
-        reader.onerror = () => resolve('');
-        reader.readAsDataURL(input.files[0]);
-      });
+  async function handleOwnerSecretLogin(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btn-owner-secret-submit');
+    const email = document.getElementById('owner-secret-email').value.trim().toLowerCase();
+    const pass = document.getElementById('owner-secret-pass').value;
+    btn.disabled = true;
+    btn.textContent = 'Verificando credenciales...';
+    isAuthFlowBusy = true;
+
+    try {
+      const cred = await auth.signInWithEmailAndPassword(email, pass);
+      if (cred.user && cred.user.uid === OWNER_UID) {
+        appState.activeUserId = OWNER_UID;
+        appState.viewModeOverride = null;
+        saveLocalOnly();
+        window.location.href = 'dueno.html';
+      } else {
+        await auth.signOut();
+        appState.activeUserId = null;
+        saveLocalOnly();
+        showToast('Esta cuenta no tiene permisos de dueño');
+      }
+    } catch (err) {
+      showToast('Correo o contraseña de administrador incorrectos');
+    } finally {
+      isAuthFlowBusy = false;
+      btn.disabled = false;
+      btn.textContent = 'Entrar al Panel';
     }
+  }
 
-    async function iniciarSesion(e) {
-      e.preventDefault();
-      const btn = document.getElementById('btn-login');
-      btn.disabled = true;
-      btn.textContent = 'Verificando...';
-      document.getElementById('auth-msg').classList.add('hidden');
+  async function handleLogin(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btn-submit-login');
+    const email = document.getElementById('login-email').value.trim().toLowerCase();
+    const pass = document.getElementById('login-pass').value;
 
-      try {
-        const email = document.getElementById('login-email').value.trim();
-        const pass = document.getElementById('login-pass').value;
-        const cred = await auth.signInWithEmailAndPassword(email, pass);
+    btn.disabled = true;
+    btn.textContent = 'Verificando...';
+    isAuthFlowBusy = true;
 
-        const snap = await db.ref('users/' + cred.user.uid).once('value');
-        redirigirPorRol(cred.user.uid, snap.val());
-      } catch (err) {
-        mostrarError('Correo o contraseña incorrectos.');
-        btn.disabled = false;
-        btn.textContent = 'Entrar a TaxiGo';
+    try {
+      const cred = await auth.signInWithEmailAndPassword(email, pass);
+      const uid = cred.user.uid;
+
+      if (uid === OWNER_UID) {
+        appState.activeUserId = OWNER_UID;
+        appState.viewModeOverride = null;
+        saveLocalOnly();
+        window.location.href = 'dueno.html';
+        return;
+      }
+
+      let user = await cloudGet('users/' + uid);
+      if (!user || !user.id) {
+        user = appState.users.find(u => u.id === uid) || null;
+      } else {
+        const idx = appState.users.findIndex(u => u.id === uid);
+        if (idx >= 0) appState.users[idx] = user;
+        else appState.users.push(user);
+      }
+
+      if (!user) {
+        await auth.signOut();
+        appState.activeUserId = null;
+        saveLocalOnly();
+        return showToast('Perfil no encontrado. Regístrate o contacta Soporte');
+      }
+      if (user.blocked) {
+        await auth.signOut();
+        appState.activeUserId = null;
+        saveLocalOnly();
+        return showToast('Cuenta suspendida por administración');
+      }
+
+      appState.activeUserId = uid;
+      appState.viewModeOverride = null;
+      saveLocalOnly();
+      routeUserScreen();
+    } catch (err) {
+      showToast('Correo o contraseña incorrectos');
+    } finally {
+      isAuthFlowBusy = false;
+      btn.disabled = false;
+      btn.textContent = 'Entrar a TaxiGo';
+    }
+  }
+
+  async function handleRegister(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btn-submit-register');
+    const role = document.getElementById('reg-role').value;
+    const name = document.getElementById('reg-name').value.trim();
+    const email = document.getElementById('reg-email').value.trim().toLowerCase();
+    const phone = document.getElementById('reg-phone').value.trim();
+    const pass = document.getElementById('reg-pass').value.trim();
+    const cedulaNum = document.getElementById('reg-cedula-num').value.trim().toUpperCase();
+    const cedulaFile = document.getElementById('reg-cedula-photo').files[0];
+    const selfieFile = document.getElementById('reg-selfie-photo').files[0];
+
+    if (pass.length < 6) return showToast('La contraseña debe tener al menos 6 caracteres');
+    if (!cedulaNum || !cedulaFile || !selfieFile) return showToast('Ingresa cédula, foto de cédula y selfie');
+
+    let vehicleType = '', vehicleModel = '', plate = '';
+    let fPlaca = null, fCi = null, fCarnet = null, fLic = null, fMed = null, fRcv = null;
+
+    if (role === 'driver') {
+      vehicleType = document.getElementById('reg-vehicle-type').value;
+      vehicleModel = document.getElementById('reg-vehicle-model').value.trim();
+      plate = document.getElementById('reg-plate').value.trim().toUpperCase();
+
+      fPlaca = document.getElementById('doc-placa-img').files[0];
+      fCi = document.getElementById('doc-ci').files[0];
+      fCarnet = document.getElementById('doc-carnet').files[0];
+      fLic = document.getElementById('doc-licencia').files[0];
+      fMed = document.getElementById('doc-medica').files[0];
+      fRcv = document.getElementById('doc-rcv').files[0];
+
+      if (!vehicleModel || !plate || !fPlaca || !fCi || !fCarnet || !fLic || !fMed || !fRcv) {
+        return showToast('Completa datos del vehículo y los 6 documentos');
       }
     }
 
-    async function registrarUsuario(e) {
-      e.preventDefault();
-      const role = document.getElementById('reg-role').value;
-      const btn = document.getElementById('btn-register');
-      document.getElementById('auth-msg').classList.add('hidden');
+    btn.disabled = true;
+    btn.textContent = 'Subiendo documentos y creando cuenta...';
+    isAuthFlowBusy = true;
+
+    try {
+      const [cedulaImg, selfieImg] = await Promise.all([
+        fileToCompressedDataUrl(cedulaFile, 440, 0.60),
+        fileToCompressedDataUrl(selfieFile, 360, 0.60)
+      ]);
+
+      let driverDocs = null;
+      let vehicles = [];
 
       if (role === 'driver') {
-        const faltan = [
-          'reg-photo-profile',
-          'reg-photo-cedula',
-          'reg-photo-licencia',
-          'reg-photo-medica',
-          'reg-photo-titulo',
-          'reg-photo-rcv',
-          'reg-photo-vehicle'
-        ].some((id) => !document.getElementById(id).files[0]);
+        const [placaImg, ciDocImg, carnetImg, licenciaImg, medicaImg, rcvImg] = await Promise.all([
+          fileToCompressedDataUrl(fPlaca, 480, 0.60),
+          fileToCompressedDataUrl(fCi, 480, 0.60),
+          fileToCompressedDataUrl(fCarnet, 480, 0.60),
+          fileToCompressedDataUrl(fLic, 480, 0.60),
+          fileToCompressedDataUrl(fMed, 480, 0.60),
+          fileToCompressedDataUrl(fRcv, 480, 0.60)
+        ]);
 
-        if (faltan) {
-          mostrarError('Debes subir las 7 fotos: Perfil, Cédula, Licencia, Carta Médica, Título, RCV y Vehículo con Placa.');
-          return;
-        }
+        driverDocs = { placaImg, ci: ciDocImg, carnet: carnetImg, licencia: licenciaImg, medica: medicaImg, rcv: rcvImg };
+        vehicles = [{ id: 'veh-' + Date.now(), type: vehicleType, model: vehicleModel, plate: plate, docs: driverDocs, approved: false }];
       }
 
-      btn.disabled = true;
-      btn.textContent = 'Subiendo documentos y creando cuenta...';
+      const cred = await auth.createUserWithEmailAndPassword(email, pass);
+      const uid = cred.user.uid;
 
-      try {
-        const email = document.getElementById('reg-email').value.trim();
-        const pass = document.getElementById('reg-pass').value;
+      const newUser = {
+        id: uid,
+        role, name, email, phone,
+        cedula: cedulaNum,
+        cedulaImg, selfieImg,
+        approved: false,
+        blocked: false,
+        online: true,
+        vehicleType, vehicleModel, plate,
+        activeVehicleType: vehicleType,
+        vehicles,
+        docs: driverDocs,
+        tripsCount: 0,
+        earnedUsd: 0,
+        debtUsd: 0,
+        lat: null,
+        lng: null,
+        createdAt: new Date().toLocaleString()
+      };
 
-        const photoProfile = await comprimirFoto('reg-photo-profile');
-        let docsConductor = {};
+      const ok = await cloudPut('users/' + uid, newUser);
+      if (!ok) {
+        try { await cred.user.delete(); } catch (delErr) {}
+        return showToast('Error guardando perfil en la nube.');
+      }
 
-        if (role === 'driver') {
-          docsConductor = {
-            vehicleType: document.getElementById('reg-veh-type').value,
-            plate: document.getElementById('reg-plate').value.trim().toUpperCase(),
-            vehicleModel: document.getElementById('reg-veh-model').value.trim(),
-            photoCedula: await comprimirFoto('reg-photo-cedula'),
-            photoLicencia: await comprimirFoto('reg-photo-licencia'),
-            photoMedica: await comprimirFoto('reg-photo-medica'),
-            photoTitulo: await comprimirFoto('reg-photo-titulo'),
-            photoRcv: await comprimirFoto('reg-photo-rcv'),
-            photoVehicle: await comprimirFoto('reg-photo-vehicle')
-          };
-        }
+      appState.users = appState.users.filter(x => x.id !== uid);
+      appState.users.push(newUser);
+      appState.activeUserId = uid;
+      appState.viewModeOverride = null;
+      saveLocalOnly();
+      routeUserScreen();
+    } catch (err) {
+      if (err && err.code === 'auth/email-already-in-use') showToast('Ese correo ya tiene una cuenta');
+      else showToast('No se pudo registrar: ' + (err.message || 'Verifica los datos'));
+    } finally {
+      isAuthFlowBusy = false;
+      btn.disabled = false;
+      btn.textContent = 'Registrarme';
+    }
+  }
 
-        const cred = await auth.createUserWithEmailAndPassword(email, pass);
-        const uid = cred.user.uid;
+  function routeUserScreen() {
+    const user = getActiveUser();
+    if (!user) {
+      document.getElementById('screen-pending').classList.add('hidden');
+      document.getElementById('screen-auth').classList.remove('hidden');
+      return;
+    }
 
-        const nuevoPerfil = {
-          name: document.getElementById('reg-name').value.trim(),
-          cedula: document.getElementById('reg-cedula').value.trim().toUpperCase(),
-          phone: document.getElementById('reg-phone').value.trim(),
-          email,
-          role,
-          photoProfile,
-          ...docsConductor,
-          approved: role === 'passenger',
-          blocked: false,
-          online: false,
-          createdAt: Date.now()
-        };
+    const effRole = getEffectiveRole(user);
 
-        await db.ref('users/' + uid).set(nuevoPerfil);
-        redirigirPorRol(uid, nuevoPerfil);
-      } catch (err) {
-        mostrarError('No se pudo registrar: verifica que el correo no esté ya en uso.');
-        btn.disabled = false;
-        btn.textContent = 'Crear Cuenta';
+    if (effRole === 'owner') {
+      window.location.href = 'dueno.html';
+      return;
+    }
+
+    if (user.blocked) {
+      showToast('Cuenta suspendida por administración');
+      logoutApp();
+      return;
+    }
+
+    if (!user.approved) {
+      document.getElementById('screen-auth').classList.add('hidden');
+      document.getElementById('pending-user-msg').textContent =
+        'Hola ' + user.name + ', tu registro como ' + (user.role === 'driver' ? 'Conductor' : 'Pasajero') + ' fue recibido. El dueño de TaxiGo debe autorizar tu cuenta para poder ingresar.';
+      document.getElementById('screen-pending').classList.remove('hidden');
+      return;
+    }
+
+    if (effRole === 'driver') {
+      window.location.href = 'conductor.html';
+    } else {
+      window.location.href = 'pasajero.html';
+    }
+  }
+
+  async function checkApprovalStatus() {
+    const id = appState.activeUserId;
+    if (!id || id === OWNER_UID) return;
+    showToast('Consultando servidor...');
+    const remoteUser = await cloudGet('users/' + id);
+    if (remoteUser && remoteUser.id) {
+      const idx = appState.users.findIndex(u => u.id === id);
+      if (idx >= 0) appState.users[idx] = remoteUser;
+      else appState.users.push(remoteUser);
+      saveLocalOnly();
+      if (remoteUser.approved) {
+        notifyUserEvent('¡Cuenta autorizada!', 'msg');
+        return routeUserScreen();
       }
     }
-  </script>
+    showToast('Aún pendiente de autorización del dueño');
+  }
+
+  function openForgotPasswordModal() {
+    document.getElementById('forgot-email-input').value = document.getElementById('login-email')?.value.trim() || '';
+    document.getElementById('forgot-password-modal').classList.remove('hidden');
+  }
+
+  async function sendRealPasswordResetEmail(e) {
+    e.preventDefault();
+    const email = document.getElementById('forgot-email-input').value.trim().toLowerCase();
+    const btn = document.getElementById('btn-send-reset-email');
+    if (!email) return;
+    btn.disabled = true;
+    btn.textContent = 'Enviando enlace...';
+    try {
+      await auth.sendPasswordResetEmail(email);
+      document.getElementById('forgot-password-modal').classList.add('hidden');
+      showToast('✉️ Enlace enviado a ' + email + '. Revisa tu bandeja o Spam');
+    } catch (err) {
+      showToast('No se pudo enviar el correo: ' + (err.message || 'Verifica el correo'));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '✉️ Enviar enlace a mi correo';
+    }
+  }
+
+  function openPublicSupportModal() {
+    document.getElementById('pub-sup-name').value = '';
+    document.getElementById('pub-sup-phone').value = '';
+    document.getElementById('pub-sup-msg').value = '';
+    document.getElementById('public-support-modal').classList.remove('hidden');
+  }
+
+  async function sendPublicSupportTicket(e) {
+    e.preventDefault();
+    const name = document.getElementById('pub-sup-name').value.trim();
+    const phone = document.getElementById('pub-sup-phone').value.trim();
+    const text = document.getElementById('pub-sup-msg').value.trim();
+    if (!name || !phone || !text) return;
+
+    const guestId = 'guest-' + phone.replace(/\D/g, '');
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const msgObj = {
+      id: 'sup-' + Date.now(),
+      fromRole: 'guest',
+      senderId: guestId,
+      senderInfo: { userId: guestId, name, role: 'guest', phone, cedula: 'Sin sesión' },
+      text,
+      time: timeStr,
+      ts: Date.now()
+    };
+
+    const threadObj = {
+      userId: guestId,
+      userInfo: { userId: guestId, name, role: 'guest', phone, cedula: 'Sin sesión' },
+      messages: { [msgObj.id]: msgObj },
+      unreadForOwner: true,
+      unreadForUser: false,
+      lastMessage: text,
+      lastTime: timeStr,
+      lastTs: msgObj.ts
+    };
+
+    try {
+      await fetch(DB_BASE_URL + '/supportThreads/' + guestId + '.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(threadObj)
+      });
+    } catch (err) {}
+
+    document.getElementById('public-support-modal').classList.add('hidden');
+    showToast('✅ Mensaje enviado al Dueño');
+  }
+
+  function openTermsPublicModal(mode) {
+    document.getElementById('modal-public-terms')?.remove();
+    const isMission = mode === 'mission';
+    const title = isMission ? '🎯 Misión y Visión · TaxiGo' : '📜 Términos y Condiciones';
+    const content = isMission ? (appState.appMeta.missionVision || DEFAULT_MISSION_TEXT) : (appState.appMeta.terms || DEFAULT_TERMS_TEXT);
+    document.body.insertAdjacentHTML('beforeend',
+      '<div id="modal-public-terms" class="fixed inset-0 z-[90] bg-black/80 flex items-center justify-center p-4">' +
+        '<div class="bg-white text-[#11131a] rounded-3xl p-5 max-w-md w-full space-y-3 shadow-2xl max-h-[82vh] flex flex-col">' +
+          '<div class="flex items-center justify-between"><h3 class="text-sm font-black">' + title + '</h3><button type="button" onclick="document.getElementById(\'modal-public-terms\').remove()" class="w-8 h-8 rounded-full bg-gray-100 text-xs font-bold">✕</button></div>' +
+          '<div class="overflow-y-auto text-xs text-gray-700 whitespace-pre-line leading-relaxed flex-1">' + content + '</div>' +
+          '<button type="button" onclick="document.getElementById(\'modal-public-terms\').remove()" class="w-full py-3 rounded-2xl bg-[#11131a] text-white text-xs font-extrabold">Entendido</button>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  loadLocalSession();
+  auth.onAuthStateChanged(async user => {
+    if (isAuthFlowBusy) return;
+    if (user) {
+      appState.activeUserId = user.uid;
+      saveLocalOnly();
+      if (user.uid !== OWNER_UID) {
+        const directProfile = await cloudGet('users/' + user.uid);
+        if (directProfile && directProfile.id) {
+          const idx = appState.users.findIndex(u => u.id === user.uid);
+          if (idx >= 0) appState.users[idx] = directProfile;
+          else appState.users.push(directProfile);
+          saveLocalOnly();
+        }
+      }
+      routeUserScreen();
+    } else if (appState.activeUserId) {
+      appState.activeUserId = null;
+      appState.viewModeOverride = null;
+      saveLocalOnly();
+      routeUserScreen();
+    }
+  });
+</script>
 </body>
 </html>
