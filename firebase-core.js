@@ -1,358 +1,315 @@
-// firebase-core.js · Núcleo Firebase y sesión para TaxiGo
-
-const FB_CFG_KEY = 'taxigo_firebase_config_v1';
-const STATE_KEY = 'taxigo_local_state_v1';
-
-// Pon aquí tus datos de Firebase si aún no están guardados en el navegador
-const FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  databaseURL: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+// firebase-core.js — Núcleo compartido de TaxiGo (taxigo-ojeda)
+const firebaseConfig = {
+  apiKey: "AIzaSyCeen82DDXDg-wp2BWfnErEAtrDmjiZq8w",
+  authDomain: "taxigo-ojeda.firebaseapp.com",
+  databaseURL: "https://taxigo-ojeda-default-rtdb.firebaseio.com",
+  projectId: "taxigo-ojeda",
+  storageBucket: "taxigo-ojeda.firebasestorage.app",
+  messagingSenderId: "555461919124",
+  appId: "1:555461919124:web:74b9bfbc580e869895cf81"
 };
 
-function readConfig() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(FB_CFG_KEY) || 'null');
-    if (saved && saved.apiKey) return saved;
-  } catch (_) {}
-  return FIREBASE_CONFIG;
+if (!firebase.apps.length) {
+  firebase.initializeApp(firebaseConfig);
 }
 
-function saveFirebaseConfig(cfg) {
-  try {
-    localStorage.setItem(FB_CFG_KEY, JSON.stringify(cfg));
-  } catch (_) {}
-}
+const auth = firebase.auth();
+auth.languageCode = 'es';
 
-const cfg = readConfig();
+const DB_BASE_URL = "https://taxigo-ojeda-default-rtdb.firebaseio.com";
+const OWNER_UID = "9ZBIUfBl1VX6ubsQA6m0wcCu68u2";
+const STORAGE_KEY = 'taxigo_ojeda_v14_email';
 
-let app = null;
-let auth = null;
-let rtdb = null;
+const DEFAULT_TERMS_TEXT =
+  '1. ALCANCE DEL SERVICIO: TaxiGo actúa como plataforma tecnológica de intermediación que conecta a pasajeros y remitentes con conductores independientes de motocicletas y vehículos en Ciudad Ojeda y zonas cercanas.\n\n' +
+  '2. VERIFICACIÓN DE IDENTIDAD: Todo usuario y conductor debe registrarse con datos reales, cédula vigente, selfie en vivo y documentos del vehículo (placa, carnet, licencia, carta médica y RCV). La administración se reserva el derecho de aprobar, pausar o dar de baja cuentas con datos inconsistentes.\n\n' +
+  '3. TARIFAS Y RECARGOS: Los montos se calculan automáticamente según distancia GPS y horario (tarifa diurna desde 6:00 a.m., +25% de 7:00 p.m. a 9:00 p.m., +50% de 9:00 p.m. a 12:00 a.m. y +75% de 12:00 a.m. a 6:00 a.m.). El pasajero debe confirmar el método de pago antes de solicitar.\n\n' +
+  '4. ENVÍOS Y ENCOMIENDAS: En servicios Express queda estrictamente prohibido enviar dinero en efectivo sin declarar, sustancias ilícitas, armas, explosivos o mercancía de procedencia ilegal. El remitente es responsable del contenido declarado.\n\n' +
+  '5. LIQUIDACIÓN DE COMISIONES: Los conductores se comprometen a reportar y liquidar puntualmente el porcentaje de comisión acordado mediante Pago Móvil oficial de TaxiGo.\n\n' +
+  '6. SEGURIDAD Y CANCELACIONES: El uso de casco protector es obligatorio en traslados en moto. Las cancelaciones reiteradas sin justificación válida pueden generar suspensión temporal de la cuenta.';
 
-if (typeof firebase !== 'undefined') {
-  try {
-    if (!firebase.apps.length) {
-      app = firebase.initializeApp(
-        cfg.apiKey && cfg.projectId
-          ? cfg
-          : {
-              apiKey: "AIzaSyDemoKeyTaxiGo",
-              authDomain: "taxigo-app.firebaseapp.com",
-              databaseURL: "https://taxigo-app-default-rtdb.firebaseio.com",
-              projectId: "taxigo-app"
-            }
-      );
-    } else {
-      app = firebase.app();
-    }
-    if (typeof firebase.auth === 'function') auth = firebase.auth();
-    if (typeof firebase.database === 'function' && cfg.databaseURL) rtdb = firebase.database();
-  } catch (err) {
-    console.warn('Firebase init:', err);
-  }
-}
+const DEFAULT_MISSION_TEXT =
+  '🎯 MISIÓN\nBrindar a los habitantes y comercios de Ciudad Ojeda una plataforma de movilidad urbana y envíos express rápida, segura y accesible, conectando a pasajeros con conductores verificados mediante tecnología confiable y tarifas justas.\n\n' +
+  '🚀 VISIÓN\nConsolidarnos como la aplicación líder de mototaxis, traslados y logística ligera en la Costa Oriental del Lago y Venezuela, destacando por la seguridad de nuestros usuarios, el respaldo a nuestros conductores y la innovación continua.';
 
-var db = rtdb;
-
-window.appState = window.appState || {
-  activeUserId: null,
+let appState = {
+  bcvRate: 45.00,
+  commissionPct: 10,
+  ownerActionPin: '2026',
+  tariffs: { motoMin: 1.10, motoKm: 0.75, carroMin: 2.80, carroKm: 1.15, envioMin: 1.10, envioKm: 0.75 },
+  appMeta: {
+    name: 'TaxiGo',
+    city: 'Ciudad Ojeda, Zulia, Venezuela',
+    supportWhatsapp: '0412-0000000',
+    emergencyPhone: '911',
+    terms: DEFAULT_TERMS_TEXT,
+    missionVision: DEFAULT_MISSION_TEXT
+  },
+  ownerPayment: { bank: 'Banco de Venezuela (0102)', phone: '0412-0000000', ci: 'V-00000000', name: 'Administración TaxiGo' },
+  driverBroadcast: null,
   users: [],
   trips: [],
-  commissionPct: 10,
-  ownerPayment: { bank: '', phone: '', ci: '' },
-  appMeta: { terms: '', supportWhatsapp: '' },
+  commissionReports: [],
+  profileRequests: [],
+  supportThreads: {},
+  activeUserId: null,
   viewModeOverride: null
 };
 
-function saveLocalOnly() {
+let isAuthFlowBusy = false;
+
+async function getFreshAuthToken() {
+  const cu = auth.currentUser;
+  if (!cu) return '';
+  try { return await cu.getIdToken(false); } catch (e) { return ''; }
+}
+
+async function buildAuthDbUrl(path, extraParams) {
+  const cleanPath = String(path || '').replace(/^\/+/, '');
+  const base = DB_BASE_URL + '/' + cleanPath + '.json';
+  const tok = await getFreshAuthToken();
+  const qs = [];
+  if (tok) qs.push('auth=' + encodeURIComponent(tok));
+  if (extraParams) qs.push(extraParams);
+  return qs.length ? base + '?' + qs.join('&') : base;
+}
+
+async function cloudPut(path, data) {
   try {
-    localStorage.setItem(STATE_KEY, JSON.stringify(window.appState));
-  } catch (_) {}
+    const url = await buildAuthDbUrl(path);
+    const res = await fetch(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    return res.ok;
+  } catch (e) { return false; }
+}
+
+async function cloudPatch(path, data) {
+  try {
+    const url = await buildAuthDbUrl(path);
+    const res = await fetch(url, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    return res.ok;
+  } catch (e) { return false; }
+}
+
+async function cloudDelete(path) {
+  try {
+    const url = await buildAuthDbUrl(path);
+    await fetch(url, { method: 'DELETE' });
+  } catch (e) {}
+}
+
+async function cloudGet(path) {
+  try {
+    const url = await buildAuthDbUrl(path, 't=' + Date.now());
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (e) { return null; }
 }
 
 function loadLocalSession() {
   try {
-    const raw = localStorage.getItem(STATE_KEY);
+    const savedId = localStorage.getItem(STORAGE_KEY + '_activeId');
+    const savedMode = localStorage.getItem(STORAGE_KEY + '_viewMode');
+    if (savedId) appState.activeUserId = savedId;
+    if (savedMode) appState.viewModeOverride = savedMode;
+    const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object') {
-        window.appState = Object.assign({}, window.appState, parsed);
-      }
+      appState = Object.assign(appState, parsed);
+      appState.activeUserId = savedId || null;
+      appState.viewModeOverride = savedMode || null;
     }
-  } catch (_) {}
+  } catch (e) {}
+}
 
-  if (!Array.isArray(window.appState.users)) window.appState.users = [];
-  if (!Array.isArray(window.appState.trips)) window.appState.trips = [];
+function saveLocalOnly() {
+  try {
+    if (appState.activeUserId) localStorage.setItem(STORAGE_KEY + '_activeId', appState.activeUserId);
+    else localStorage.removeItem(STORAGE_KEY + '_activeId');
+    if (appState.viewModeOverride) localStorage.setItem(STORAGE_KEY + '_viewMode', appState.viewModeOverride);
+    else localStorage.removeItem(STORAGE_KEY + '_viewMode');
+    const copy = Object.assign({}, appState);
+    delete copy.activeUserId;
+    delete copy.viewModeOverride;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(copy));
+  } catch (e) {}
+}
 
-  if (auth && auth.currentUser) {
+async function syncFromCloud(onUpdatedCallback) {
+  try {
     const cu = auth.currentUser;
-    const match = window.appState.users.find(
-      u => u.id === cu.uid || u.uid === cu.uid ||
-      (u.email && cu.email && u.email.toLowerCase() === cu.email.toLowerCase())
-    );
-    if (match) {
-      window.appState.activeUserId = match.id;
-    } else if (!window.appState.activeUserId) {
-      window.appState.activeUserId = cu.uid;
+    const cfg = await cloudGet('config');
+    if (cfg && typeof cfg === 'object') {
+      if (cfg.bcvRate) appState.bcvRate = cfg.bcvRate;
+      if (cfg.commissionPct !== undefined) appState.commissionPct = cfg.commissionPct;
+      if (cfg.ownerActionPin) appState.ownerActionPin = String(cfg.ownerActionPin);
+      if (cfg.tariffs) appState.tariffs = Object.assign(appState.tariffs, cfg.tariffs);
+      if (cfg.appMeta) appState.appMeta = Object.assign(appState.appMeta, cfg.appMeta);
+      if (cfg.ownerPayment) appState.ownerPayment = cfg.ownerPayment;
+      appState.driverBroadcast = cfg.driverBroadcast || null;
     }
-  }
 
-  if (!window.appState.activeUserId && window.appState.users.length > 0) {
-    const owner = window.appState.users.find(u => u.role === 'owner' || u.isOwner === true);
-    window.appState.activeUserId = (owner || window.appState.users[0]).id;
-  }
+    if (!cu) return;
 
-  saveLocalOnly();
+    const [usersData, tripsData, commData, supData] = await Promise.all([
+      cloudGet('users'),
+      cloudGet('trips'),
+      cloudGet('commissionReports'),
+      cloudGet('supportThreads')
+    ]);
+
+    if (usersData && typeof usersData === 'object') {
+      appState.users = Object.values(usersData).filter(u => u && u.id);
+    } else if (usersData === null) {
+      appState.users = [];
+    }
+
+    if (tripsData && typeof tripsData === 'object') {
+      appState.trips = Object.values(tripsData).filter(t => t && t.id).reverse();
+    } else if (tripsData === null) {
+      appState.trips = [];
+    }
+
+    if (commData && typeof commData === 'object') {
+      appState.commissionReports = Object.values(commData).filter(r => r && r.id).reverse();
+    }
+
+    if (supData && typeof supData === 'object') {
+      appState.supportThreads = supData;
+      const extractedReqs = Object.values(supData)
+        .filter(th => th && th.profileRequest && th.profileRequest.id)
+        .map(th => th.profileRequest);
+      appState.profileRequests = extractedReqs.reverse();
+    } else if (supData === null) {
+      appState.supportThreads = {};
+      appState.profileRequests = [];
+    }
+
+    saveLocalOnly();
+    if (typeof onUpdatedCallback === 'function') onUpdatedCallback();
+  } catch (e) {}
 }
 
 function getActiveUser() {
-  const users = Array.isArray(window.appState.users) ? window.appState.users : [];
-  if (!users.length) return null;
-
-  if (window.appState.activeUserId) {
-    const byActive = users.find(u => u.id === window.appState.activeUserId || u.uid === window.appState.activeUserId);
-    if (byActive) return byActive;
+  if (!appState.activeUserId) return null;
+  if (appState.activeUserId === OWNER_UID || appState.activeUserId === 'OWNER') {
+    return { id: OWNER_UID, name: 'Dueño TaxiGo', role: 'owner', approved: true };
   }
-
-  if (auth && auth.currentUser) {
-    const cu = auth.currentUser;
-    const byAuth = users.find(
-      u => u.id === cu.uid || u.uid === cu.uid ||
-      (u.email && cu.email && u.email.toLowerCase() === cu.email.toLowerCase())
-    );
-    if (byAuth) return byAuth;
-  }
-
-  return users.find(u => u.role === 'owner' || u.isOwner === true) || users[0] || null;
+  return appState.users.find(u => u.id === appState.activeUserId) || null;
 }
 
-function getDriverActiveVehicle(user) {
-  if (!user) return { type: 'Moto', model: '', plate: '' };
-  return {
-    type: user.vehicleType || 'Moto',
-    model: user.vehicleModel || '',
-    plate: user.plate || ''
-  };
-}
-
-function cleanPath(p) {
-  return String(p || '').replace(/^\/+|\/+$/g, '');
-}
-
-async function cloudGet(path) {
-  const clean = cleanPath(path);
-  if (rtdb) {
-    try {
-      const snap = await rtdb.ref(clean).once('value');
-      return snap.val();
-    } catch (e) {
-      console.warn('cloudGet:', e);
-    }
+function getEffectiveRole(u) {
+  if (!u) return null;
+  if (u.role === 'owner' || u.id === OWNER_UID) return 'owner';
+  if (appState.viewModeOverride === 'passenger' || appState.viewModeOverride === 'driver') {
+    return appState.viewModeOverride;
   }
-  const parts = clean.split('/');
-  let cur = window.appState;
-  for (const part of parts) {
-    if (!cur || typeof cur !== 'object') return null;
-    cur = cur[part];
-  }
-  return cur ?? null;
-}
-
-async function cloudPut(path, value) {
-  const clean = cleanPath(path);
-  if (rtdb) {
-    try {
-      await rtdb.ref(clean).set(value);
-    } catch (e) {
-      console.warn('cloudPut:', e);
-    }
-  }
-  const parts = clean.split('/');
-  if (parts[0] === 'trips' && parts.length === 2 && value && value.id) {
-    const idx = window.appState.trips.findIndex(t => t.id === value.id);
-    if (idx >= 0) window.appState.trips[idx] = value;
-    else window.appState.trips.unshift(value);
-    saveLocalOnly();
-  } else if (parts[0] === 'users' && parts.length === 2 && value) {
-    const uid = parts[1];
-    const item = Object.assign({ id: uid }, value);
-    const idx = window.appState.users.findIndex(u => u.id === uid);
-    if (idx >= 0) window.appState.users[idx] = Object.assign({}, window.appState.users[idx], item);
-    else window.appState.users.push(item);
-    saveLocalOnly();
-  }
-}
-
-async function cloudPatch(path, patchObj) {
-  const clean = cleanPath(path);
-  if (rtdb) {
-    try {
-      await rtdb.ref(clean).update(patchObj);
-    } catch (e) {
-      console.warn('cloudPatch:', e);
-    }
-  }
-  const parts = clean.split('/');
-  if (parts[0] === 'users' && parts.length === 2) {
-    const u = window.appState.users.find(x => x.id === parts[1] || x.uid === parts[1]);
-    if (u) Object.assign(u, patchObj);
-  } else if (parts[0] === 'trips' && parts.length === 2) {
-    const t = window.appState.trips.find(x => x.id === parts[1]);
-    if (t) Object.assign(t, patchObj);
-  } else if (parts[0] === 'trips' && parts.length === 4 && parts[2] === 'chat') {
-    const t = window.appState.trips.find(x => x.id === parts[1]);
-    if (t && t.chat && t.chat[parts[3]]) Object.assign(t.chat[parts[3]], patchObj);
-  }
-  saveLocalOnly();
-}
-
-async function syncFromCloud(onDone) {
-  if (rtdb) {
-    try {
-      const [usersSnap, tripsSnap, cfgSnap] = await Promise.all([
-        rtdb.ref('users').once('value'),
-        rtdb.ref('trips').once('value'),
-        rtdb.ref('config').once('value')
-      ]);
-
-      const localUsers = Array.isArray(window.appState.users) ? window.appState.users : [];
-      const usersVal = usersSnap.val();
-      if (usersVal && typeof usersVal === 'object') {
-        const cloudList = Object.keys(usersVal).map(k => Object.assign({ id: k }, usersVal[k]));
-        const merged = [...cloudList];
-        for (const lu of localUsers) {
-          const exists = merged.some(
-            cu => cu.id === lu.id ||
-            (cu.email && lu.email && cu.email.toLowerCase() === lu.email.toLowerCase())
-          );
-          if (!exists) merged.push(lu);
-        }
-        window.appState.users = merged;
-      }
-
-      const tripsVal = tripsSnap.val();
-      if (tripsVal && typeof tripsVal === 'object') {
-        window.appState.trips = Object.keys(tripsVal)
-          .map(k => Object.assign({ id: k }, tripsVal[k]))
-          .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-      }
-
-      const cfgVal = cfgSnap.val();
-      if (cfgVal && typeof cfgVal === 'object') {
-        if (typeof cfgVal.commissionPct === 'number') window.appState.commissionPct = cfgVal.commissionPct;
-        if (cfgVal.ownerPayment) window.appState.ownerPayment = cfgVal.ownerPayment;
-        if (cfgVal.appMeta) window.appState.appMeta = cfgVal.appMeta;
-      }
-
-      saveLocalOnly();
-    } catch (e) {
-      console.warn('syncFromCloud:', e);
-    }
-  }
-  if (typeof onDone === 'function') onDone();
+  return u.role;
 }
 
 function showToast(msg) {
-  const el = document.getElementById('global-toast');
-  if (!el) return;
-  el.textContent = msg;
-  el.classList.remove('hidden');
-  clearTimeout(window.__toastTimer);
-  window.__toastTimer = setTimeout(() => {
-    el.classList.add('hidden');
-  }, 2600);
+  const t = document.getElementById('global-toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.add('hidden'), 3500);
 }
 
-function notifyUserEvent(msg) {
-  showToast(msg);
-  if (navigator.vibrate) {
-    try { navigator.vibrate([120, 60, 120]); } catch (_) {}
+function togglePassVisibility(inputId, btnEl) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  if (inp.type === 'password') {
+    inp.type = 'text';
+    if (btnEl) btnEl.textContent = '🙈';
+  } else {
+    inp.type = 'password';
+    if (btnEl) btnEl.textContent = '👁️';
   }
 }
 
-function triggerAlertTone() {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(880, ctx.currentTime);
-    gain.gain.setValueAtTime(0.08, ctx.currentTime);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.18);
-  } catch (_) {}
-}
-
-function dialPhoneNumber(phone) {
-  const clean = String(phone || '').replace(/[^\d+]/g, '');
-  if (!clean) {
-    showToast('Número no disponible');
-    return;
-  }
-  window.location.href = 'tel:' + clean;
-}
-
-function openExternalGoogleMaps(url) {
-  window.open(url, '_blank', 'noopener,noreferrer');
-}
-
-function openSupportWhatsapp() {
-  const num = String(window.appState?.appMeta?.supportWhatsapp || '').replace(/[^\d]/g, '');
-  if (!num) {
-    showToast('Soporte por chat disponible en la app');
-    return;
-  }
-  window.open('https://wa.me/' + num, '_blank', 'noopener,noreferrer');
-}
-
-async function copyTextToClipboard(text, okMsg = 'Copiado ✓') {
-  try {
-    await navigator.clipboard.writeText(String(text || ''));
-    showToast(okMsg);
-  } catch (_) {
-    showToast('No se pudo copiar');
-  }
-}
-
-function fileToCompressedDataUrl(file, maxSize = 400, quality = 0.75) {
+function fileToCompressedDataUrl(file, maxW = 480, quality = 0.65) {
   return new Promise(resolve => {
+    if (!file) return resolve('');
     const reader = new FileReader();
-    reader.onload = ev => {
+    reader.onload = e => {
       const img = new Image();
       img.onload = () => {
-        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
         const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const scale = Math.min(1, maxW / img.width);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
         resolve(canvas.toDataURL('image/jpeg', quality));
       };
-      img.onerror = () => resolve(null);
-      img.src = ev.target.result;
+      img.onerror = () => resolve('');
+      img.src = e.target.result;
     };
-    reader.onerror = () => resolve(null);
+    reader.onerror = () => resolve('');
     reader.readAsDataURL(file);
   });
 }
 
-async function logoutApp() {
-  try {
-    if (auth && typeof auth.signOut === 'function') {
-      await auth.signOut();
-    }
-  } catch (_) {}
-  window.appState.activeUserId = null;
-  window.appState.viewModeOverride = null;
-  saveLocalOnly();
-  window.location.href = 'index.html';
+function copyTextToClipboard(text, successMsg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text)
+      .then(() => showToast(successMsg || '¡Copiado al portapapeles! ✓'))
+      .catch(() => fallbackCopyText(text, successMsg));
+  } else {
+    fallbackCopyText(text, successMsg);
+  }
 }
+
+function fallbackCopyText(text, successMsg) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try {
+    document.execCommand('copy');
+    showToast(successMsg || '¡Copiado al portapapeles! ✓');
+  } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+function dialPhoneNumber(rawPhone) {
+  const clean = String(rawPhone || '').replace(/[^0-9+]/g, '');
+  if (!clean) return showToast('Número de teléfono no disponible');
+  window.location.href = 'tel:' + clean;
+}
+
+function openExternalGoogleMaps(url) {
+  try {
+    if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.openLink === 'function') {
+      window.Telegram.WebApp.openLink(url);
+    } else {
+      window.open(url, '_blank', 'noopener');
+    }
+  } catch (e) { window.open(url, '_blank'); }
+}
+
+function openSupportWhatsapp() {
+  const clean = (appState.appMeta.supportWhatsapp || '').replace(/[^0-9]/g, '');
+  const wa = clean.startsWith('0') ? '58' + clean.slice(1) : clean;
+  openExternalGoogleMaps('https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola Soporte TaxiGo, necesito ayuda.'));
+}
+
+async function logoutApp() {
+  try { await auth.signOut(); } catch (e) {}
+  appState.activeUserId = null;
+  appState.viewModeOverride = null;
+  localStorage.removeItem(STORAGE_KEY + '_activeId');
+  localStorage.removeItem(STORAGE_KEY + '_viewMode');
+  window.location.href = 'index.html';
+        }
