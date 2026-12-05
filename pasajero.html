@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Pasajero · TaxiGo</title>
-  <meta name="theme-color" content="#0d1117" />
+  <meta name="theme-color" content="#10141d" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -14,7 +14,7 @@
   <style>
     * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
     html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; }
-    #passenger-map {
+    #pas-map {
       position: fixed;
       inset: 0;
       width: 100vw;
@@ -28,178 +28,175 @@
     }
     .leaflet-container { z-index: 1 !important; width: 100% !important; height: 100% !important; }
     #pas-bottom-sheet {
-      background-color: #11161f !important;
+      background-color: #ffffff !important;
       opacity: 1 !important;
-      backdrop-filter: none !important;
-      -webkit-backdrop-filter: none !important;
       transition: max-height 0.22s ease, height 0.22s ease !important;
     }
-    .sheet-compact {
-      max-height: 52vh !important;
+    .pas-sheet-compact {
+      max-height: 56vh !important;
       height: auto !important;
     }
-    .sheet-full {
-      max-height: 94vh !important;
-      height: 94vh !important;
+    .pas-sheet-full {
+      max-height: 92vh !important;
+      height: 92vh !important;
     }
   </style>
 </head>
-<body class="bg-[#0d1117] text-white">
+<body class="bg-[#10141d] text-gray-900 select-none">
 
   <!-- MAPA FULL SCREEN -->
-  <div id="passenger-map"></div>
+  <div id="pas-map"></div>
 
   <!-- CABECERA FLOTANTE -->
   <header class="fixed top-3 left-3 right-3 z-30 flex items-center justify-between pointer-events-none">
-    <button type="button" onclick="openPasMenu()" class="pointer-events-auto px-3.5 py-2.5 rounded-2xl bg-[#11161f] border border-white/15 shadow-xl flex items-center gap-2 text-xs font-black text-white active:scale-95">
-      <span class="text-[#00b14f] text-base">☰</span> Cuenta
+    <button type="button" onclick="openPasAccountDrawer()" class="pointer-events-auto px-3.5 py-2.5 rounded-2xl bg-[#10141d]/95 border border-white/15 shadow-xl flex items-center gap-2 text-xs font-black text-white active:scale-95">
+      <span class="text-[#00b14f] text-base">☰</span> Menú
     </button>
 
-    <div class="pointer-events-auto px-3.5 py-2 rounded-2xl bg-[#11161f] border border-white/15 shadow-xl flex items-center gap-2">
-      <span class="font-black text-sm tracking-tight">Taxi<span class="text-[#00b14f]">Go</span></span>
+    <div class="pointer-events-auto px-3.5 py-2 rounded-2xl bg-[#10141d]/95 border border-white/15 shadow-xl flex items-center gap-2">
+      <span class="font-black text-sm tracking-tight text-white">Taxi<span class="text-[#00b14f]">Go</span></span>
       <span class="w-1.5 h-1.5 rounded-full bg-[#00b14f]"></span>
-      <button type="button" onclick="openSupportWhatsapp()" class="text-xs font-extrabold text-gray-300">🎧 Ayuda</button>
+      <span class="text-[11px] font-bold text-gray-300">Ciudad Ojeda</span>
     </div>
 
-    <button type="button" onclick="centerPasGps()" class="pointer-events-auto w-11 h-11 rounded-2xl bg-[#11161f] border border-white/15 shadow-xl flex items-center justify-center text-base text-[#00b14f] active:scale-95" title="Usar mi ubicación GPS">
+    <button type="button" onclick="centerPasGps()" class="pointer-events-auto w-10 h-10 rounded-2xl bg-[#10141d]/95 border border-white/15 shadow-xl flex items-center justify-center text-base text-[#00b14f] active:scale-95">
       📍
     </button>
   </header>
 
-  <!-- INDICADOR DE QUÉ PIN SE COLOCA AL TOCAR EL MAPA -->
-  <div id="map-pick-banner" class="fixed top-16 left-1/2 -translate-x-1/2 z-30 px-3.5 py-1.5 rounded-full bg-[#161b26] border border-[#00b14f]/50 text-[11px] font-extrabold text-[#27e838] shadow-lg whitespace-nowrap">
-    Toca el mapa o arrastra el pin para fijar el <strong id="pick-mode-label">DESTINO (B)</strong>
-  </div>
-
-  <!-- PANEL INFERIOR DESLIZABLE -->
-  <div id="pas-bottom-sheet" class="sheet-compact fixed bottom-0 inset-x-0 z-30 bg-[#11161f] rounded-t-3xl shadow-[0_-10px_35px_rgba(0,0,0,0.75)] border-t border-white/15 px-4 pt-2.5 pb-4 max-w-lg mx-auto overflow-y-auto">
+  <!-- PANEL INFERIOR DEL PASAJERO -->
+  <div id="pas-bottom-sheet" class="pas-sheet-compact fixed bottom-0 inset-x-0 z-30 bg-white rounded-t-3xl shadow-[0_-12px_35px_rgba(0,0,0,0.45)] border-t border-gray-200 px-5 pt-2.5 pb-5 max-w-lg mx-auto overflow-y-auto">
     <div id="pas-sheet-handle" onclick="togglePasSheetTop()" class="py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer">
-      <div class="w-12 h-1.5 bg-white/30 rounded-full"></div>
-      <span id="pas-sheet-state-hint" class="text-[10px] font-bold text-gray-300">▲ Toca o desliza para subir hasta arriba</span>
+      <div class="w-12 h-1.5 bg-gray-300 rounded-full"></div>
+      <span id="pas-sheet-hint" class="text-[10px] font-bold text-gray-400">▲ Toca o desliza para expandir</span>
     </div>
 
-    <!-- VIAJE ACTIVO -->
-    <div id="pas-active-trip" class="hidden space-y-3 mt-1"></div>
-
-    <!-- FORMULARIO PEDIR -->
-    <form id="pas-request-form" onsubmit="requestNewTrip(event)" class="space-y-3 mt-1">
-      <div class="grid grid-cols-3 gap-2">
-        <button type="button" id="srv-moto" onclick="selectService('Moto Go')" class="py-2.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black">🏍️ Moto Go</button>
-        <button type="button" id="srv-carro" onclick="selectService('Carro Go')" class="py-2.5 rounded-2xl bg-white/10 text-gray-200 text-xs font-black">🚗 Carro Go</button>
-        <button type="button" id="srv-envio" onclick="selectService('Envío Express')" class="py-2.5 rounded-2xl bg-white/10 text-gray-200 text-xs font-black">📦 Envío</button>
-      </div>
-
-      <div class="space-y-2 text-xs">
-        <div class="flex items-center gap-1.5">
-          <span class="w-7 h-9 rounded-xl bg-[#00b14f]/25 text-[#27e838] font-black flex items-center justify-center shrink-0">A</span>
-          <input
-            type="text"
-            id="pas-origin"
-            autocomplete="off"
-            placeholder="Escribe o marca dónde te buscamos..."
-            oninput="onManualAddressInput()"
-            class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-[#1a2230] border border-white/15 text-white placeholder-gray-400 focus:outline-none focus:border-[#00b14f] select-text"
-          />
-          <button type="button" id="btn-pick-origin" onclick="setMapPickMode('origin')" class="px-3 py-2.5 rounded-xl bg-[#1a2230] border border-white/15 font-bold text-[11px] text-[#27e838] shrink-0 active:scale-95">
-            Pin A
-          </button>
-          <button type="button" onclick="useCurrentGpsForOrigin()" class="px-2.5 py-2.5 rounded-xl bg-[#1a2230] border border-white/15 font-bold text-[11px] text-white shrink-0 active:scale-95">
-            GPS
-          </button>
-        </div>
-
-        <div class="flex items-center gap-1.5">
-          <span class="w-7 h-9 rounded-xl bg-amber-500/25 text-amber-400 font-black flex items-center justify-center shrink-0">B</span>
-          <input
-            type="text"
-            id="pas-dest"
-            autocomplete="off"
-            placeholder="Escribe o marca hacia dónde vas..."
-            oninput="onManualAddressInput()"
-            class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-[#1a2230] border border-white/15 text-white placeholder-gray-400 focus:outline-none focus:border-amber-400 select-text"
-          />
-          <button type="button" id="btn-pick-dest" onclick="setMapPickMode('dest')" class="px-3 py-2.5 rounded-xl bg-amber-500/25 border border-amber-500/40 font-bold text-[11px] text-amber-300 shrink-0 active:scale-95">
-            Pin B
-          </button>
-        </div>
-      </div>
-
-      <div class="flex items-center justify-between bg-[#171e2b] border border-white/10 rounded-2xl px-4 py-2.5">
+    <!-- VISTA SOLICITAR CARRERA -->
+    <div id="pas-request-view" class="space-y-3 mt-1">
+      <div class="flex items-center justify-between">
         <div>
-          <p class="text-[10px] text-gray-400 font-bold uppercase" id="pas-dist-label">Distancia est: 1.5 km</p>
-          <p class="text-lg font-black text-[#27e838]" id="pas-price-display">$1.85 · Bs. 83.25</p>
+          <h2 class="text-base font-black text-gray-900">¿A dónde vas hoy?</h2>
+          <p class="text-[11px] text-gray-500 font-semibold">Toca el mapa o escribe las direcciones</p>
         </div>
-        <select id="pas-payment" class="px-3 py-2 rounded-xl bg-[#222b3d] border border-white/15 text-xs font-bold text-white">
+        <div class="flex bg-gray-100 p-1 rounded-xl text-[11px] font-black">
+          <button type="button" id="pin-mode-origin" onclick="setMapTapTarget('origin')" class="px-2.5 py-1 rounded-lg bg-[#00b14f] text-white">Pin A</button>
+          <button type="button" id="pin-mode-dest" onclick="setMapTapTarget('dest')" class="px-2.5 py-1 rounded-lg text-gray-600">Pin B</button>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="relative">
+          <span class="absolute left-3.5 top-3 text-xs">🟢</span>
+          <input type="text" id="pas-origin-input" oninput="handleAddressTyping('origin')" placeholder="Punto de recogida (ej. Plaza Bolívar)" class="w-full pl-9 pr-16 py-2.5 rounded-2xl bg-gray-100 border border-gray-200 text-xs font-bold text-gray-900 focus:outline-none focus:border-[#00b14f]" />
+          <button type="button" onclick="useCurrentGpsAsOrigin()" class="absolute right-2 top-1.5 px-2.5 py-1 rounded-xl bg-white border border-gray-200 text-[10px] font-black text-[#00b14f]">Mi GPS</button>
+        </div>
+
+        <div class="relative">
+          <span class="absolute left-3.5 top-3 text-xs">🟠</span>
+          <input type="text" id="pas-dest-input" oninput="handleAddressTyping('dest')" placeholder="¿A dónde vas? (ej. CC Tamare, Las Morochas)" class="w-full pl-9 pr-3 py-2.5 rounded-2xl bg-gray-100 border border-gray-200 text-xs font-bold text-gray-900 focus:outline-none focus:border-[#00b14f]" />
+        </div>
+
+        <div id="pas-address-suggestions" class="hidden bg-white border border-gray-200 rounded-2xl shadow-lg divide-y divide-gray-100 max-h-36 overflow-y-auto text-xs"></div>
+      </div>
+
+      <!-- TIPO DE SERVICIO -->
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="srv-moto" onclick="selectPasService('Moto')" class="p-2.5 rounded-2xl border-2 border-[#00b14f] bg-[#00b14f]/10 text-left flex items-center justify-between">
+          <div>
+            <p class="text-xs font-black text-gray-900">🏍️ Moto Taxi</p>
+            <p class="text-[10px] font-bold text-gray-500">Rápido · 1 pasajero</p>
+          </div>
+          <span id="srv-moto-price" class="text-xs font-black text-[#00b14f]">$1.00</span>
+        </button>
+
+        <button type="button" id="srv-envio" onclick="selectPasService('Envío')" class="p-2.5 rounded-2xl border border-gray-200 bg-gray-50 text-left flex items-center justify-between">
+          <div>
+            <p class="text-xs font-black text-gray-900">📦 Delivery / Envío</p>
+            <p class="text-[10px] font-bold text-gray-500">Paquetes y compras</p>
+          </div>
+          <span id="srv-envio-price" class="text-xs font-black text-gray-700">$1.20</span>
+        </button>
+      </div>
+
+      <!-- MÉTODO DE PAGO Y TARIFA -->
+      <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3 flex items-center justify-between gap-2">
+        <div>
+          <p class="text-[10px] font-bold text-gray-400 uppercase">Tarifa Estimada (<span id="pas-est-km">1.5 km</span>)</p>
+          <p class="text-lg font-black text-gray-900"><span id="pas-est-usd">$1.00</span> <span class="text-xs font-bold text-gray-500">/ Bs. <span id="pas-est-bs">45.00</span></span></p>
+        </div>
+        <select id="pas-payment-method" class="px-3 py-2 rounded-xl bg-white border border-gray-300 text-xs font-black text-gray-900 focus:outline-none">
           <option value="Pago Móvil">📲 Pago Móvil</option>
-          <option value="Efectivo ($)">💵 Efectivo $</option>
-          <option value="Efectivo (Bs)">🇻🇪 Efectivo Bs</option>
+          <option value="Efectivo USD">💵 Efectivo $</option>
+          <option value="Efectivo Bs">💴 Efectivo Bs.</option>
         </select>
       </div>
 
-      <button type="submit" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg active:scale-95 transition">
-        Solicitar TaxiGo
+      <button type="button" id="btn-request-ride" onclick="submitPassengerRideRequest()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg active:scale-95 transition">
+        Pedir TaxiGo Ahora
       </button>
-    </form>
+    </div>
+
+    <!-- VISTA VIAJE EN CURSO / BUSCANDO -->
+    <div id="pas-active-view" class="hidden space-y-3 mt-1"></div>
   </div>
 
-  <!-- CHAT INTERNO EN TIEMPO REAL CON EL CONDUCTOR -->
-  <div id="pas-trip-chat-modal" class="hidden fixed inset-0 z-[65] bg-[#0d1117] text-white flex flex-col">
+  <!-- CHAT EN TIEMPO REAL CON CONDUCTOR -->
+  <div id="pas-chat-modal" class="hidden fixed inset-0 z-[65] bg-[#0d1117] text-white flex flex-col">
     <div class="px-4 py-3.5 bg-[#161b26] border-b border-white/10 flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <button type="button" onclick="closePasTripChat()" class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-sm font-black">←</button>
-        <div class="w-9 h-9 rounded-full bg-[#00b14f]/20 text-[#27e838] font-black text-xs flex items-center justify-center" id="pas-chat-peer-initial">C</div>
+        <button type="button" onclick="closePasChat()" class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-sm font-black">←</button>
         <div>
-          <h3 id="pas-chat-peer-name" class="text-sm font-black leading-tight">Conductor</h3>
+          <h3 id="pas-chat-driver-name" class="text-sm font-black leading-tight">Conductor</h3>
           <p class="text-[10px] text-[#27e838] font-bold">Chat del viaje · TaxiGo</p>
         </div>
       </div>
       <button type="button" id="pas-chat-call-btn" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-extrabold">📞 Llamar</button>
     </div>
 
-    <div id="pas-chat-messages-box" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
+    <div id="pas-chat-box" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
 
     <div class="p-3 bg-[#161b26] border-t border-white/10 space-y-2.5">
       <div class="flex gap-1.5 overflow-x-auto pb-0.5">
-        <button type="button" onclick="sendPasQuickChat('¿Ya viene en camino?')" class="px-3 py-1.5 rounded-full bg-white/10 text-xs font-bold whitespace-nowrap active:bg-[#00b14f]">¿Ya viene en camino?</button>
-        <button type="button" onclick="sendPasQuickChat('Ya salgo 📍')" class="px-3 py-1.5 rounded-full bg-white/10 text-xs font-bold whitespace-nowrap active:bg-[#00b14f]">Ya salgo</button>
-        <button type="button" onclick="sendPasQuickChat('Estoy en la entrada')" class="px-3 py-1.5 rounded-full bg-white/10 text-xs font-bold whitespace-nowrap active:bg-[#00b14f]">Estoy en la entrada</button>
+        <button type="button" onclick="sendPasQuickChat('Ya salgo 📍')" class="px-3 py-1.5 rounded-full bg-white/10 text-xs font-bold whitespace-nowrap">Ya salgo</button>
+        <button type="button" onclick="sendPasQuickChat('Estoy en la puerta')" class="px-3 py-1.5 rounded-full bg-white/10 text-xs font-bold whitespace-nowrap">Estoy en la puerta</button>
+        <button type="button" onclick="sendPasQuickChat('Ya hice el Pago Móvil ✓')" class="px-3 py-1.5 rounded-full bg-white/10 text-xs font-bold whitespace-nowrap">Ya hice el Pago Móvil</button>
       </div>
       <form onsubmit="sendPasChatMessage(event)" class="flex gap-2">
-        <input type="text" id="pas-trip-chat-input" placeholder="Escribe al conductor..." class="flex-1 px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-xs text-white focus:outline-none focus:border-[#00b14f]" />
+        <input type="text" id="pas-chat-input" placeholder="Escribe un mensaje al conductor..." class="flex-1 px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-xs text-white focus:outline-none focus:border-[#00b14f]" />
         <button type="submit" class="px-4 py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-black">➤</button>
       </form>
     </div>
   </div>
 
-  <!-- MENÚ CUENTA PASAJERO -->
+  <!-- MENÚ LATERAL / CUENTA DEL PASAJERO -->
   <div id="pas-account-drawer" class="hidden fixed inset-0 z-50 bg-[#0d1117] text-white overflow-y-auto pb-8">
-    <div class="sticky top-0 bg-[#0d1117] px-4 py-3.5 flex items-center justify-between border-b border-white/10">
+    <div class="sticky top-0 bg-[#0d1117] px-4 py-3.5 flex items-center justify-between border-b border-white/10 z-10">
       <div class="flex items-center gap-3">
-        <button type="button" onclick="closePasMenu()" class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-sm font-black">←</button>
-        <h2 class="text-base font-black">Mi Perfil Taxi<span class="text-[#00b14f]">Go</span></h2>
+        <button type="button" onclick="closePasAccountDrawer()" class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-sm font-black">←</button>
+        <h2 class="text-base font-black">Mi Cuenta Taxi<span class="text-[#00b14f]">Go</span></h2>
       </div>
-      <span class="px-2.5 py-1 rounded-full bg-white/10 text-gray-300 text-[10px] font-black uppercase">Pasajero</span>
+      <span class="px-2.5 py-1 rounded-full bg-[#00b14f]/20 text-[#27e838] text-[10px] font-black uppercase">Pasajero</span>
     </div>
 
     <div class="max-w-md mx-auto p-4 space-y-4">
       <div class="bg-[#161b26] border border-white/10 rounded-3xl p-4 flex items-center gap-3.5">
-        <img id="pas-avatar" src="icon-192.png" class="w-16 h-16 rounded-2xl object-cover border-2 border-[#00b14f] bg-gray-800" />
-        <div>
-          <h3 id="pas-acc-name" class="text-base font-black">Pasajero</h3>
+        <img id="pas-acc-avatar" src="icon-192.png" class="w-14 h-14 rounded-2xl object-cover border-2 border-[#00b14f] bg-gray-800" />
+        <div class="min-w-0 flex-1">
+          <h3 id="pas-acc-name" class="text-base font-black truncate">Pasajero</h3>
           <p id="pas-acc-phone" class="text-xs text-gray-400 font-semibold">0412-0000000</p>
-          <p id="pas-acc-trips" class="text-xs font-extrabold text-[#27e838] mt-1">0 viajes realizados</p>
+          <p id="pas-acc-rating" class="text-xs font-extrabold text-amber-400 mt-1">★ 5.0</p>
         </div>
       </div>
 
       <div class="bg-[#161b26] border border-white/10 rounded-3xl p-4 space-y-2.5">
-        <h3 class="text-xs font-black uppercase text-gray-400">Historial de Mis Viajes</h3>
-        <div id="pas-history-list" class="space-y-2 max-h-64 overflow-y-auto"></div>
+        <h4 class="text-xs font-black text-[#27e838]">📋 Mis Últimos Viajes</h4>
+        <div id="pas-history-list" class="space-y-2 text-xs"></div>
       </div>
 
-      <button type="button" id="btn-back-to-driver" onclick="switchBackToDriver()" class="hidden w-full p-4 rounded-2xl bg-[#00b14f]/15 border border-[#00b14f]/40 text-[#27e838] flex items-center justify-between text-left">
+      <button type="button" id="btn-switch-driver" onclick="switchToDriverMode()" class="hidden w-full p-4 rounded-2xl bg-[#00b14f]/15 border border-[#00b14f]/40 text-[#27e838] flex items-center justify-between text-left">
         <div>
           <p class="text-xs font-black">🏍️ Volver a Modo Conductor</p>
-          <p class="text-[11px] text-gray-300">Recibir solicitudes de viaje</p>
+          <p class="text-[11px] text-gray-300">Recibir carreras en línea</p>
         </div>
         <span class="text-sm font-black">›</span>
       </button>
@@ -211,87 +208,215 @@
   </div>
 
   <!-- MODAL CALIFICAR CONDUCTOR -->
-  <div id="rate-driver-modal" class="hidden fixed inset-0 z-[70] bg-black/85 flex items-center justify-center p-4">
-    <div class="bg-[#161b26] border border-white/15 text-white rounded-3xl p-5 max-w-sm w-full text-center space-y-3 shadow-2xl">
-      <p class="text-[10px] font-extrabold uppercase text-[#27e838]">Llegaste a tu destino</p>
-      <h3 class="text-base font-black">Califica al Conductor</h3>
-      <p id="rate-drv-name" class="text-xs text-gray-400">Conductor</p>
-      <div class="flex justify-center gap-2 text-2xl py-2" id="rate-drv-stars">
-        <button type="button" onclick="selectDrvStar(1)">⭐</button>
-        <button type="button" onclick="selectDrvStar(2)">⭐</button>
-        <button type="button" onclick="selectDrvStar(3)">⭐</button>
-        <button type="button" onclick="selectDrvStar(4)">⭐</button>
-        <button type="button" onclick="selectDrvStar(5)">⭐</button>
+  <div id="pas-rate-modal" class="hidden fixed inset-0 z-[70] bg-black/85 flex items-center justify-center p-4">
+    <div class="bg-[#161b26] border border-white/15 text-white rounded-3xl p-5 max-w-sm w-full space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black">Califica tu viaje</h3>
+        <button type="button" onclick="closePasRateModal()" class="w-8 h-8 rounded-xl bg-white/10 text-xs font-black">✕</button>
       </div>
-      <button type="button" onclick="submitDriverRating()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black">Enviar Calificación</button>
+      <p id="pas-rate-driver-name" class="text-sm font-black text-[#27e838]">Conductor</p>
+      <div class="flex justify-center gap-2 text-3xl" id="pas-rate-stars">
+        <button type="button" onclick="setPasRateStar(1)" class="text-amber-400">★</button>
+        <button type="button" onclick="setPasRateStar(2)" class="text-amber-400">★</button>
+        <button type="button" onclick="setPasRateStar(3)" class="text-amber-400">★</button>
+        <button type="button" onclick="setPasRateStar(4)" class="text-amber-400">★</button>
+        <button type="button" onclick="setPasRateStar(5)" class="text-amber-400">★</button>
+      </div>
+      <button type="button" onclick="submitPasDriverRating()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black">
+        Enviar Calificación
+      </button>
     </div>
   </div>
 
-  <div id="global-toast" class="hidden fixed top-24 left-4 right-4 mx-auto max-w-sm z-[9999] px-4 py-2.5 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow-2xl text-center"></div>
+  <div id="global-toast" class="hidden fixed top-20 left-4 right-4 mx-auto max-w-sm z-[9999] px-4 py-2.5 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow-2xl text-center"></div>
 
   <script src="firebase-core.js"></script>
   <script src="tarifas-rutas.js"></script>
   <script>
-    let selectedService = 'Moto Go';
-    let mapPickMode = 'dest';
-    let pasSheetExpanded = false;
+    let pasMap, pasOriginMarker, pasDestMarker, pasDriverMarker, pasRouteLine;
     let originCoords = { lat: 10.2008, lng: -71.3125 };
-    let destCoords = { lat: 10.2115, lng: -71.3045 };
-    let hasPickedDest = false;
-    let map, originMarker, destMarker, routeLine;
+    let destCoords = { lat: 10.2145, lng: -71.3040 };
+    let mapTapTarget = 'dest';
+    let selectedService = 'Moto';
+    let estimatedKm = 1.8;
+    let estimatedUsd = 1.00;
     let lastPasRouteKey = '';
-    let ratedTripsSet = new Set();
-    let pendingRateTripId = null, selectedDrvStarVal = 5;
-    let openPasChatTripId = null, lastPasChatCount = 0;
-    let pasSyncTimer = null;
-
-    function applyPasSheetHeight(modeOrExpand) {
-      const expand = typeof modeOrExpand === 'boolean'
-        ? modeOrExpand
-        : (modeOrExpand === 'full' || modeOrExpand === 'mid');
-      pasSheetExpanded = expand;
-      const el = document.getElementById('pas-bottom-sheet');
-      const hint = document.getElementById('pas-sheet-state-hint');
-      if (!el) return;
-      el.classList.remove('sheet-compact', 'sheet-mid', 'sheet-full');
-      el.classList.add(pasSheetExpanded ? 'sheet-full' : 'sheet-compact');
-      if (hint) {
-        hint.textContent = pasSheetExpanded
-          ? '▼ Toca o desliza para bajar'
-          : '▲ Toca o desliza para subir hasta arriba';
-      }
-      if (map) setTimeout(() => map.invalidateSize(), 240);
-    }
+    let pasSheetExpanded = false;
+    let pasOpenChatTripId = null;
+    let pasLastChatCount = 0;
+    let pasRatingTripId = null;
+    let pasSelectedStars = 5;
+    let addrSearchTimer = null;
+    let isSubmittingTrip = false;
 
     function togglePasSheetTop() {
-      applyPasSheetHeight(!pasSheetExpanded);
+      pasSheetExpanded = !pasSheetExpanded;
+      const el = document.getElementById('pas-bottom-sheet');
+      const hint = document.getElementById('pas-sheet-hint');
+      el.classList.toggle('pas-sheet-full', pasSheetExpanded);
+      el.classList.toggle('pas-sheet-compact', !pasSheetExpanded);
+      hint.textContent = pasSheetExpanded ? '▼ Toca o desliza para bajar' : '▲ Toca o desliza para expandir';
+      if (pasMap) setTimeout(() => pasMap.invalidateSize(), 240);
     }
 
-    function cyclePasSheetHeight() {
-      togglePasSheetTop();
-    }
-
-    function setupPasSheetDrag() {
-      const handle = document.getElementById('pas-sheet-handle');
-      if (!handle) return;
-      let startY = 0;
-      handle.addEventListener('touchstart', e => {
-        startY = e.touches[0].clientY;
-      }, { passive: true });
-      handle.addEventListener('touchend', e => {
-        const dy = e.changedTouches[0].clientY - startY;
-        if (dy < -24) applyPasSheetHeight(true);
-        else if (dy > 24) applyPasSheetHeight(false);
-      }, { passive: true });
-    }
-
-    function createPinIcon(label, bgHex) {
+    function createPasPin(symbol, bgHex) {
       return L.divIcon({
         className: '',
-        html: `<div style="background:${bgHex};color:#fff;font-weight:900;font-size:12px;width:30px;height:30px;border-radius:9999px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,0.55);">${label}</div>`,
-        iconSize: [30, 30],
-        iconAnchor: [15, 15]
+        html: `<div style="background:${bgHex};color:#fff;font-weight:900;font-size:13px;width:32px;height:32px;border-radius:9999px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,0.6);">${symbol}</div>`,
+        iconSize: [32, 32],
+        iconAnchor: [16, 16]
       });
+    }
+
+    function initPasMap() {
+      if (typeof L === 'undefined') return;
+      pasMap = L.map('pas-map', { zoomControl: false }).setView([originCoords.lat, originCoords.lng], 15);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap'
+      }).addTo(pasMap);
+
+      pasOriginMarker = L.marker([originCoords.lat, originCoords.lng], {
+        icon: createPasPin('A', '#00b14f'),
+        draggable: true
+      }).addTo(pasMap).bindPopup('Recogida');
+
+      pasDestMarker = L.marker([destCoords.lat, destCoords.lng], {
+        icon: createPasPin('B', '#f59e0b'),
+        draggable: true
+      }).addTo(pasMap).bindPopup('Destino');
+
+      pasOriginMarker.on('dragend', e => {
+        const ll = e.target.getLatLng();
+        originCoords = { lat: ll.lat, lng: ll.lng };
+        reverseFillAddress('origin', ll.lat, ll.lng);
+        recalcPasQuoteAndRoute();
+      });
+
+      pasDestMarker.on('dragend', e => {
+        const ll = e.target.getLatLng();
+        destCoords = { lat: ll.lat, lng: ll.lng };
+        reverseFillAddress('dest', ll.lat, ll.lng);
+        recalcPasQuoteAndRoute();
+      });
+
+      pasMap.on('click', e => {
+        if (getMyActivePasTrip()) return;
+        const { lat, lng } = e.latlng;
+        if (mapTapTarget === 'origin') {
+          originCoords = { lat, lng };
+          pasOriginMarker.setLatLng([lat, lng]);
+          reverseFillAddress('origin', lat, lng);
+          setMapTapTarget('dest');
+        } else {
+          destCoords = { lat, lng };
+          pasDestMarker.setLatLng([lat, lng]);
+          reverseFillAddress('dest', lat, lng);
+        }
+        recalcPasQuoteAndRoute();
+      });
+
+      setTimeout(() => pasMap.invalidateSize(), 200);
+      centerPasGps();
+      recalcPasQuoteAndRoute();
+    }
+
+    function setMapTapTarget(target) {
+      mapTapTarget = target;
+      document.getElementById('pin-mode-origin').className = target === 'origin'
+        ? 'px-2.5 py-1 rounded-lg bg-[#00b14f] text-white'
+        : 'px-2.5 py-1 rounded-lg text-gray-600';
+      document.getElementById('pin-mode-dest').className = target === 'dest'
+        ? 'px-2.5 py-1 rounded-lg bg-[#f59e0b] text-white'
+        : 'px-2.5 py-1 rounded-lg text-gray-600';
+    }
+
+    async function reverseFillAddress(field, lat, lng) {
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+        const data = await res.json();
+        const label = data?.display_name?.split(',').slice(0, 3).join(', ') || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+        document.getElementById(field === 'origin' ? 'pas-origin-input' : 'pas-dest-input').value = label;
+      } catch (_) {
+        document.getElementById(field === 'origin' ? 'pas-origin-input' : 'pas-dest-input').value = `Punto (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+      }
+    }
+
+    function handleAddressTyping(field) {
+      clearTimeout(addrSearchTimer);
+      const val = document.getElementById(field === 'origin' ? 'pas-origin-input' : 'pas-dest-input').value.trim();
+      const box = document.getElementById('pas-address-suggestions');
+      if (val.length < 3) {
+        box.classList.add('hidden');
+        return;
+      }
+      addrSearchTimer = setTimeout(async () => {
+        try {
+          const q = encodeURIComponent(val + ', Ciudad Ojeda, Zulia, Venezuela');
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=4&q=${q}`);
+          const list = await res.json();
+          if (!Array.isArray(list) || !list.length) {
+            box.classList.add('hidden');
+            return;
+          }
+          box.innerHTML = list.map(item => {
+            const shortName = item.display_name.split(',').slice(0, 3).join(', ');
+            return `<button type="button" onclick="pickSuggestedAddress('${field}', ${item.lat}, ${item.lon}, '${shortName.replace(/'/g, "\\'")}')" class="w-full px-3.5 py-2.5 text-left font-bold text-gray-800 hover:bg-gray-100 truncate">📍 ${shortName}</button>`;
+          }).join('');
+          box.classList.remove('hidden');
+        } catch (_) {}
+      }, 450);
+    }
+
+    function pickSuggestedAddress(field, lat, lng, label) {
+      document.getElementById('pas-address-suggestions').classList.add('hidden');
+      if (field === 'origin') {
+        originCoords = { lat: Number(lat), lng: Number(lng) };
+        document.getElementById('pas-origin-input').value = label;
+        if (pasOriginMarker) pasOriginMarker.setLatLng([originCoords.lat, originCoords.lng]);
+      } else {
+        destCoords = { lat: Number(lat), lng: Number(lng) };
+        document.getElementById('pas-dest-input').value = label;
+        if (pasDestMarker) pasDestMarker.setLatLng([destCoords.lat, destCoords.lng]);
+      }
+      recalcPasQuoteAndRoute();
+    }
+
+    function useCurrentGpsAsOrigin() {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(pos => {
+        originCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        if (pasOriginMarker) pasOriginMarker.setLatLng([originCoords.lat, originCoords.lng]);
+        if (pasMap) pasMap.setView([originCoords.lat, originCoords.lng], 16);
+        reverseFillAddress('origin', originCoords.lat, originCoords.lng);
+        recalcPasQuoteAndRoute();
+      });
+    }
+
+    function centerPasGps() {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(pos => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        if (!getMyActivePasTrip()) {
+          originCoords = { lat, lng };
+          if (pasOriginMarker) pasOriginMarker.setLatLng([lat, lng]);
+          if (!document.getElementById('pas-origin-input').value) reverseFillAddress('origin', lat, lng);
+          recalcPasQuoteAndRoute();
+        }
+        if (pasMap) pasMap.setView([lat, lng], 15);
+      });
+    }
+
+    function selectPasService(srv) {
+      selectedService = srv;
+      document.getElementById('srv-moto').className = srv === 'Moto'
+        ? 'p-2.5 rounded-2xl border-2 border-[#00b14f] bg-[#00b14f]/10 text-left flex items-center justify-between'
+        : 'p-2.5 rounded-2xl border border-gray-200 bg-gray-50 text-left flex items-center justify-between';
+      document.getElementById('srv-envio').className = srv === 'Envío'
+        ? 'p-2.5 rounded-2xl border-2 border-[#00b14f] bg-[#00b14f]/10 text-left flex items-center justify-between'
+        : 'p-2.5 rounded-2xl border border-gray-200 bg-gray-50 text-left flex items-center justify-between';
+      recalcPasQuoteAndRoute();
     }
 
     async function fetchPasStreetRoute(fromLat, fromLng, toLat, toLng) {
@@ -300,272 +425,113 @@
         const res = await fetch(url);
         if (!res.ok) return null;
         const data = await res.json();
-        const coords = data?.routes?.[0]?.geometry?.coordinates;
-        if (Array.isArray(coords) && coords.length > 1) {
-          return coords.map(c => [c[1], c[0]]);
+        const route = data?.routes?.[0];
+        if (route?.geometry?.coordinates?.length > 1) {
+          return {
+            pts: route.geometry.coordinates.map(c => [c[1], c[0]]),
+            km: Number((route.distance / 1000).toFixed(2))
+          };
         }
       } catch (_) {}
       return null;
     }
 
-    function initPassengerMap() {
-      if (typeof L === 'undefined') return;
-      map = L.map('passenger-map', { zoomControl: false }).setView([originCoords.lat, originCoords.lng], 15);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '© OpenStreetMap'
-      }).addTo(map);
+    async function recalcPasQuoteAndRoute() {
+      const routeKey = `${originCoords.lat.toFixed(4)},${originCoords.lng.toFixed(4)}|${destCoords.lat.toFixed(4)},${destCoords.lng.toFixed(4)}`;
+      let linePts = [[originCoords.lat, originCoords.lng], [destCoords.lat, destCoords.lng]];
 
-      originMarker = L.marker([originCoords.lat, originCoords.lng], {
-        icon: createPinIcon('A', '#00b14f'),
-        draggable: true
-      }).addTo(map).bindPopup('Punto de recogida (A)');
-
-      destMarker = L.marker([destCoords.lat, destCoords.lng], {
-        icon: createPinIcon('B', '#f59e0b'),
-        draggable: true
-      }).addTo(map).bindPopup('Punto de destino (B)');
-
-      routeLine = L.polyline([
-        [originCoords.lat, originCoords.lng],
-        [destCoords.lat, destCoords.lng]
-      ], { color: '#00b14f', weight: 4.5 }).addTo(map);
-
-      originMarker.on('dragend', async () => {
-        const pos = originMarker.getLatLng();
-        originCoords = { lat: pos.lat, lng: pos.lng };
-        updateRouteLine(true);
-        recalcFare();
-        if (typeof reverseGeocodeNominatim === 'function') {
-          const addr = await reverseGeocodeNominatim(pos.lat, pos.lng);
-          const inp = document.getElementById('pas-origin');
-          if (inp && addr) inp.value = addr;
+      if (routeKey !== lastPasRouteKey) {
+        lastPasRouteKey = routeKey;
+        const street = await fetchPasStreetRoute(originCoords.lat, originCoords.lng, destCoords.lat, destCoords.lng);
+        if (street) {
+          linePts = street.pts;
+          estimatedKm = Math.max(0.5, street.km);
+        } else if (typeof haversineKm === 'function') {
+          estimatedKm = Math.max(0.5, Number((haversineKm(originCoords.lat, originCoords.lng, destCoords.lat, destCoords.lng) * 1.25).toFixed(2)));
         }
-      });
 
-      destMarker.on('dragend', async () => {
-        const pos = destMarker.getLatLng();
-        destCoords = { lat: pos.lat, lng: pos.lng };
-        hasPickedDest = true;
-        updateRouteLine(true);
-        recalcFare();
-        if (typeof reverseGeocodeNominatim === 'function') {
-          const addr = await reverseGeocodeNominatim(pos.lat, pos.lng);
-          const inp = document.getElementById('pas-dest');
-          if (inp && addr) inp.value = addr;
+        if (pasMap && typeof L !== 'undefined') {
+          if (pasRouteLine) pasMap.removeLayer(pasRouteLine);
+          pasRouteLine = L.polyline(linePts, { color: '#00b14f', weight: 5, opacity: 0.9 }).addTo(pasMap);
+          pasMap.fitBounds(L.latLngBounds(linePts).pad(0.28));
         }
-      });
-
-      map.on('click', async e => {
-        const { lat, lng } = e.latlng;
-        if (mapPickMode === 'origin') {
-          originCoords = { lat, lng };
-          originMarker.setLatLng([lat, lng]);
-          updateRouteLine(true);
-          recalcFare();
-          showToast('Pin de recogida (A) actualizado ✓');
-          if (typeof reverseGeocodeNominatim === 'function') {
-            const addr = await reverseGeocodeNominatim(lat, lng);
-            if (addr) document.getElementById('pas-origin').value = addr;
-          }
-        } else {
-          destCoords = { lat, lng };
-          destMarker.setLatLng([lat, lng]);
-          hasPickedDest = true;
-          updateRouteLine(true);
-          recalcFare();
-          showToast('Pin de destino (B) actualizado ✓');
-          if (typeof reverseGeocodeNominatim === 'function') {
-            const addr = await reverseGeocodeNominatim(lat, lng);
-            if (addr) document.getElementById('pas-dest').value = addr;
-          }
-        }
-      });
-
-      setTimeout(() => map.invalidateSize(), 150);
-      setTimeout(() => map.invalidateSize(), 600);
-      useCurrentGpsForOrigin(true);
-      updateRouteLine(false);
-      recalcFare();
-    }
-
-    async function updateRouteLine(fitView = false) {
-      if (!routeLine || !map) return;
-      const key = `${originCoords.lat.toFixed(5)},${originCoords.lng.toFixed(5)}|${destCoords.lat.toFixed(5)},${destCoords.lng.toFixed(5)}`;
-      if (key === lastPasRouteKey) return;
-      lastPasRouteKey = key;
-
-      const streetPts = await fetchPasStreetRoute(originCoords.lat, originCoords.lng, destCoords.lat, destCoords.lng);
-      const pts = streetPts || [
-        [originCoords.lat, originCoords.lng],
-        [destCoords.lat, destCoords.lng]
-      ];
-      routeLine.setLatLngs(pts);
-      if (fitView && pts.length >= 2) {
-        map.fitBounds(L.latLngBounds(pts).pad(0.25));
       }
+
+      const motoUsd = typeof calculateRideFareUsd === 'function'
+        ? calculateRideFareUsd(estimatedKm, 'Moto')
+        : Math.max(1.00, Number((0.8 + estimatedKm * 0.45).toFixed(2)));
+      const envioUsd = typeof calculateRideFareUsd === 'function'
+        ? calculateRideFareUsd(estimatedKm, 'Envío')
+        : Math.max(1.20, Number((1.0 + estimatedKm * 0.50).toFixed(2)));
+
+      estimatedUsd = selectedService === 'Envío' ? envioUsd : motoUsd;
+
+      document.getElementById('srv-moto-price').textContent = '$' + Number(motoUsd).toFixed(2);
+      document.getElementById('srv-envio-price').textContent = '$' + Number(envioUsd).toFixed(2);
+      document.getElementById('pas-est-km').textContent = estimatedKm.toFixed(1) + ' km';
+      document.getElementById('pas-est-usd').textContent = '$' + Number(estimatedUsd).toFixed(2);
+      document.getElementById('pas-est-bs').textContent = typeof formatUsdToBs === 'function'
+        ? formatUsdToBs(estimatedUsd)
+        : (estimatedUsd * 45).toFixed(2);
     }
 
-    function setMapPickMode(mode) {
-      mapPickMode = mode;
-      const lbl = document.getElementById('pick-mode-label');
-      const btnA = document.getElementById('btn-pick-origin');
-      const btnB = document.getElementById('btn-pick-dest');
-      applyPasSheetHeight(false);
+    function getMyActivePasTrip() {
+      const me = getActiveUser();
+      if (!me) return null;
+      return (appState.trips || []).find(t =>
+        t.passengerId === me.id && ['searching', 'accepted', 'arrived', 'in_progress'].includes(t.status)
+      ) || null;
+    }
 
-      if (mode === 'origin') {
-        lbl.textContent = 'RECOGIDA (A)';
-        btnA.className = 'px-3 py-2.5 rounded-xl bg-[#00b14f] text-white font-black text-[11px] shrink-0 active:scale-95';
-        btnB.className = 'px-3 py-2.5 rounded-xl bg-[#1a2230] border border-white/15 font-bold text-[11px] text-amber-300 shrink-0 active:scale-95';
-        if (map) map.panTo([originCoords.lat, originCoords.lng]);
-        showToast('Toca el mapa para mover el Pin A (Recogida)');
-      } else {
-        lbl.textContent = 'DESTINO (B)';
-        btnB.className = 'px-3 py-2.5 rounded-xl bg-amber-500 text-black font-black text-[11px] shrink-0 active:scale-95';
-        btnA.className = 'px-3 py-2.5 rounded-xl bg-[#1a2230] border border-white/15 font-bold text-[11px] text-[#27e838] shrink-0 active:scale-95';
-        if (map) map.panTo([destCoords.lat, destCoords.lng]);
-        showToast('Toca el mapa para mover el Pin B (Destino)');
+    async function submitPassengerRideRequest() {
+      if (isSubmittingTrip) return;
+      const me = getActiveUser();
+      if (!me) return;
+
+      const originText = document.getElementById('pas-origin-input').value.trim();
+      const destText = document.getElementById('pas-dest-input').value.trim();
+      if (!originText || !destText) {
+        showToast('Escribe origen y destino primero');
+        return;
       }
-    }
 
-    function useCurrentGpsForOrigin(silent = false) {
-      if (!navigator.geolocation) return;
-      navigator.geolocation.getCurrentPosition(async pos => {
-        originCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        if (!hasPickedDest) {
-          destCoords = { lat: originCoords.lat + 0.011, lng: originCoords.lng + 0.008 };
-          if (destMarker) destMarker.setLatLng([destCoords.lat, destCoords.lng]);
-        }
-        if (originMarker) originMarker.setLatLng([originCoords.lat, originCoords.lng]);
-        if (map) {
-          map.invalidateSize();
-          map.setView([originCoords.lat, originCoords.lng], 15);
-        }
-        updateRouteLine(false);
-        recalcFare();
+      isSubmittingTrip = true;
+      const btn = document.getElementById('btn-request-ride');
+      btn.disabled = true;
+      btn.textContent = 'Buscando conductor...';
 
-        const inp = document.getElementById('pas-origin');
-        if (inp && !inp.value.trim() && typeof reverseGeocodeNominatim === 'function') {
-          const addr = await reverseGeocodeNominatim(originCoords.lat, originCoords.lng);
-          if (addr && !inp.value.trim()) inp.value = addr;
-        }
-        if (!silent) showToast('Ubicación GPS fijada en Recogida (A) ✓');
-      });
-    }
-
-    function centerPasGps() {
-      useCurrentGpsForOrigin(false);
-    }
-
-    function onManualAddressInput() {
-      const oTxt = (document.getElementById('pas-origin')?.value || '').trim();
-      const dTxt = (document.getElementById('pas-dest')?.value || '').trim();
-      if (dTxt.length > 3 && !hasPickedDest) {
-        const factor = Math.min(8, Math.max(1.2, dTxt.length / 8));
-        destCoords = {
-          lat: originCoords.lat + (0.006 * factor),
-          lng: originCoords.lng + (0.005 * factor)
+      try {
+        const tripId = 'trip-' + Date.now();
+        const paymentMethod = document.getElementById('pas-payment-method').value;
+        const newTrip = {
+          id: tripId,
+          status: 'searching',
+          passengerId: me.id,
+          passengerName: me.name || 'Pasajero',
+          passengerPhone: me.phone || '',
+          passengerAvatar: me.selfieImg || '',
+          passengerRating: Number(me.rating || 5.0),
+          serviceType: selectedService,
+          paymentMethod,
+          originText,
+          destText,
+          originLat: originCoords.lat,
+          originLng: originCoords.lng,
+          destLat: destCoords.lat,
+          destLng: destCoords.lng,
+          km: estimatedKm,
+          priceUsd: Number(estimatedUsd.toFixed(2)),
+          createdAt: new Date().toLocaleString(),
+          createdTs: Date.now()
         };
-        if (destMarker) destMarker.setLatLng([destCoords.lat, destCoords.lng]);
-        updateRouteLine(false);
-      }
-      if (oTxt.length > 0 || dTxt.length > 0) recalcFare();
-    }
 
-    function selectService(srv) {
-      selectedService = srv;
-      ['Moto Go', 'Carro Go', 'Envío Express'].forEach(s => {
-        const id = s === 'Moto Go' ? 'srv-moto' : s === 'Carro Go' ? 'srv-carro' : 'srv-envio';
-        document.getElementById(id).className = s === srv
-          ? 'py-2.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black'
-          : 'py-2.5 rounded-2xl bg-white/10 text-gray-200 text-xs font-black';
-      });
-      recalcFare();
-    }
-
-    function recalcFare() {
-      const km = (typeof haversineKm === 'function')
-        ? Math.max(1.0, Number((haversineKm(originCoords.lat, originCoords.lng, destCoords.lat, destCoords.lng) * 1.25).toFixed(2)))
-        : 1.5;
-      const usd = (typeof getServicePriceUsd === 'function') ? getServicePriceUsd(selectedService, km) : 1.5;
-      const bs = (typeof formatUsdToBs === 'function') ? formatUsdToBs(usd) : (usd * 45).toFixed(2);
-      document.getElementById('pas-dist-label').textContent = `Distancia est: ${km} km`;
-      document.getElementById('pas-price-display').textContent = `$${usd.toFixed(2)} · Bs. ${bs}`;
-      return { km, usd };
-    }
-
-    async function requestNewTrip(e) {
-      e.preventDefault();
-      const me = getActiveUser();
-      if (!me) return;
-      const originText = (document.getElementById('pas-origin')?.value || '').trim();
-      const destText = (document.getElementById('pas-dest')?.value || '').trim();
-      if (!originText) {
-        showToast('Indica o marca el punto de recogida (A)');
-        document.getElementById('pas-origin').focus();
-        return;
-      }
-      if (!destText) {
-        showToast('Indica o marca el punto de destino (B)');
-        document.getElementById('pas-dest').focus();
-        return;
-      }
-
-      const { km, usd } = recalcFare();
-      const tripId = 'trip-' + Date.now();
-      await cloudPut('trips/' + tripId, {
-        id: tripId,
-        passengerId: me.id,
-        passengerName: me.name,
-        passengerPhone: me.phone || '',
-        service: selectedService,
-        originText,
-        destText,
-        originLat: originCoords.lat,
-        originLng: originCoords.lng,
-        destLat: destCoords.lat,
-        destLng: destCoords.lng,
-        km,
-        priceUsd: usd,
-        paymentMethod: document.getElementById('pas-payment').value,
-        status: 'searching',
-        createdAt: new Date().toLocaleString()
-      });
-      await refreshPassengerData(true);
-      showToast('Buscando conductor cercano...');
-    }
-
-    async function cancelMyTrip(tripId) {
-      if (!confirm('¿Cancelar la solicitud?')) return;
-      closePasTripChat();
-      await cloudPatch('trips/' + tripId, { status: 'cancelled', cancelledBy: 'passenger', completedAt: new Date().toLocaleString() });
-      await refreshPassengerData(true);
-      showToast('Solicitud cancelada');
-    }
-
-    function renderPasHistoryContent() {
-      const me = getActiveUser();
-      if (!me) return;
-      const myTrips = (appState.trips || []).filter(t => t.passengerId === me.id && ['completed', 'cancelled'].includes(t.status));
-      document.getElementById('pas-acc-name').textContent = me.name || 'Pasajero';
-      document.getElementById('pas-acc-phone').textContent = me.phone || '';
-      if (me.selfieImg) document.getElementById('pas-avatar').src = me.selfieImg;
-      document.getElementById('btn-back-to-driver').classList.toggle('hidden', me.role !== 'driver');
-      document.getElementById('pas-acc-trips').textContent = `${myTrips.filter(t => t.status === 'completed').length} viajes realizados`;
-
-      const listEl = document.getElementById('pas-history-list');
-      if (listEl) {
-        listEl.innerHTML = myTrips.length
-          ? myTrips.map(t => `
-            <div class="bg-white/5 border border-white/10 rounded-2xl p-3 flex items-center justify-between text-xs">
-              <div class="truncate pr-2">
-                <p class="font-black truncate">${t.originText} → ${t.destText}</p>
-                <p class="text-[11px] text-gray-400">${t.createdAt || ''}</p>
-              </div>
-              <span class="font-black ${t.status === 'completed' ? 'text-[#27e838]' : 'text-red-400'}">${t.status === 'completed' ? '$' + Number(t.priceUsd).toFixed(2) : 'Cancelado'}</span>
-            </div>
-          `).join('')
-          : '<p class="text-xs text-gray-500">Aún no tienes viajes en tu historial.</p>';
+        await cloudPut('trips/' + tripId, newTrip);
+        await syncFromCloud(renderPassengerScreen);
+        showToast('Solicitud enviada a conductores ✓');
+      } finally {
+        isSubmittingTrip = false;
+        btn.disabled = false;
+        btn.textContent = 'Pedir TaxiGo Ahora';
       }
     }
 
@@ -573,138 +539,153 @@
       const me = getActiveUser();
       if (!me) return;
 
-      const myTrips = (appState.trips || []).filter(t => t.passengerId === me.id);
-      const activeTrip = myTrips.find(t => ['searching', 'accepted', 'arrived', 'in_progress'].includes(t.status));
-      const activeBox = document.getElementById('pas-active-trip');
-      const formBox = document.getElementById('pas-request-form');
-      const banner = document.getElementById('map-pick-banner');
+      const activeTrip = getMyActivePasTrip();
+      const reqView = document.getElementById('pas-request-view');
+      const actView = document.getElementById('pas-active-view');
 
-      if (activeTrip) {
-        formBox.classList.add('hidden');
-        banner.classList.add('hidden');
-        activeBox.classList.remove('hidden');
-
-        if (activeTrip.originLat && activeTrip.originLng && activeTrip.destLat && activeTrip.destLng) {
-          originCoords = { lat: Number(activeTrip.originLat), lng: Number(activeTrip.originLng) };
-          destCoords = { lat: Number(activeTrip.destLat), lng: Number(activeTrip.destLng) };
-          if (originMarker) originMarker.setLatLng([originCoords.lat, originCoords.lng]);
-          if (destMarker) destMarker.setLatLng([destCoords.lat, destCoords.lng]);
-          updateRouteLine(true);
+      if (!activeTrip) {
+        reqView.classList.remove('hidden');
+        actView.classList.add('hidden');
+        pasLastChatCount = 0;
+        if (pasDriverMarker && pasMap) {
+          pasMap.removeLayer(pasDriverMarker);
+          pasDriverMarker = null;
         }
+        return;
+      }
 
-        const chatMsgs = activeTrip.chat ? Object.values(activeTrip.chat) : [];
-        const unreadFromDrv = chatMsgs.filter(m => m.from === 'driver' && !m.readByPassenger).length;
-        if (chatMsgs.length > lastPasChatCount && lastPasChatCount > 0 && !openPasChatTripId) {
-          const lastM = chatMsgs[chatMsgs.length - 1];
-          if (lastM && lastM.from === 'driver') notifyUserEvent('💬 Conductor: ' + lastM.text, 'msg');
-        }
-        lastPasChatCount = chatMsgs.length;
+      reqView.classList.add('hidden');
+      actView.classList.remove('hidden');
 
-        const statusText = {
-          searching: '🔍 Buscando moto cercana...',
-          accepted: '🏍️ ¡Tu conductor va en camino!',
-          arrived: '📍 ¡Tu conductor llegó al punto!',
-          in_progress: '🚀 Viaje en curso hacia tu destino'
-        }[activeTrip.status] || activeTrip.status;
-
-        const drvObj = (appState.users || []).find(u => u.id === activeTrip.driverId) || {};
-        const pmBank = activeTrip.driverPagoMovilBank || drvObj.pagoMovilBank || '';
-        const pmPhone = activeTrip.driverPagoMovilPhone || drvObj.pagoMovilPhone || activeTrip.driverPhone || '';
-        const pmCi = activeTrip.driverPagoMovilCi || drvObj.pagoMovilCi || drvObj.ci || '';
-        const copyPmStr = `Banco: ${pmBank} | Teléfono: ${pmPhone} | Cédula: ${pmCi} | Monto: Bs. ${formatUsdToBs(activeTrip.priceUsd)}`;
-
-        activeBox.innerHTML = `
-          <div class="flex justify-between items-center">
-            <span class="text-xs font-black text-[#27e838]">${statusText}</span>
-            <span class="text-base font-black text-white">$${Number(activeTrip.priceUsd).toFixed(2)} <span class="text-xs text-gray-400">/ Bs. ${formatUsdToBs(activeTrip.priceUsd)}</span></span>
+      if (activeTrip.status === 'searching') {
+        actView.innerHTML = `
+          <div class="text-center py-3 space-y-2.5">
+            <div class="w-12 h-12 mx-auto rounded-full border-4 border-[#00b14f] border-t-transparent animate-spin"></div>
+            <h3 class="text-base font-black text-gray-900">Buscando conductor cercano...</h3>
+            <p class="text-xs text-gray-500 font-semibold">${activeTrip.originText} → ${activeTrip.destText}</p>
+            <p class="text-sm font-black text-[#00b14f]">$${Number(activeTrip.priceUsd).toFixed(2)} · Bs. ${formatUsdToBs(activeTrip.priceUsd)} (${activeTrip.paymentMethod})</p>
+            <button type="button" onclick="cancelPassengerTrip('${activeTrip.id}')" class="mt-2 px-5 py-2.5 rounded-2xl bg-red-50 text-red-600 border border-red-200 text-xs font-black">
+              Cancelar búsqueda
+            </button>
           </div>
-          <p class="text-xs text-gray-300">📍 ${activeTrip.originText} → 🏁 ${activeTrip.destText}</p>
-          ${activeTrip.driverName ? `
-            <div class="bg-[#171e2b] border border-white/10 rounded-2xl p-3 text-xs space-y-2.5">
-              <div>
-                <p class="font-black text-white text-sm">${activeTrip.driverName}</p>
-                <p class="text-gray-300">${activeTrip.driverVehicleType || 'Moto'}: ${activeTrip.driverVehicleModel || ''} · Placa: <strong class="text-[#27e838]">${activeTrip.driverPlate || ''}</strong></p>
-              </div>
-
-              <div class="bg-[#00b14f]/10 border border-[#00b14f]/30 rounded-xl p-2.5 space-y-1">
-                <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-black text-[#27e838]">📲 Pago Móvil del Conductor</span>
-                  <button type="button" onclick="copyTextToClipboard('${copyPmStr.replace(/'/g, "\\'")}', 'Datos Pago Móvil copiados ✓')" class="px-2.5 py-1 rounded-lg bg-[#00b14f] text-white text-[10px] font-black active:scale-95">
-                    Copiar datos
-                  </button>
-                </div>
-                <p class="text-[11px] text-gray-200">Banco: <strong>${pmBank || 'Consultar al conductor'}</strong></p>
-                <p class="text-[11px] text-gray-200">Teléfono: <strong>${pmPhone || 'N/A'}</strong></p>
-                <p class="text-[11px] text-gray-200">Cédula: <strong>${pmCi || 'Consultar al conductor'}</strong></p>
-              </div>
-
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="dialPhoneNumber('${activeTrip.driverPhone || ''}')" class="py-2.5 rounded-xl bg-white/10 font-extrabold">📞 Llamar</button>
-                <button type="button" onclick="openPasTripChat('${activeTrip.id}')" class="py-2.5 rounded-xl bg-[#00b14f] text-white font-extrabold flex items-center justify-center gap-1.5">
-                  💬 Mensaje
-                  ${unreadFromDrv > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-black/40 text-[10px] font-black">${unreadFromDrv}</span>` : ''}
-                </button>
-              </div>
-            </div>
-          ` : ''}
-          ${['searching', 'accepted'].includes(activeTrip.status) ? `<button type="button" onclick="cancelMyTrip('${activeTrip.id}')" class="w-full py-2 text-center text-xs font-bold text-gray-400 hover:text-red-400">Quiero cancelar el viaje</button>` : ''}
         `;
+        return;
+      }
 
-        if (openPasChatTripId === activeTrip.id) renderPasChatMessages(activeTrip);
-      } else {
-        activeBox.classList.add('hidden');
-        banner.classList.remove('hidden');
-        formBox.classList.remove('hidden');
-        lastPasChatCount = 0;
-
-        const lastCompleted = myTrips.find(t => t.status === 'completed' && !t.driverRating && !ratedTripsSet.has(t.id));
-        if (lastCompleted) {
-          ratedTripsSet.add(lastCompleted.id);
-          pendingRateTripId = lastCompleted.id;
-          selectedDrvStarVal = 5;
-          document.getElementById('rate-drv-name').textContent = lastCompleted.driverName || 'Conductor';
-          document.getElementById('rate-driver-modal').classList.remove('hidden');
+      const drvObj = (appState.users || []).find(u => u.id === activeTrip.driverId) || {};
+      if (drvObj.lat && drvObj.lng && pasMap && typeof L !== 'undefined') {
+        if (!pasDriverMarker) {
+          pasDriverMarker = L.marker([drvObj.lat, drvObj.lng], {
+            icon: createPasPin('🏍️', '#111827')
+          }).addTo(pasMap).bindPopup(activeTrip.driverName || 'Conductor');
+        } else {
+          pasDriverMarker.setLatLng([drvObj.lat, drvObj.lng]);
         }
       }
 
-      if (!document.getElementById('pas-account-drawer').classList.contains('hidden')) {
-        renderPasHistoryContent();
-      }
-    }
-
-    async function refreshPassengerData(forceRender = false) {
-      if (forceRender) renderPassengerScreen();
-      if (typeof syncFromCloud === 'function') {
-        try {
-          await syncFromCloud(() => {
-            renderPassengerScreen();
-          });
-        } catch (_) {
-          renderPassengerScreen();
+      const chatMsgs = activeTrip.chat ? Object.values(activeTrip.chat) : [];
+      const unreadFromDrv = chatMsgs.filter(m => m.from === 'driver' && !m.readByPassenger).length;
+      if (chatMsgs.length > pasLastChatCount && pasLastChatCount > 0 && !pasOpenChatTripId) {
+        const lastM = chatMsgs[chatMsgs.length - 1];
+        if (lastM && lastM.from === 'driver' && typeof notifyUserEvent === 'function') {
+          notifyUserEvent('💬 ' + (activeTrip.driverName || 'Conductor') + ': ' + lastM.text, 'msg');
         }
-      } else {
-        renderPassengerScreen();
       }
+      pasLastChatCount = chatMsgs.length;
+
+      const stageBadge = activeTrip.status === 'accepted'
+        ? '🟢 Conductor en camino a buscarte'
+        : activeTrip.status === 'arrived'
+          ? '📍 ¡Tu conductor llegó al punto!'
+          : '🏍️ Viaje en curso hacia tu destino';
+
+      const pmBank = activeTrip.driverPagoMovilBank || drvObj.pagoMovilBank || '';
+      const pmPhone = activeTrip.driverPagoMovilPhone || drvObj.pagoMovilPhone || activeTrip.driverPhone || '';
+      const pmCi = activeTrip.driverPagoMovilCi || drvObj.pagoMovilCi || drvObj.ci || '';
+      const bsAmount = formatUsdToBs(activeTrip.priceUsd);
+      const copyPayload = `${pmBank} | ${pmPhone} | ${pmCi} | Bs. ${bsAmount}`;
+
+      const pagoMovilCard = (pmBank && pmPhone)
+        ? `<div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <p class="text-[11px] font-black text-emerald-800">📲 Pago Móvil del Conductor</p>
+              <button type="button" onclick="copyTextToClipboard('${copyPayload.replace(/'/g, "\\'")}', 'Datos de Pago Móvil copiados ✓')" class="px-2.5 py-1 rounded-xl bg-[#00b14f] text-white text-[10px] font-black active:scale-95">
+                Copiar datos
+              </button>
+            </div>
+            <div class="text-xs text-gray-800 space-y-0.5 font-bold">
+              <p>Banco: <span class="font-black">${pmBank}</span></p>
+              <p>Teléfono: <span class="font-black">${pmPhone}</span></p>
+              <p>Cédula: <span class="font-black">${pmCi}</span></p>
+              <p>Monto: <span class="font-black text-[#00b14f]">Bs. ${bsAmount}</span> ($${Number(activeTrip.priceUsd).toFixed(2)})</p>
+            </div>
+          </div>`
+        : `<div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs font-bold text-amber-800">
+            📲 El conductor aún no ha cargado su Pago Móvil. Puedes escribirle por chat o pagar en efectivo ($${Number(activeTrip.priceUsd).toFixed(2)}).
+          </div>`;
+
+      actView.innerHTML = `
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="px-3 py-1 rounded-full bg-[#00b14f]/15 text-[#00b14f] text-[11px] font-black">${stageBadge}</span>
+            <span class="text-xs font-black text-gray-900">$${Number(activeTrip.priceUsd).toFixed(2)} · Bs. ${bsAmount}</span>
+          </div>
+
+          <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3 flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-black text-gray-900">${activeTrip.driverName || 'Conductor'}</h3>
+              <p class="text-xs font-bold text-gray-500">${activeTrip.driverVehicleType || 'Moto'} ${activeTrip.driverVehicleModel || ''} · Placa: <span class="text-gray-900">${activeTrip.driverPlate || 'N/A'}</span></p>
+            </div>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="dialPhoneNumber('${activeTrip.driverPhone || ''}')" class="w-10 h-10 rounded-xl bg-white border border-gray-200 flex items-center justify-center text-sm shadow-sm">📞</button>
+              <button type="button" onclick="openPasChat('${activeTrip.id}')" class="relative w-10 h-10 rounded-xl bg-[#00b14f] text-white flex items-center justify-center text-sm shadow-sm">
+                💬
+                ${unreadFromDrv > 0 ? `<span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] font-black flex items-center justify-center">${unreadFromDrv}</span>` : ''}
+              </button>
+            </div>
+          </div>
+
+          ${pagoMovilCard}
+
+          ${activeTrip.status === 'accepted' ? `
+            <button type="button" onclick="cancelPassengerTrip('${activeTrip.id}')" class="w-full py-2 text-center text-xs font-bold text-gray-400 hover:text-red-500">
+              Cancelar viaje
+            </button>
+          ` : ''}
+        </div>
+      `;
+
+      if (pasOpenChatTripId === activeTrip.id) renderPasChatMessages(activeTrip);
     }
 
-    function openPasTripChat(tripId) {
-      openPasChatTripId = tripId;
+    async function cancelPassengerTrip(tripId) {
+      if (!confirm('¿Deseas cancelar este viaje?')) return;
+      closePasChat();
+      await cloudPatch('trips/' + tripId, {
+        status: 'cancelled',
+        cancelledBy: 'passenger',
+        completedAt: new Date().toLocaleString()
+      });
+      await syncFromCloud(renderPassengerScreen);
+    }
+
+    function openPasChat(tripId) {
+      pasOpenChatTripId = tripId;
       const trip = (appState.trips || []).find(t => t.id === tripId);
       if (!trip) return;
-      document.getElementById('pas-chat-peer-name').textContent = trip.driverName || 'Conductor';
-      document.getElementById('pas-chat-peer-initial').textContent = (trip.driverName || 'C').charAt(0).toUpperCase();
+      document.getElementById('pas-chat-driver-name').textContent = trip.driverName || 'Conductor';
       document.getElementById('pas-chat-call-btn').onclick = () => dialPhoneNumber(trip.driverPhone || '');
-      document.getElementById('pas-trip-chat-modal').classList.remove('hidden');
+      document.getElementById('pas-chat-modal').classList.remove('hidden');
       renderPasChatMessages(trip);
     }
 
-    function closePasTripChat() {
-      openPasChatTripId = null;
-      document.getElementById('pas-trip-chat-modal').classList.add('hidden');
+    function closePasChat() {
+      pasOpenChatTripId = null;
+      document.getElementById('pas-chat-modal').classList.add('hidden');
     }
 
     function renderPasChatMessages(trip) {
-      const box = document.getElementById('pas-chat-messages-box');
+      const box = document.getElementById('pas-chat-box');
       const msgs = trip.chat ? Object.values(trip.chat).sort((a, b) => (a.ts || 0) - (b.ts || 0)) : [];
       box.innerHTML = msgs.length
         ? msgs.map(m => {
@@ -715,7 +696,7 @@
               <div class="max-w-[78%] px-3.5 py-2.5 rounded-2xl text-xs font-semibold ${isMe ? 'bg-[#00b14f] text-white rounded-br-sm' : 'bg-[#1a202c] text-gray-100 rounded-bl-sm'}">
                 ${m.text}
               </div>
-              <span class="text-[10px] text-gray-500 mt-0.5 px-1">${m.time || ''} ${isMe ? '· Leído' : ''}</span>
+              <span class="text-[10px] text-gray-500 mt-0.5 px-1">${m.time || ''}</span>
             </div>
           `;
         }).join('')
@@ -725,16 +706,16 @@
 
     async function sendPasChatMessage(e) {
       e.preventDefault();
-      const inp = document.getElementById('pas-trip-chat-input');
+      const inp = document.getElementById('pas-chat-input');
       const text = (inp?.value || '').trim();
-      if (!text || !openPasChatTripId) return;
+      if (!text || !pasOpenChatTripId) return;
       inp.value = '';
-      await pushPasChatMsg(openPasChatTripId, text);
+      await pushPasChatMsg(pasOpenChatTripId, text);
     }
 
     async function sendPasQuickChat(text) {
-      if (!openPasChatTripId) return;
-      await pushPasChatMsg(openPasChatTripId, text);
+      if (!pasOpenChatTripId) return;
+      await pushPasChatMsg(pasOpenChatTripId, text);
     }
 
     async function pushPasChatMsg(tripId, text) {
@@ -743,43 +724,109 @@
       await cloudPut('trips/' + tripId + '/chat/' + msgId, {
         id: msgId, from: 'passenger', text, time, ts: Date.now(), readByDriver: false, readByPassenger: true
       });
-      await refreshPassengerData(true);
+      await syncFromCloud(renderPassengerScreen);
     }
 
-    function selectDrvStar(val) {
-      selectedDrvStarVal = val;
-      document.getElementById('rate-drv-stars').querySelectorAll('button').forEach((b, i) => b.style.opacity = i < val ? '1' : '0.3');
-    }
-
-    async function submitDriverRating() {
-      if (pendingRateTripId) await cloudPatch('trips/' + pendingRateTripId, { driverRating: selectedDrvStarVal });
-      document.getElementById('rate-driver-modal').classList.add('hidden');
-      showToast('¡Gracias por calificar! (' + selectedDrvStarVal + ' ★)');
-      await refreshPassengerData(true);
-    }
-
-    async function openPasMenu() {
+    function openPasAccountDrawer() {
       const me = getActiveUser();
       if (!me) return;
+      document.getElementById('pas-acc-name').textContent = me.name || 'Pasajero';
+      document.getElementById('pas-acc-phone').textContent = me.phone || '';
+      if (me.selfieImg) document.getElementById('pas-acc-avatar').src = me.selfieImg;
+      document.getElementById('pas-acc-rating').textContent = '★ ' + Number(me.rating || 5.0).toFixed(1);
+
+      const switchBtn = document.getElementById('btn-switch-driver');
+      if (me.role === 'driver' || me.plate) switchBtn.classList.remove('hidden');
+      else switchBtn.classList.add('hidden');
+
       renderPasHistoryContent();
       document.getElementById('pas-account-drawer').classList.remove('hidden');
-      await refreshPassengerData(false);
-      renderPasHistoryContent();
     }
 
-    function closePasMenu() {
+    function closePasAccountDrawer() {
       document.getElementById('pas-account-drawer').classList.add('hidden');
-      if (map) setTimeout(() => map.invalidateSize(), 150);
+      if (pasMap) setTimeout(() => pasMap.invalidateSize(), 150);
     }
 
-    function switchBackToDriver() {
-      appState.viewModeOverride = null;
+    function renderPasHistoryContent() {
+      const me = getActiveUser();
+      if (!me) return;
+      const myTrips = (appState.trips || [])
+        .filter(t => t.passengerId === me.id && ['completed', 'cancelled'].includes(t.status))
+        .slice(0, 10);
+
+      const box = document.getElementById('pas-history-list');
+      box.innerHTML = myTrips.length
+        ? myTrips.map(t => `
+          <div class="bg-white/5 border border-white/10 rounded-2xl p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-black truncate">${t.originText} → ${t.destText}</p>
+              <p class="text-[11px] text-gray-400 truncate">${t.completedAt || t.createdAt || ''}</p>
+            </div>
+            <span class="font-black shrink-0 ${t.status === 'completed' ? 'text-[#27e838]' : 'text-red-400'}">
+              ${t.status === 'completed' ? '$' + Number(t.priceUsd).toFixed(2) : 'Cancelado'}
+            </span>
+          </div>
+        `).join('')
+        : '<p class="text-gray-400">Aún no tienes viajes realizados.</p>';
+    }
+
+    function switchToDriverMode() {
+      appState.viewModeOverride = 'driver';
       saveLocalOnly();
       window.location.href = 'conductor.html';
     }
 
-    setupPasSheetDrag();
-    initPassengerMap();
+    function checkUnratedCompletedTrip() {
+      const me = getActiveUser();
+      if (!me || pasRatingTripId) return;
+      const unrated = (appState.trips || []).find(t =>
+        t.passengerId === me.id && t.status === 'completed' && !t.driverRating && (Date.now() - (t.createdTs || 0) < 86400000)
+      );
+      if (unrated) {
+        pasRatingTripId = unrated.id;
+        pasSelectedStars = 5;
+        document.getElementById('pas-rate-driver-name').textContent = unrated.driverName || 'Conductor';
+        document.getElementById('pas-rate-modal').classList.remove('hidden');
+      }
+    }
+
+    function setPasRateStar(s) {
+      pasSelectedStars = s;
+      const btns = document.getElementById('pas-rate-stars').querySelectorAll('button');
+      btns.forEach((b, i) => {
+        b.className = i < s ? 'text-amber-400' : 'text-gray-600';
+      });
+    }
+
+    function closePasRateModal() {
+      pasRatingTripId = null;
+      document.getElementById('pas-rate-modal').classList.add('hidden');
+    }
+
+    async function submitPasDriverRating() {
+      if (pasRatingTripId) {
+        await cloudPatch('trips/' + pasRatingTripId, { driverRating: pasSelectedStars });
+      }
+      closePasRateModal();
+      showToast('¡Gracias por calificar!');
+    }
+
+    async function refreshPassengerData() {
+      if (typeof auth !== 'undefined' && auth.currentUser) {
+        await syncFromCloud(() => {
+          renderPassengerScreen();
+          checkUnratedCompletedTrip();
+          if (!document.getElementById('pas-account-drawer').classList.contains('hidden')) {
+            renderPasHistoryContent();
+          }
+        });
+      } else {
+        renderPassengerScreen();
+      }
+    }
+
+    initPasMap();
     if (typeof loadLocalSession === 'function') loadLocalSession();
     renderPassengerScreen();
 
@@ -787,22 +834,11 @@
       auth.onAuthStateChanged(async user => {
         if (!user) { window.location.href = 'index.html'; return; }
         appState.activeUserId = user.uid;
-        await refreshPassengerData(true);
-        const me = getActiveUser();
-        if (!me || !me.approved || me.blocked) { window.location.href = 'index.html'; return; }
-        renderPassengerScreen();
+        await refreshPassengerData();
       });
-      clearInterval(pasSyncTimer);
-      pasSyncTimer = setInterval(() => {
-        if (typeof auth !== 'undefined' && auth.currentUser) {
-          refreshPassengerData(false);
-        } else {
-          renderPassengerScreen();
-        }
-      }, 3000);
+      setInterval(refreshPassengerData, 3000);
     } else {
-      clearInterval(pasSyncTimer);
-      pasSyncTimer = setInterval(() => refreshPassengerData(false), 3000);
+      setInterval(renderPassengerScreen, 3000);
     }
   </script>
 </body>
