@@ -423,6 +423,7 @@
   <script>
     let driverMap, myMarker, originMarker, destMarker, driverRouteLine;
     let driverCoords = { lat: 9.9547, lng: -71.1389 };
+    let hasDriverGpsLock = false;
     let currentActiveTripRef = null;
     let lastDriverRouteKey = '';
     let sheetExpanded = false;
@@ -433,6 +434,9 @@
     let openChatTripId = null, lastSeenChatCount = 0;
     let shownProofForKey = '';
 
+    // Radio máximo en kilómetros para recibir carreras cercanas (evita que suenen de otra ciudad)
+    const MAX_PICKUP_RADIUS_KM = 6.0;
+
     const RATING_LABELS = {
       1: '1 estrella: Muy malo',
       2: '2 estrellas: Malo',
@@ -440,6 +444,38 @@
       4: '4 estrellas: Muy bueno',
       5: '5 estrellas: Excelente'
     };
+
+    function getActiveCommissionPct() {
+      const val = appState.commissionPct;
+      if (val === undefined || val === null || val === '') return 0;
+      const n = Number(val);
+      return Number.isFinite(n) && n >= 0 ? n : 0;
+    }
+
+    function calcDistanceKm(lat1, lon1, lat2, lon2) {
+      if (typeof haversineKm === 'function') {
+        return haversineKm(lat1, lon1, lat2, lon2);
+      }
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function isTripNearDriver(trip) {
+      if (!trip) return false;
+      const oLat = Number(trip.originLat);
+      const oLng = Number(trip.originLng);
+      if (!Number.isFinite(oLat) || !Number.isFinite(oLng) || (oLat === 0 && oLng === 0)) {
+        return true;
+      }
+      if (!hasDriverGpsLock) return true;
+      const distKm = calcDistanceKm(driverCoords.lat, driverCoords.lng, oLat, oLng);
+      return distKm <= MAX_PICKUP_RADIUS_KM;
+    }
 
     function getDriverActiveVehicle(u) {
       if (!u) return { type: 'Moto', model: '', plate: '' };
@@ -618,6 +654,7 @@
       if (!navigator.geolocation) return;
       navigator.geolocation.getCurrentPosition(pos => {
         driverCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        hasDriverGpsLock = true;
         if (driverMap) {
           driverMap.invalidateSize();
           if (!currentActiveTripRef) driverMap.setView([driverCoords.lat, driverCoords.lng], 16);
@@ -645,8 +682,8 @@
       const avatarSrc = trip.passengerAvatar || passengerObj.selfieImg || 'icon-192.png';
       const ratingVal = Number(trip.passengerRating || passengerObj.rating || 5.0);
 
-      const pickupKm = (typeof haversineKm === 'function' && trip.originLat && trip.originLng)
-        ? Math.max(0.2, Number((haversineKm(driverCoords.lat, driverCoords.lng, trip.originLat, trip.originLng) * 1.25).toFixed(1)))
+      const pickupKm = (trip.originLat && trip.originLng)
+        ? Math.max(0.2, Number((calcDistanceKm(driverCoords.lat, driverCoords.lng, trip.originLat, trip.originLng) * 1.25).toFixed(1)))
         : 1.5;
       const pickupMin = Math.max(1, Math.round(pickupKm * 2.5));
 
@@ -731,12 +768,12 @@
       const isOnline = me.online !== false;
       const btn = document.getElementById('btn-main-online');
       const waitTxt = document.getElementById('waiting-status-text');
-      document.getElementById('drv-vehicle-badge').textContent = `Moto · ${me.plate || ''}`;
+      document.getElementById('drv-vehicle-badge').textContent = `Moto · ${me.plate || ''} · Com: ${getActiveCommissionPct()}%`;
 
       if (isOnline) {
         btn.className = 'px-5 py-3 rounded-2xl bg-red-500/20 border border-red-500/40 text-red-400 text-xs font-black active:scale-95 transition';
         btn.textContent = 'Desconectar';
-        waitTxt.textContent = '🟢 En línea · Buscando carreras';
+        waitTxt.textContent = '🟢 En línea · Buscando carreras cercanas';
       } else {
         btn.className = 'px-5 py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-black active:scale-95 transition shadow-lg';
         btn.textContent = 'Conectarme';
@@ -865,9 +902,10 @@
         lastSeenChatCount = 0;
         shownProofForKey = '';
 
-        const searching = (appState.trips || []).filter(t => t.status === 'searching');
-        if (searching.length > 0 && isOnline) {
-          const nextTrip = searching.find(t => !ignoredRideIds.has(t.id));
+        // Filtra solo viajes en búsqueda dentro del radio cercano (<= 6 km)
+        const searchingNear = (appState.trips || []).filter(t => t.status === 'searching' && isTripNearDriver(t));
+        if (searchingNear.length > 0 && isOnline) {
+          const nextTrip = searchingNear.find(t => !ignoredRideIds.has(t.id));
           if (nextTrip) triggerIncomingRideAlert(nextTrip);
         } else {
           document.getElementById('incoming-ride-sheet').classList.add('hidden');
@@ -875,8 +913,8 @@
         }
 
         const expList = document.getElementById('expanded-pending-list');
-        expList.innerHTML = searching.length
-          ? searching.map(t => `
+        expList.innerHTML = searchingNear.length
+          ? searchingNear.map(t => `
             <div class="bg-[#171e2b] border border-white/10 rounded-2xl p-3 flex items-center justify-between text-xs">
               <div class="truncate pr-2">
                 <p class="font-black truncate">${(t.serviceType || '').toLowerCase().includes('env') ? '📦' : '🏍️'} ${t.originText} → ${t.destText}</p>
@@ -885,7 +923,7 @@
               <button type="button" onclick="acceptDriverTrip('${t.id}')" class="px-3 py-2 rounded-xl bg-[#00b14f] text-white font-black shrink-0">Tomar</button>
             </div>
           `).join('')
-          : '<p class="text-center text-[11px] text-gray-500 py-2">Sin solicitudes pendientes. Sube el panel para ver más detalle.</p>';
+          : '<p class="text-center text-[11px] text-gray-500 py-2">Sin solicitudes cercanas pendientes.</p>';
       }
     }
 
@@ -1003,7 +1041,8 @@
       closeTripChat();
 
       const price = Number(trip.priceUsd || 0);
-      const comm = Number((price * ((Number(appState.commissionPct) || 10) / 100)).toFixed(2));
+      const pct = getActiveCommissionPct();
+      const comm = Number((price * (pct / 100)).toFixed(2));
       me.tripsCount = (me.tripsCount || 0) + 1;
       me.earnedUsd = Number(((me.earnedUsd || 0) + price).toFixed(2));
       me.debtUsd = Number(((me.debtUsd || 0) + comm).toFixed(2));
@@ -1068,7 +1107,7 @@
         ? `${me.pagoMovilBank} · ${me.pagoMovilPhone} · CI: ${me.pagoMovilCi || ''}`
         : 'Toca aquí para guardar tu Pago Móvil';
       document.getElementById('acc-vehicle-sub').textContent = `Moto · ${me.vehicleModel || ''} (${me.plate || ''})`;
-      document.getElementById('acc-debt-sub').textContent = `Comisión acumulada: $${Number(me.debtUsd || 0).toFixed(2)}`;
+      document.getElementById('acc-debt-sub').textContent = `Comisión acumulada (${getActiveCommissionPct()}%): $${Number(me.debtUsd || 0).toFixed(2)}`;
       document.getElementById('acc-history-sub').textContent = `${myTrips.length || me.tripsCount || 0} carreras realizadas`;
       document.getElementById('account-drawer').classList.remove('hidden');
     }
@@ -1185,10 +1224,11 @@
     function openPaymentsModal() {
       const me = getActiveUser();
       const pm = appState.ownerPayment || {};
+      const pct = getActiveCommissionPct();
       document.getElementById('submodal-title').textContent = '💳 Liquidación de Comisiones';
       document.getElementById('submodal-body').innerHTML = `
         <div class="bg-amber-500/15 border border-amber-500/30 rounded-2xl p-3.5">
-          <p class="text-[11px] font-bold text-amber-300">Comisión (${appState.commissionPct || 10}%)</p>
+          <p class="text-[11px] font-bold text-amber-300">Comisión actual (${pct}%)</p>
           <p class="text-xl font-black text-white">$${Number(me.debtUsd || 0).toFixed(2)} · Bs. ${formatUsdToBs(me.debtUsd || 0)}</p>
         </div>
         <div class="bg-white/5 rounded-2xl p-3.5 border border-white/10 space-y-1">
