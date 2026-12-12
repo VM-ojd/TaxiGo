@@ -51,10 +51,10 @@
         <p id="kpi-total-usd" class="text-lg font-black text-[#27e838] mt-0.5">$0.00</p>
         <p id="kpi-total-bs" class="text-[10px] text-gray-400 font-semibold">Bs. 0.00</p>
       </div>
-      <div class="bg-[#161b26] border border-white/10 rounded-2xl p-3">
-        <p class="text-[10px] font-bold text-gray-400 uppercase">Comisiones (<span id="kpi-comm-pct">0</span>%)</p>
+      <div onclick="jumpToActiveDrivers()" class="bg-[#161b26] border border-[#00b14f]/30 rounded-2xl p-3 cursor-pointer active:scale-95 transition">
+        <p class="text-[10px] font-bold text-gray-400 uppercase">Comis. (<span id="kpi-comm-pct">0</span>%)</p>
         <p id="kpi-comm-usd" class="text-lg font-black text-amber-400 mt-0.5">$0.00</p>
-        <p id="kpi-drivers-count" class="text-[10px] text-gray-400 font-semibold">0 conductores</p>
+        <p id="kpi-drivers-count" class="text-[10px] text-[#27e838] font-black">🟢 0 activos / 0</p>
       </div>
       <div class="bg-[#161b26] border border-white/10 rounded-2xl p-3">
         <p class="text-[10px] font-bold text-gray-400 uppercase">Viajes Activos</p>
@@ -88,18 +88,30 @@
       <div id="owner-trips-list" class="space-y-2.5"></div>
     </section>
 
-    <!-- SECCIÓN 2: USUARIOS (CONDUCTORES Y PASAJEROS) -->
+    <!-- SECCIÓN 2: USUARIOS (CONDUCTORES ACTIVOS, TODOS, CONDUCTORES Y PASAJEROS) -->
     <section id="tab-users" class="hidden space-y-3">
-      <div class="flex items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-sm font-black">👥 Conductores y Pasajeros</h2>
-        <div class="flex bg-[#161b26] p-1 rounded-xl border border-white/10 text-[11px] font-black">
+        <div class="flex flex-wrap bg-[#161b26] p-1 rounded-xl border border-white/10 text-[11px] font-black gap-1">
+          <button type="button" id="ufilter-active_drivers" onclick="setUserFilter('active_drivers')" class="px-2.5 py-1 rounded-lg text-gray-400">
+            🟢 Activos (<span id="count-active-drivers">0</span>)
+          </button>
           <button type="button" id="ufilter-all" onclick="setUserFilter('all')" class="px-2.5 py-1 rounded-lg bg-[#00b14f] text-white">Todos</button>
           <button type="button" id="ufilter-driver" onclick="setUserFilter('driver')" class="px-2.5 py-1 rounded-lg text-gray-400">Conductores</button>
           <button type="button" id="ufilter-passenger" onclick="setUserFilter('passenger')" class="px-2.5 py-1 rounded-lg text-gray-400">Pasajeros</button>
         </div>
       </div>
 
-      <input type="text" id="owner-user-search" oninput="renderOwnerUsers()" placeholder="Buscar por nombre, teléfono, cédula o placa..." class="w-full px-4 py-3 rounded-2xl bg-[#161b26] border border-white/15 text-xs text-white focus:outline-none focus:border-[#00b14f]" />
+      <!-- RESUMEN RÁPIDO DE CONDUCTORES ACTIVOS POR CIUDAD -->
+      <div id="active-cities-bar" class="hidden bg-[#161b26] border border-[#00b14f]/30 rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-black text-[#27e838]">🟢 Conductores Conectados por Ciudad</span>
+          <span id="active-cities-total" class="text-[11px] font-black text-white">0 en línea</span>
+        </div>
+        <div id="active-cities-chips" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <input type="text" id="owner-user-search" oninput="renderOwnerUsers()" placeholder="Buscar por nombre, ciudad, estado, teléfono, cédula o placa..." class="w-full px-4 py-3 rounded-2xl bg-[#161b26] border border-white/15 text-xs text-white focus:outline-none focus:border-[#00b14f]" />
 
       <div id="owner-users-list" class="space-y-2.5"></div>
     </section>
@@ -214,9 +226,10 @@
       <span>🏍️</span>
       <span>Viajes</span>
     </button>
-    <button type="button" id="nav-users" onclick="switchOwnerTab('users')" class="py-2 rounded-2xl text-gray-400 flex flex-col items-center gap-0.5">
+    <button type="button" id="nav-users" onclick="switchOwnerTab('users')" class="relative py-2 rounded-2xl text-gray-400 flex flex-col items-center gap-0.5">
       <span>👥</span>
       <span>Usuarios</span>
+      <span id="nav-active-drivers-badge" class="hidden absolute top-1 right-4 px-1.5 py-0.2 rounded-full bg-[#00b14f] text-white text-[9px] font-black">0</span>
     </button>
     <button type="button" id="nav-support" onclick="switchOwnerTab('support')" class="relative py-2 rounded-2xl text-gray-400 flex flex-col items-center gap-0.5">
       <span>💬</span>
@@ -313,6 +326,19 @@
       return String(appState.appMeta?.deleteValidationCode || appState.ownerActionPin || DEFAULT_DELETE_CODE).trim();
     }
 
+    function isDriverUser(u) {
+      return u && (u.role === 'driver' || Boolean(u.plate));
+    }
+
+    function isDriverOnlineNow(u) {
+      return isDriverUser(u) && u.online !== false && u.approved === true && !u.blocked;
+    }
+
+    function formatUserZone(u) {
+      const parts = [u.estado, u.municipio, u.ciudad].filter(Boolean);
+      return parts.length ? parts.join(' · ') : '';
+    }
+
     // ==================== NAVEGACIÓN ====================
     function switchOwnerTab(tab) {
       currentOwnerTab = tab;
@@ -324,6 +350,11 @@
       });
       if (tab === 'settings') loadSettingsFormValues();
       renderOwnerDashboard();
+    }
+
+    function jumpToActiveDrivers() {
+      switchOwnerTab('users');
+      setUserFilter('active_drivers');
     }
 
     // ==================== TASA BCV AUTOMÁTICA ====================
@@ -542,52 +573,137 @@
       `).join('');
     }
 
-    // ==================== USUARIOS ====================
+    // ==================== USUARIOS Y CONDUCTORES ACTIVOS ====================
     function setUserFilter(f) {
       currentUserFilter = f;
-      ['all', 'driver', 'passenger'].forEach(k => {
-        document.getElementById('ufilter-' + k).className = k === f
+      ['active_drivers', 'all', 'driver', 'passenger'].forEach(k => {
+        const el = document.getElementById('ufilter-' + k);
+        if (!el) return;
+        el.className = k === f
           ? 'px-2.5 py-1 rounded-lg bg-[#00b14f] text-white'
           : 'px-2.5 py-1 rounded-lg text-gray-400';
       });
       renderOwnerUsers();
     }
 
+    function filterByCityChip(cityName) {
+      const inp = document.getElementById('owner-user-search');
+      if (!inp) return;
+      inp.value = inp.value.trim().toLowerCase() === cityName.toLowerCase() ? '' : cityName;
+      renderOwnerUsers();
+    }
+
+    function renderActiveCitiesSummary(activeDrivers) {
+      const bar = document.getElementById('active-cities-bar');
+      const chipsBox = document.getElementById('active-cities-chips');
+      const totalLabel = document.getElementById('active-cities-total');
+      if (!bar || !chipsBox) return;
+
+      if (!activeDrivers.length) {
+        bar.classList.add('hidden');
+        return;
+      }
+
+      bar.classList.remove('hidden');
+      totalLabel.textContent = `${activeDrivers.length} en línea`;
+
+      const countsByCity = {};
+      activeDrivers.forEach(d => {
+        const label = d.ciudad || d.municipio || d.estado || 'Sin zona';
+        countsByCity[label] = (countsByCity[label] || 0) + 1;
+      });
+
+      const currentSearch = (document.getElementById('owner-user-search')?.value || '').trim().toLowerCase();
+
+      chipsBox.innerHTML = Object.entries(countsByCity)
+        .sort((a, b) => b[1] - a[1])
+        .map(([city, count]) => {
+          const isSelected = currentSearch === city.toLowerCase();
+          return `
+            <button type="button" onclick="filterByCityChip('${city.replace(/'/g, '')}')" class="px-2.5 py-1 rounded-full text-[11px] font-black transition ${isSelected ? 'bg-[#00b14f] text-white' : 'bg-white/10 text-gray-200 hover:bg-white/15'}">
+              📍 ${city}: <span class="text-[#27e838]">${count}</span>
+            </button>
+          `;
+        }).join('');
+    }
+
     function renderOwnerUsers() {
+      const allNonOwner = (appState.users || []).filter(u => u.role !== 'owner');
+      const activeDriversAll = allNonOwner.filter(isDriverOnlineNow);
+
+      const countSpan = document.getElementById('count-active-drivers');
+      if (countSpan) countSpan.textContent = String(activeDriversAll.length);
+
+      renderActiveCitiesSummary(activeDriversAll);
+
       const q = (document.getElementById('owner-user-search')?.value || '').toLowerCase().trim();
-      let users = (appState.users || []).filter(u => u.role !== 'owner');
-      if (currentUserFilter !== 'all') {
+      let users = allNonOwner;
+
+      if (currentUserFilter === 'active_drivers') {
+        users = activeDriversAll;
+      } else if (currentUserFilter !== 'all') {
         users = users.filter(u => (u.role || 'passenger') === currentUserFilter);
       }
+
       if (q) {
         users = users.filter(u =>
           (u.name || '').toLowerCase().includes(q) ||
           (u.phone || '').toLowerCase().includes(q) ||
           (u.ci || '').toLowerCase().includes(q) ||
-          (u.plate || '').toLowerCase().includes(q)
+          (u.plate || '').toLowerCase().includes(q) ||
+          (u.estado || '').toLowerCase().includes(q) ||
+          (u.municipio || '').toLowerCase().includes(q) ||
+          (u.ciudad || '').toLowerCase().includes(q)
         );
       }
 
+      // Ordenar poniendo primero los conductores activos en línea
+      users = users.slice().sort((a, b) => {
+        const aOn = isDriverOnlineNow(a) ? 1 : 0;
+        const bOn = isDriverOnlineNow(b) ? 1 : 0;
+        return bOn - aOn;
+      });
+
       const box = document.getElementById('owner-users-list');
       if (!users.length) {
-        box.innerHTML = '<div class="bg-[#161b26] rounded-2xl p-6 text-center text-xs text-gray-400">No se encontraron usuarios.</div>';
+        box.innerHTML = `<div class="bg-[#161b26] rounded-2xl p-6 text-center text-xs text-gray-400">
+          ${currentUserFilter === 'active_drivers' ? 'No hay conductores activos en línea en este momento.' : 'No se encontraron usuarios.'}
+        </div>`;
         return;
       }
 
       box.innerHTML = users.map(u => {
-        const isDriver = u.role === 'driver' || Boolean(u.plate);
+        const isDriver = isDriverUser(u);
+        const isOnline = isDriverOnlineNow(u);
+        const zoneText = formatUserZone(u);
+        const hasBusyTrip = isDriver && (appState.trips || []).some(t =>
+          t.driverId === u.id && ['accepted', 'arrived', 'in_progress'].includes(t.status)
+        );
+
         return `
-          <div class="bg-[#161b26] border border-white/10 rounded-2xl p-3.5 flex items-center justify-between gap-2 text-xs">
+          <div class="bg-[#161b26] border ${isOnline ? 'border-[#00b14f]/40' : 'border-white/10'} rounded-2xl p-3.5 flex items-center justify-between gap-2 text-xs">
             <div onclick="openOwnerUserDetail('${u.id}')" class="min-w-0 flex-1 cursor-pointer">
-              <div class="flex items-center gap-1.5">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <span class="px-2 py-0.5 rounded-md text-[10px] font-black ${isDriver ? 'bg-[#00b14f]/20 text-[#27e838]' : 'bg-blue-500/20 text-blue-300'}">
                   ${isDriver ? 'Conductor' : 'Pasajero'}
                 </span>
+                ${isDriver ? (
+                  isOnline
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/20 text-[#27e838] text-[10px] font-black">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#27e838] animate-pulse"></span>
+                        ${hasBusyTrip ? 'En Carrera' : 'En Línea'}
+                       </span>`
+                    : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/10 text-gray-400 text-[10px] font-bold">
+                        <span class="w-1.5 h-1.5 rounded-full bg-gray-500"></span>
+                        Desconectado
+                       </span>`
+                ) : ''}
                 ${u.blocked ? '<span class="px-2 py-0.5 rounded-md bg-red-500/20 text-red-400 text-[10px] font-black">Bloqueado</span>' : ''}
                 ${!u.approved && isDriver ? '<span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-[10px] font-black">Pendiente</span>' : ''}
               </div>
               <p class="font-black text-sm text-white truncate mt-1">${u.name || 'Sin nombre'}</p>
               <p class="text-[11px] text-gray-400">${u.phone || ''} ${u.plate ? '· Placa: ' + u.plate : ''}</p>
+              ${zoneText ? `<p class="text-[11px] text-[#27e838] font-bold truncate mt-0.5">📍 ${zoneText}</p>` : ''}
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
@@ -627,6 +743,10 @@
       const u = (appState.users || []).find(x => x.id === userId);
       if (!u) return;
 
+      const isDriver = isDriverUser(u);
+      const isOnline = isDriverOnlineNow(u);
+      const zoneText = formatUserZone(u);
+
       const docImgs = [
         { label: 'Selfie / Perfil', src: u.selfieImg },
         { label: 'Cédula', src: u.ciImg || u.cedulaImg },
@@ -640,6 +760,8 @@
       document.getElementById('ou-modal-title').textContent = u.name || 'Detalle Usuario';
       document.getElementById('ou-modal-body').innerHTML = `
         <div class="bg-white/5 rounded-2xl p-3 space-y-1">
+          ${isDriver ? `<p>Estado conexión: <strong class="${isOnline ? 'text-[#27e838]' : 'text-gray-400'}">${isOnline ? '🟢 En Línea (Activo)' : '⚫ Desconectado'}</strong></p>` : ''}
+          ${zoneText ? `<p>Zona de trabajo: <strong class="text-[#27e838]">📍 ${zoneText}</strong></p>` : ''}
           <p>Teléfono: <strong>${u.phone || 'N/A'}</strong></p>
           <p>Cédula: <strong>${u.ci || 'N/A'}</strong></p>
           <p>Vehículo: <strong>${u.vehicleType || ''} ${u.vehicleModel || ''} · ${u.plate || 'N/A'}</strong></p>
@@ -953,16 +1075,27 @@
       const completed = trips.filter(t => t.status === 'completed');
       const active = trips.filter(t => ['searching', 'accepted', 'arrived', 'in_progress'].includes(t.status));
       const totalEarned = completed.reduce((s, t) => s + Number(t.priceUsd || 0), 0);
-      const drivers = (appState.users || []).filter(u => u.role === 'driver' || u.plate);
+      const drivers = (appState.users || []).filter(isDriverUser);
+      const activeDrivers = drivers.filter(isDriverOnlineNow);
       const totalDebt = drivers.reduce((s, d) => s + Number(d.debtUsd || 0), 0);
       const unreadSup = Object.values(appState.supportThreads || {}).filter(t => t.unreadForOwner).length;
 
       document.getElementById('kpi-total-usd').textContent = '$' + totalEarned.toFixed(2);
       document.getElementById('kpi-total-bs').textContent = 'Bs. ' + (totalEarned * rate).toFixed(2);
       document.getElementById('kpi-comm-usd').textContent = '$' + totalDebt.toFixed(2);
-      document.getElementById('kpi-drivers-count').textContent = `${drivers.length} conductores`;
+      document.getElementById('kpi-drivers-count').textContent = `🟢 ${activeDrivers.length} activos / ${drivers.length}`;
       document.getElementById('kpi-active-trips').textContent = String(active.length);
       document.getElementById('kpi-unread-sup').textContent = `${unreadSup} chats nuevos`;
+
+      const navActiveBadge = document.getElementById('nav-active-drivers-badge');
+      if (navActiveBadge) {
+        if (activeDrivers.length > 0) {
+          navActiveBadge.textContent = String(activeDrivers.length);
+          navActiveBadge.classList.remove('hidden');
+        } else {
+          navActiveBadge.classList.add('hidden');
+        }
+      }
 
       renderOwnerTrips();
       renderOwnerUsers();
