@@ -265,6 +265,14 @@
       </div>
 
       <div class="bg-[#161b26] border border-white/10 rounded-3xl divide-y divide-white/10 overflow-hidden text-xs">
+        <button type="button" onclick="openLocationZoneModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left active:bg-white/5">
+          <div>
+            <p class="font-black">📍 Zona de Trabajo (Estado, Municipio, Ciudad)</p>
+            <p id="acc-location-sub" class="text-[11px] text-[#27e838] mt-0.5">Toca para elegir tu estado y ciudad</p>
+          </div>
+          <span class="text-gray-500">›</span>
+        </button>
+
         <button type="button" onclick="openProfileSettingsModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left active:bg-white/5">
           <div>
             <p class="font-black">📲 Mi Pago Móvil y Datos</p>
@@ -365,6 +373,37 @@
     </div>
   </div>
 
+  <!-- MODAL DE SELECCIÓN DE ESTADO, MUNICIPIO Y CIUDAD -->
+  <div id="location-zone-modal" class="hidden fixed inset-0 z-[65] bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-[#161b26] border border-white/15 text-white rounded-t-3xl sm:rounded-3xl p-5 max-w-md w-full max-h-[85vh] flex flex-col space-y-3 shadow-2xl">
+      <div class="w-10 h-1 bg-white/25 rounded-full mx-auto sm:hidden"></div>
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 id="loc-modal-title" class="text-base font-black">Estado de residencia / trabajo</h3>
+          <p id="loc-modal-subtitle" class="text-[11px] text-gray-400 mt-0.5">Selecciona el estado donde operas en Venezuela.</p>
+        </div>
+        <button type="button" onclick="closeLocationZoneModal()" class="w-8 h-8 rounded-full bg-white/10 text-xs font-bold shrink-0">✕</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1.5 text-[11px] font-black">
+        <button type="button" id="loc-tab-estado" onclick="setLocationStep('estado')" class="py-2 px-2 rounded-xl bg-[#00b14f]/20 text-[#27e838] border border-[#00b14f]">1. Estado</button>
+        <button type="button" id="loc-tab-municipio" onclick="setLocationStep('municipio')" class="py-2 px-2 rounded-xl bg-white/5 text-gray-400 border border-white/10">2. Municipio</button>
+        <button type="button" id="loc-tab-ciudad" onclick="setLocationStep('ciudad')" class="py-2 px-2 rounded-xl bg-white/5 text-gray-400 border border-white/10">3. Ciudad</button>
+      </div>
+
+      <input type="text" id="loc-search-input" oninput="renderLocationOptions()" placeholder="Buscar estado, municipio o ciudad..." class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white focus:outline-none focus:border-[#00b14f]" />
+
+      <div id="loc-options-list" class="overflow-y-auto space-y-2 flex-1 pr-1"></div>
+
+      <div class="pt-1 space-y-1.5">
+        <button type="button" id="loc-save-btn" onclick="saveDriverLocationZone()" disabled class="w-full py-3.5 rounded-2xl bg-[#00b14f] disabled:bg-white/15 disabled:text-gray-500 text-white text-xs font-black shadow-lg active:scale-95 transition">
+          Guardar Ubicación
+        </button>
+        <p id="loc-helper-text" class="text-center text-[11px] text-gray-400">🕒 Selecciona estado, municipio y ciudad</p>
+      </div>
+    </div>
+  </div>
+
   <!-- SUBMODAL -->
   <div id="driver-submodal" class="hidden fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4">
     <div class="bg-[#161b26] border border-white/15 text-white rounded-3xl p-5 max-w-md w-full max-h-[85vh] flex flex-col space-y-3 shadow-2xl">
@@ -433,6 +472,91 @@
     let ratingTripId = null, selectedStarValue = 5;
     let openChatTripId = null, lastSeenChatCount = 0;
     let shownProofForKey = '';
+
+    // Base de datos jerárquica Estado -> Municipio -> Ciudades de Venezuela
+    const VENEZUELA_LOCATIONS = {
+      "Zulia": {
+        "Valmore Rodríguez": ["Bachaquero", "La Victoria", "El Venado"],
+        "Lagunillas": ["Ciudad Ojeda", "Las Morochas", "Campo Lara", "El Danto"],
+        "Cabimas": ["Cabimas", "Punta Gorda", "Ambrosio", "La Rosa"],
+        "Simón Bolívar": ["Tía Juana", "La Plata"],
+        "Maracaibo": ["Maracaibo"],
+        "San Francisco": ["San Francisco"],
+        "Santa Rita": ["Santa Rita", "El Mene"],
+        "Miranda": ["Los Puertos de Altagracia"],
+        "Baralt": ["Mene Grande", "San Timoteo"],
+        "Machiques de Perijá": ["Machiques"],
+        "Colón": ["San Carlos del Zulia", "Santa Bárbara"],
+        "Mara": ["San Rafael de El Moján"],
+        "La Cañada de Urdaneta": ["Concepción"]
+      },
+      "Falcón": {
+        "Miranda": ["Santa Ana de Coro"],
+        "Carirubana": ["Punto Fijo"],
+        "Mauroa": ["Mene de Mauroa"]
+      },
+      "Trujillo": {
+        "Valera": ["Valera"],
+        "Trujillo": ["Trujillo"],
+        "Boconó": ["Boconó"]
+      },
+      "Mérida": {
+        "Libertador": ["Mérida"],
+        "Alberto Adriani": ["El Vigía"]
+      },
+      "Táchira": {
+        "San Cristóbal": ["San Cristóbal"],
+        "Cárdenas": ["Táriba"]
+      },
+      "Lara": {
+        "Iribarren": ["Barquisimeto"],
+        "Palavecino": ["Cabudare"]
+      },
+      "Carabobo": {
+        "Valencia": ["Valencia"],
+        "Naguanagua": ["Naguanagua"],
+        "Puerto Cabello": ["Puerto Cabello"]
+      },
+      "Aragua": {
+        "Girardot": ["Maracay"],
+        "Santiago Mariño": ["Turmero"]
+      },
+      "Distrito Capital": {
+        "Libertador": ["Caracas"]
+      },
+      "Miranda": {
+        "Sucre": ["Petare"],
+        "Chacao": ["Chacao"],
+        "Baruta": ["Baruta"],
+        "Guaicaipuro": ["Los Teques"]
+      },
+      "Anzoátegui": {
+        "Simón Bolívar": ["Barcelona"],
+        "Juan Antonio Sotillo": ["Puerto La Cruz"],
+        "Simón Rodríguez": ["El Tigre"]
+      },
+      "Portuguesa": {
+        "Páez": ["Acarigua"],
+        "Araure": ["Araure"],
+        "Guanare": ["Guanare"]
+      }
+    };
+
+    const CITY_COORDS_FALLBACK = {
+      "Bachaquero": { lat: 9.9547, lng: -71.1389 },
+      "Ciudad Ojeda": { lat: 10.1964, lng: -71.3081 },
+      "Cabimas": { lat: 10.3991, lng: -71.4494 },
+      "Tía Juana": { lat: 10.2581, lng: -71.3711 },
+      "Maracaibo": { lat: 10.6427, lng: -71.6125 },
+      "San Francisco": { lat: 10.5586, lng: -71.6406 },
+      "Santa Rita": { lat: 10.5311, lng: -71.5119 },
+      "Mene Grande": { lat: 9.8147, lng: -70.9286 }
+    };
+
+    let locStep = 'estado';
+    let selEstado = 'Zulia';
+    let selMunicipio = '';
+    let selCiudad = '';
 
     // Radio máximo en kilómetros para recibir carreras cercanas (evita que suenen de otra ciudad)
     const MAX_PICKUP_RADIUS_KM = 6.0;
@@ -768,7 +892,8 @@
       const isOnline = me.online !== false;
       const btn = document.getElementById('btn-main-online');
       const waitTxt = document.getElementById('waiting-status-text');
-      document.getElementById('drv-vehicle-badge').textContent = `Moto · ${me.plate || ''} · Com: ${getActiveCommissionPct()}%`;
+      const zoneLabel = me.ciudad ? ` · ${me.ciudad}` : '';
+      document.getElementById('drv-vehicle-badge').textContent = `Moto · ${me.plate || ''}${zoneLabel} · Com: ${getActiveCommissionPct()}%`;
 
       if (isOnline) {
         btn.className = 'px-5 py-3 rounded-2xl bg-red-500/20 border border-red-500/40 text-red-400 text-xs font-black active:scale-95 transition';
@@ -1103,6 +1228,14 @@
       document.getElementById('acc-rating').textContent = `★ ${Number(me.rating || 5.0).toFixed(1)}`;
       const myTrips = (appState.trips || []).filter(t => t.driverId === me.id && t.status === 'completed');
       document.getElementById('acc-total-trips').textContent = `${myTrips.length || me.tripsCount || 0} viajes`;
+
+      const locSub = document.getElementById('acc-location-sub');
+      if (locSub) {
+        locSub.textContent = (me.estado && me.municipio && me.ciudad)
+          ? `${me.estado} · ${me.municipio} · ${me.ciudad}`
+          : (me.ciudad || me.estado || 'Toca para elegir tu estado y ciudad');
+      }
+
       document.getElementById('acc-pm-sub').textContent = (me.pagoMovilBank && me.pagoMovilPhone)
         ? `${me.pagoMovilBank} · ${me.pagoMovilPhone} · CI: ${me.pagoMovilCi || ''}`
         : 'Toca aquí para guardar tu Pago Móvil';
@@ -1115,6 +1248,145 @@
     function closeAccountDrawer() {
       document.getElementById('account-drawer').classList.add('hidden');
       if (driverMap) setTimeout(() => driverMap.invalidateSize(), 150);
+    }
+
+    // LÓGICA DEL SELECTOR ESTADO -> MUNICIPIO -> CIUDAD
+    function openLocationZoneModal() {
+      const me = getActiveUser();
+      selEstado = (me && me.estado && VENEZUELA_LOCATIONS[me.estado]) ? me.estado : 'Zulia';
+      selMunicipio = (me && me.municipio && VENEZUELA_LOCATIONS[selEstado]?.[me.municipio]) ? me.municipio : '';
+      selCiudad = (me && me.ciudad) ? me.ciudad : '';
+      document.getElementById('location-zone-modal').classList.remove('hidden');
+      setLocationStep('estado');
+    }
+
+    function closeLocationZoneModal() {
+      document.getElementById('location-zone-modal').classList.add('hidden');
+    }
+
+    function setLocationStep(step) {
+      if (step === 'municipio' && !selEstado) return;
+      if (step === 'ciudad' && !selMunicipio) return;
+
+      locStep = step;
+      const inp = document.getElementById('loc-search-input');
+      if (inp) inp.value = '';
+
+      const activeTabCls = 'py-2 px-2 rounded-xl bg-[#00b14f]/20 text-[#27e838] border border-[#00b14f]';
+      const inactiveTabCls = 'py-2 px-2 rounded-xl bg-white/5 text-gray-400 border border-white/10';
+      document.getElementById('loc-tab-estado').className = step === 'estado' ? activeTabCls : inactiveTabCls;
+      document.getElementById('loc-tab-municipio').className = step === 'municipio' ? activeTabCls : inactiveTabCls;
+      document.getElementById('loc-tab-ciudad').className = step === 'ciudad' ? activeTabCls : inactiveTabCls;
+
+      const titles = {
+        estado: ['Estado de trabajo / residencia', 'Selecciona el estado donde te encuentras en Venezuela.'],
+        municipio: [`Municipio (${selEstado})`, 'Elige tu municipio dentro del estado.'],
+        ciudad: [`Ciudad (${selMunicipio})`, 'Elige la ciudad donde vas a trabajar.']
+      };
+      document.getElementById('loc-modal-title').textContent = titles[step][0];
+      document.getElementById('loc-modal-subtitle').textContent = titles[step][1];
+
+      renderLocationOptions();
+      updateLocationSaveState();
+    }
+
+    function renderLocationOptions() {
+      const list = document.getElementById('loc-options-list');
+      const query = (document.getElementById('loc-search-input')?.value || '').trim().toLowerCase();
+      if (!list) return;
+
+      let items = [];
+      let currentSelected = '';
+      if (locStep === 'estado') {
+        items = Object.keys(VENEZUELA_LOCATIONS);
+        currentSelected = selEstado;
+      } else if (locStep === 'municipio') {
+        items = Object.keys(VENEZUELA_LOCATIONS[selEstado] || {});
+        currentSelected = selMunicipio;
+      } else if (locStep === 'ciudad') {
+        items = VENEZUELA_LOCATIONS[selEstado]?.[selMunicipio] || [];
+        currentSelected = selCiudad;
+      }
+
+      const filtered = items.filter(item => item.toLowerCase().includes(query));
+      if (!filtered.length) {
+        list.innerHTML = '<p class="text-center text-xs text-gray-400 py-4">Sin resultados.</p>';
+        return;
+      }
+
+      list.innerHTML = filtered.map(item => {
+        const isSel = item === currentSelected;
+        const safeItem = item.replace(/'/g, "\\'");
+        return `
+          <button type="button" onclick="selectLocationItem('${safeItem}')" class="w-full px-3.5 py-3 rounded-2xl border flex items-center justify-between text-left transition ${isSel ? 'border-[#00b14f] bg-[#00b14f]/15 text-[#27e838] font-black' : 'border-white/10 bg-white/5 text-white font-bold'}">
+            <span class="flex items-center gap-2.5 text-xs">
+              <span>📍</span>
+              <span>${item}</span>
+            </span>
+            <span class="text-xs font-black">${isSel ? '✓' : '›'}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectLocationItem(value) {
+      if (locStep === 'estado') {
+        selEstado = value;
+        selMunicipio = '';
+        selCiudad = '';
+        setLocationStep('municipio');
+      } else if (locStep === 'municipio') {
+        selMunicipio = value;
+        selCiudad = '';
+        setLocationStep('ciudad');
+      } else if (locStep === 'ciudad') {
+        selCiudad = value;
+        renderLocationOptions();
+        updateLocationSaveState();
+      }
+    }
+
+    function updateLocationSaveState() {
+      const btn = document.getElementById('loc-save-btn');
+      const helper = document.getElementById('loc-helper-text');
+      const ready = Boolean(selEstado && selMunicipio && selCiudad);
+      if (btn) btn.disabled = !ready;
+      if (helper) {
+        helper.textContent = ready
+          ? `✓ ${selEstado} · ${selMunicipio} · ${selCiudad}`
+          : (!selEstado ? '🕒 Selecciona un estado' : (!selMunicipio ? '🕒 Selecciona un municipio' : '🕒 Selecciona una ciudad'));
+      }
+    }
+
+    async function saveDriverLocationZone() {
+      const me = getActiveUser();
+      if (!me || !selEstado || !selMunicipio || !selCiudad) return;
+
+      me.estado = selEstado;
+      me.municipio = selMunicipio;
+      me.ciudad = selCiudad;
+
+      const fallback = CITY_COORDS_FALLBACK[selCiudad];
+      const patchData = {
+        estado: selEstado,
+        municipio: selMunicipio,
+        ciudad: selCiudad
+      };
+
+      if (fallback && !hasDriverGpsLock) {
+        driverCoords = { lat: fallback.lat, lng: fallback.lng };
+        patchData.lat = fallback.lat;
+        patchData.lng = fallback.lng;
+        if (driverMap) driverMap.setView([fallback.lat, fallback.lng], 15);
+        if (myMarker) myMarker.setLatLng([fallback.lat, fallback.lng]);
+      }
+
+      await cloudPatch('users/' + me.id, patchData);
+      saveLocalOnly();
+      closeLocationZoneModal();
+      openAccountDrawer();
+      renderDriverDashboard();
+      showToast(`Ubicación guardada: ${selCiudad} ✓`);
     }
 
     async function updateDriverAvatar(e) {
