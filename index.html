@@ -595,16 +595,56 @@
     showToast('✅ Mensaje enviado al Dueño');
   }
 
-  function openTermsPublicModal(mode) {
+  async function refreshPublicAppMeta() {
+    try {
+      const res = await fetch(DB_BASE_URL + '/config/appMeta.json');
+      if (res.ok) {
+        const remoteMeta = await res.json();
+        if (remoteMeta && typeof remoteMeta === 'object') {
+          appState.appMeta = Object.assign({}, appState.appMeta || {}, remoteMeta);
+          saveLocalOnly();
+        }
+      }
+    } catch (_) {}
+  }
+
+  function escapeHtmlSafe(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  async function openTermsPublicModal(mode) {
     document.getElementById('modal-public-terms')?.remove();
+    await refreshPublicAppMeta();
+
     const isMission = mode === 'mission';
+    const meta = appState.appMeta || {};
     const title = isMission ? '🎯 Misión y Visión · TaxiGo' : '📜 Términos y Condiciones';
-    const content = isMission ? (appState.appMeta.missionVision || DEFAULT_MISSION_TEXT) : (appState.appMeta.terms || DEFAULT_TERMS_TEXT);
+
+    let bodyHtml = '';
+    if (isMission) {
+      if (meta.mission || meta.vision) {
+        bodyHtml =
+          (meta.mission
+            ? '<div class="space-y-1"><p class="text-[11px] font-black text-[#00b14f] uppercase">🎯 Misión</p><p>' + escapeHtmlSafe(meta.mission) + '</p></div>'
+            : '') +
+          (meta.vision
+            ? '<div class="space-y-1 pt-2"><p class="text-[11px] font-black text-[#00b14f] uppercase">🚀 Visión</p><p>' + escapeHtmlSafe(meta.vision) + '</p></div>'
+            : '');
+      } else {
+        bodyHtml = escapeHtmlSafe(meta.missionVision || (typeof DEFAULT_MISSION_TEXT !== 'undefined' ? DEFAULT_MISSION_TEXT : ''));
+      }
+    } else {
+      bodyHtml = escapeHtmlSafe(meta.terms || (typeof DEFAULT_TERMS_TEXT !== 'undefined' ? DEFAULT_TERMS_TEXT : ''));
+    }
+
     document.body.insertAdjacentHTML('beforeend',
       '<div id="modal-public-terms" class="fixed inset-0 z-[90] bg-black/80 flex items-center justify-center p-4">' +
         '<div class="bg-white text-[#11131a] rounded-3xl p-5 max-w-md w-full space-y-3 shadow-2xl max-h-[82vh] flex flex-col">' +
           '<div class="flex items-center justify-between"><h3 class="text-sm font-black">' + title + '</h3><button type="button" onclick="document.getElementById(\'modal-public-terms\').remove()" class="w-8 h-8 rounded-full bg-gray-100 text-xs font-bold">✕</button></div>' +
-          '<div class="overflow-y-auto text-xs text-gray-700 whitespace-pre-line leading-relaxed flex-1">' + content + '</div>' +
+          '<div class="overflow-y-auto text-xs text-gray-700 whitespace-pre-line leading-relaxed flex-1 space-y-2">' + bodyHtml + '</div>' +
           '<button type="button" onclick="document.getElementById(\'modal-public-terms\').remove()" class="w-full py-3 rounded-2xl bg-[#11131a] text-white text-xs font-extrabold">Entendido</button>' +
         '</div>' +
       '</div>'
@@ -612,6 +652,7 @@
   }
 
   loadLocalSession();
+  refreshPublicAppMeta();
   auth.onAuthStateChanged(async user => {
     if (isAuthFlowBusy) return;
     if (user) {
