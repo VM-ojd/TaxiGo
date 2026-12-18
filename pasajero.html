@@ -33,7 +33,84 @@
       max-height: 44vh !important;
       height: auto !important;
     }
+
+    /* Tema Claro / Nocturno */
+    html.light-theme #pas-account-drawer,
+    html.light-theme #pas-history-screen,
+    html.light-theme #pas-chat-modal {
+      background-color: #f4f5f7 !important;
+      color: #111827 !important;
+    }
+    html.light-theme #pas-account-drawer .sticky,
+    html.light-theme #pas-history-screen .sticky {
+      background-color: rgba(244, 245, 247, 0.95) !important;
+      border-color: rgba(0, 0, 0, 0.08) !important;
+    }
+    html.light-theme #pas-account-drawer .bg-\[\#161a2b\],
+    html.light-theme #pas-history-screen .bg-\[\#161a2b\] {
+      background-color: #ffffff !important;
+      border-color: rgba(0, 0, 0, 0.08) !important;
+    }
+    html.light-theme #pas-account-drawer .text-white,
+    html.light-theme #pas-history-screen .text-white {
+      color: #111827 !important;
+    }
+    html.light-theme #pas-account-drawer .text-gray-400,
+    html.light-theme #pas-account-drawer .text-gray-300 {
+      color: #4b5563 !important;
+    }
   </style>
+
+  <script>
+    function getPasMapStyle(isLight) {
+      return isLight
+        ? 'https://tiles.openfreemap.org/styles/liberty'
+        : 'https://tiles.openfreemap.org/styles/dark';
+    }
+
+    function applyTaxiGoTheme(mode) {
+      const selected = mode || localStorage.getItem('taxigo_theme') || 'system';
+      localStorage.setItem('taxigo_theme', selected);
+
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const useLight = selected === 'light' || (selected === 'system' && !prefersDark);
+
+      document.documentElement.classList.toggle('light-theme', useLight);
+      document.documentElement.classList.toggle('dark-theme', !useLight);
+
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', useLight ? '#f4f5f7' : '#0d101b');
+
+      if (typeof pasMap !== 'undefined' && pasMap) {
+        pasMap.setStyle(getPasMapStyle(useLight));
+        pasMap.once('styledata', () => {
+          ensurePasRouteLayer();
+          ensurePas3DBuildingsLayer();
+          forcePasStreetLabels();
+        });
+      }
+
+      ['light', 'dark', 'system'].forEach(k => {
+        const btn = document.getElementById('pas-theme-btn-' + k);
+        if (!btn) return;
+        if (k === selected) {
+          btn.className = 'py-2.5 rounded-xl bg-white text-[#111827] shadow-sm text-xs font-black transition';
+        } else {
+          btn.className = 'py-2.5 rounded-xl text-gray-500 text-xs font-bold transition';
+        }
+      });
+    }
+
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        if ((localStorage.getItem('taxigo_theme') || 'system') === 'system') {
+          applyTaxiGoTheme('system');
+        }
+      });
+    }
+
+    applyTaxiGoTheme();
+  </script>
 </head>
 <body class="bg-[#0d101b] text-gray-900 select-none">
 
@@ -310,6 +387,22 @@
         </div>
       </div>
 
+      <!-- SELECTOR DE APARIENCIA -->
+      <div class="space-y-2 pt-1">
+        <p class="px-1 text-[11px] font-extrabold uppercase tracking-wider text-gray-400">Apariencia</p>
+        <div class="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-black/20 border border-white/10">
+          <button type="button" id="pas-theme-btn-light" onclick="applyTaxiGoTheme('light')" class="py-2.5 rounded-xl text-gray-500 text-xs font-bold transition">
+            Claro
+          </button>
+          <button type="button" id="pas-theme-btn-dark" onclick="applyTaxiGoTheme('dark')" class="py-2.5 rounded-xl text-gray-500 text-xs font-bold transition">
+            Nocturno
+          </button>
+          <button type="button" id="pas-theme-btn-system" onclick="applyTaxiGoTheme('system')" class="py-2.5 rounded-xl bg-white text-[#111827] shadow-sm text-xs font-black transition">
+            Sistema
+          </button>
+        </div>
+      </div>
+
       <button type="button" onclick="handleBecomeOrSwitchDriver()" class="relative w-full rounded-3xl bg-gradient-to-r from-[#1a1f33] to-[#2e1a24] border border-white/10 p-4 flex items-center justify-between text-left overflow-hidden active:scale-98 transition">
         <div class="flex items-center gap-3.5 relative z-10 pr-2">
           <div class="w-11 h-11 rounded-2xl bg-red-500/20 border border-red-500/30 flex items-center justify-center text-red-400 text-xl shrink-0">🏍️</div>
@@ -448,7 +541,7 @@
           type: 'fill-extrusion',
           minzoom: 14,
           paint: {
-            'fill-extrusion-color': '#cbd5e1',
+            'fill-extrusion-color': document.documentElement.classList.contains('light-theme') ? '#cbd5e1' : '#334155',
             'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 6],
             'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
             'fill-extrusion-opacity': 0.8
@@ -462,8 +555,15 @@
       try {
         const layers = pasMap.getStyle().layers || [];
         layers.forEach(l => {
-          if (l.type === 'symbol' && l.id && l.id.includes('road') && l.id.includes('label')) {
-            pasMap.setLayerZoomRange(l.id, 12, 24);
+          if (l.type === 'symbol' && l.id && (l.id.includes('road') || l.id.includes('highway') || l.id.includes('street'))) {
+            pasMap.setLayerZoomRange(l.id, 10, 24);
+            pasMap.setLayoutProperty(l.id, 'text-size', [
+              'interpolate', ['linear'], ['zoom'],
+              10, 11,
+              14, 14,
+              17, 16
+            ]);
+            pasMap.setLayoutProperty(l.id, 'text-padding', 2);
           }
         });
       } catch (_) {}
@@ -488,9 +588,10 @@
 
     function initPasMap() {
       if (typeof maplibregl === 'undefined') return;
+      const isLight = document.documentElement.classList.contains('light-theme');
       pasMap = new maplibregl.Map({
         container: 'pas-map',
-        style: 'https://tiles.openfreemap.org/styles/liberty',
+        style: getPasMapStyle(isLight),
         center: [originCoords.lng, originCoords.lat],
         zoom: 15.5,
         pitch: 55,
@@ -1104,6 +1205,7 @@
       }
 
       document.getElementById('pas-account-drawer').classList.remove('hidden');
+      applyTaxiGoTheme();
     }
 
     function closePasAccountDrawer() {
