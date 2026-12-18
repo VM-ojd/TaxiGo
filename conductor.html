@@ -6,8 +6,11 @@
   <title>Motorizado · TaxiGo</title>
   <meta name="theme-color" content="#0d1117" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- MapLibre GL JS (permite rotar e inclinar el mapa en 3D) -->
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="proteccion.js"></script>
@@ -40,12 +43,9 @@
       height: 100vh;
       z-index: 1;
       background-color: #16222c;
-      background-image:
-        linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
-      background-size: 32px 32px;
     }
-    .leaflet-container { z-index: 1 !important; width: 100% !important; height: 100% !important; }
+    .maplibregl-canvas { outline: none; }
+    .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { display: none !important; }
     #driver-bottom-sheet {
       background-color: #11161f !important;
       opacity: 1 !important;
@@ -184,7 +184,7 @@
     </div>
   </div>
 
-  <!-- BOTÓN FLOTANTE DE CENTRAR GPS -->
+  <!-- BOTÓN FLOTANTE DE CENTRAR GPS Y SEGUIR RUMBO -->
   <button type="button" id="btn-nav-center" onclick="centerDriverGps()" class="hidden fixed bottom-[46vh] left-3 z-25 px-3.5 py-2.5 rounded-2xl bg-[#11161f] border border-white/20 shadow-xl flex items-center gap-1.5 text-xs font-black text-white active:scale-95">
     <span class="text-[#00b14f]">▲</span> Centrar
   </button>
@@ -594,8 +594,11 @@
   <script src="firebase-core.js"></script>
   <script src="tarifas-rutas.js"></script>
   <script>
-    let driverMap, myMarker, originMarker, destMarker, driverRouteLine;
-    let driverTileLayer = null;
+    let driverMap, myMarker, originMarker, destMarker;
+    let mapIsReady = false;
+    let followDriverMode = true;
+    let lastHeading = 0;
+    let gpsWatchId = null;
     let navVoiceEnabled = true;
     let lastSpokenStepKey = '';
     let driverCoords = { lat: 9.9547, lng: -71.1389 };
@@ -704,6 +707,52 @@
       5: '5 estrellas: Excelente'
     };
 
+    function getMapStyleForTheme(isLight) {
+      const tiles = isLight
+        ? ['https://tile.openstreetmap.org/{z}/{x}/{y}.png']
+        : [
+            'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+            'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+            'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
+          ];
+      return {
+        version: 8,
+        sources: {
+          basemap: {
+            type: 'raster',
+            tiles,
+            tileSize: 256
+          }
+        },
+        layers: [
+          {
+            id: 'basemap-layer',
+            type: 'raster',
+            source: 'basemap',
+            minzoom: 0,
+            maxzoom: 19
+          }
+        ]
+      };
+    }
+
+    function ensureRouteLayer() {
+      if (!driverMap || !mapIsReady) return;
+      if (!driverMap.getSource('route-src')) {
+        driverMap.addSource('route-src', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] }
+        });
+        driverMap.addLayer({
+          id: 'route-line',
+          type: 'line',
+          source: 'route-src',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': '#00b14f', 'line-width': 6, 'line-opacity': 0.95 }
+        });
+      }
+    }
+
     function getActiveCommissionPct() {
       const val = appState.commissionPct;
       if (val === undefined || val === null || val === '') return 0;
@@ -768,7 +817,7 @@
           ? '▼ Toca o desliza para bajar'
           : '▲ Toca o desliza para subir hasta arriba';
       }
-      if (driverMap) setTimeout(() => driverMap.invalidateSize(), 240);
+      if (driverMap) setTimeout(() => driverMap.resize(), 240);
     }
 
     function toggleDriverSheetTop() {
@@ -794,40 +843,93 @@
       return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'P';
     }
 
-    function createMapBadge(symbol, bgHex) {
-      return L.divIcon({
-        className: '',
-        html: `<div style="background:${bgHex};color:#fff;font-weight:900;font-size:13px;width:32px;height:32px;border-radius:9999px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,0.6);">${symbol}</div>`,
-        iconSize: [32, 32],
-        iconAnchor: [16, 16]
-      });
+    function createMarkerElement(symbol, bgHex) {
+      const el = document.createElement('div');
+      el.style.cssText = `background:${bgHex};color:#fff;font-weight:900;font-size:13px;width:32px;height:32px;border-radius:9999px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,0.6);`;
+      el.textContent = symbol;
+      return el;
     }
 
     function switchDriverMapTheme(isLight) {
-      if (!driverMap || typeof L === 'undefined') return;
-      if (driverTileLayer) driverMap.removeLayer(driverTileLayer);
-      const url = isLight
-        ? 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
-        : 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-      driverTileLayer = L.tileLayer(url, {
-        maxZoom: 19,
-        attribution: '© OpenStreetMap'
-      }).addTo(driverMap);
+      if (!driverMap || typeof maplibregl === 'undefined') return;
+      driverMap.setStyle(getMapStyleForTheme(isLight));
+      driverMap.once('styledata', () => {
+        ensureRouteLayer();
+        if (currentActiveTripRef) {
+          lastDriverRouteKey = '';
+          updateTripMapOverlays(currentActiveTripRef);
+        }
+      });
     }
 
     function initDriverMap() {
-      if (typeof L === 'undefined') return;
-      driverMap = L.map('driver-map', { zoomControl: false }).setView([driverCoords.lat, driverCoords.lng], 15);
+      if (typeof maplibregl === 'undefined') return;
       const isLight = document.documentElement.classList.contains('light-theme');
-      switchDriverMapTheme(isLight);
 
-      myMarker = L.marker([driverCoords.lat, driverCoords.lng], {
-        icon: createMapBadge('▲', '#00b14f')
-      }).addTo(driverMap).bindPopup('Tu ubicación');
+      driverMap = new maplibregl.Map({
+        container: 'driver-map',
+        style: getMapStyleForTheme(isLight),
+        center: [driverCoords.lng, driverCoords.lat],
+        zoom: 16,
+        pitch: 45,
+        bearing: 0,
+        attributionControl: false
+      });
 
-      setTimeout(() => driverMap.invalidateSize(), 150);
-      setTimeout(() => driverMap.invalidateSize(), 600);
-      centerDriverGps();
+      driverMap.on('load', () => {
+        mapIsReady = true;
+        ensureRouteLayer();
+        startGpsTracking();
+      });
+
+      // Si el conductor arrastra el mapa manualmente, deja de auto-seguir hasta que pulse Centrar
+      driverMap.on('dragstart', () => {
+        followDriverMode = false;
+      });
+
+      myMarker = new maplibregl.Marker({
+        element: createMarkerElement('▲', '#00b14f'),
+        rotationAlignment: 'viewport'
+      }).setLngLat([driverCoords.lng, driverCoords.lat]).addTo(driverMap);
+    }
+
+    function startGpsTracking() {
+      if (!navigator.geolocation) return;
+      if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
+
+      gpsWatchId = navigator.geolocation.watchPosition(pos => {
+        driverCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        hasDriverGpsLock = true;
+
+        if (Number.isFinite(pos.coords.heading) && pos.coords.heading >= 0) {
+          lastHeading = pos.coords.heading;
+        }
+
+        if (myMarker) {
+          myMarker.setLngLat([driverCoords.lng, driverCoords.lat]);
+        }
+
+        if (driverMap && followDriverMode) {
+          driverMap.easeTo({
+            center: [driverCoords.lng, driverCoords.lat],
+            bearing: lastHeading,
+            pitch: currentActiveTripRef ? 50 : 35,
+            zoom: currentActiveTripRef ? 17 : 16,
+            duration: 600
+          });
+        }
+
+        if (currentActiveTripRef) updateTripMapOverlays(currentActiveTripRef);
+
+        if (typeof getActiveUser === 'function' && typeof cloudPatch === 'function') {
+          const me = getActiveUser();
+          if (me) cloudPatch('users/' + me.id, { lat: driverCoords.lat, lng: driverCoords.lng });
+        }
+      }, () => {}, {
+        enableHighAccuracy: true,
+        maximumAge: 2000,
+        timeout: 10000
+      });
     }
 
     function toggleNavVoice() {
@@ -876,7 +978,7 @@
         const route = data?.routes?.[0];
         if (!route || !Array.isArray(route.geometry?.coordinates)) return null;
         return {
-          coords: route.geometry.coordinates.map(c => [c[1], c[0]]),
+          coordsLngLat: route.geometry.coordinates,
           distanceM: route.distance || 0,
           durationS: route.duration || 0,
           steps: route.legs?.[0]?.steps || []
@@ -886,7 +988,7 @@
     }
 
     async function updateTripMapOverlays(trip) {
-      if (!driverMap || typeof L === 'undefined') return;
+      if (!driverMap || typeof maplibregl === 'undefined') return;
       const navBanner = document.getElementById('nav-banner');
       const centerBtn = document.getElementById('btn-nav-center');
 
@@ -895,9 +997,11 @@
         lastSpokenStepKey = '';
         if (navBanner) navBanner.classList.add('hidden');
         if (centerBtn) centerBtn.classList.add('hidden');
-        if (originMarker) { driverMap.removeLayer(originMarker); originMarker = null; }
-        if (destMarker) { driverMap.removeLayer(destMarker); destMarker = null; }
-        if (driverRouteLine) { driverMap.removeLayer(driverRouteLine); driverRouteLine = null; }
+        if (originMarker) { originMarker.remove(); originMarker = null; }
+        if (destMarker) { destMarker.remove(); destMarker = null; }
+        if (mapIsReady && driverMap.getSource('route-src')) {
+          driverMap.getSource('route-src').setData({ type: 'FeatureCollection', features: [] });
+        }
         return;
       }
 
@@ -908,33 +1012,37 @@
       const targetLng = Number(trip.status === 'in_progress' ? trip.destLng : trip.originLng);
       const routeKey = `${trip.id}|${trip.status}|${driverCoords.lat.toFixed(4)},${driverCoords.lng.toFixed(4)}|${targetLat},${targetLng}`;
 
-      if (originMarker) { driverMap.removeLayer(originMarker); originMarker = null; }
-      if (destMarker) { driverMap.removeLayer(destMarker); destMarker = null; }
+      if (originMarker) { originMarker.remove(); originMarker = null; }
+      if (destMarker) { destMarker.remove(); destMarker = null; }
 
       if (trip.originLat && trip.originLng) {
-        originMarker = L.marker([trip.originLat, trip.originLng], {
-          icon: createMapBadge('A', '#00b14f')
-        }).addTo(driverMap).bindPopup('Recogida: ' + (trip.originText || ''));
+        originMarker = new maplibregl.Marker({ element: createMarkerElement('A', '#00b14f') })
+          .setLngLat([trip.originLng, trip.originLat])
+          .addTo(driverMap);
       }
       if (trip.destLat && trip.destLng) {
-        destMarker = L.marker([trip.destLat, trip.destLng], {
-          icon: createMapBadge('B', '#f59e0b')
-        }).addTo(driverMap).bindPopup('Destino: ' + (trip.destText || ''));
+        destMarker = new maplibregl.Marker({ element: createMarkerElement('B', '#f59e0b') })
+          .setLngLat([trip.destLng, trip.destLat])
+          .addTo(driverMap);
       }
 
-      if (routeKey === lastDriverRouteKey && driverRouteLine) return;
+      if (routeKey === lastDriverRouteKey) return;
       lastDriverRouteKey = routeKey;
 
       if (Number.isFinite(targetLat) && Number.isFinite(targetLng)) {
         const routeData = await fetchStreetRouteWithSteps(driverCoords.lat, driverCoords.lng, targetLat, targetLng);
-        const linePts = routeData?.coords || [[driverCoords.lat, driverCoords.lng], [targetLat, targetLng]];
+        const lineLngLat = routeData?.coordsLngLat || [[driverCoords.lng, driverCoords.lat], [targetLng, targetLat]];
 
-        if (driverRouteLine) driverMap.removeLayer(driverRouteLine);
-        driverRouteLine = L.polyline(linePts, {
-          color: '#00b14f',
-          weight: 6,
-          opacity: 0.95
-        }).addTo(driverMap);
+        ensureRouteLayer();
+        if (mapIsReady && driverMap.getSource('route-src')) {
+          driverMap.getSource('route-src').setData({
+            type: 'Feature',
+            geometry: {
+              type: 'LineString',
+              coordinates: lineLngLat
+            }
+          });
+        }
 
         if (routeData && routeData.steps.length > 0) {
           const nextStep = routeData.steps.length > 1 ? routeData.steps[1] : routeData.steps[0];
@@ -955,8 +1063,6 @@
             speakNavInstruction(spokenDist + info.voice);
           }
         }
-
-        driverMap.fitBounds(L.latLngBounds(linePts).pad(0.28));
       }
     }
 
@@ -990,19 +1096,32 @@
     }
 
     function centerDriverGps() {
+      followDriverMode = true;
+      if (driverMap) {
+        driverMap.easeTo({
+          center: [driverCoords.lng, driverCoords.lat],
+          bearing: lastHeading,
+          pitch: currentActiveTripRef ? 50 : 35,
+          zoom: currentActiveTripRef ? 17 : 16,
+          duration: 500
+        });
+      }
       if (!navigator.geolocation) return;
       navigator.geolocation.getCurrentPosition(pos => {
         driverCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         hasDriverGpsLock = true;
-        if (driverMap) {
-          driverMap.invalidateSize();
-          if (!currentActiveTripRef) driverMap.setView([driverCoords.lat, driverCoords.lng], 16);
+        if (Number.isFinite(pos.coords.heading) && pos.coords.heading >= 0) {
+          lastHeading = pos.coords.heading;
         }
-        if (myMarker) myMarker.setLatLng([driverCoords.lat, driverCoords.lng]);
-        if (currentActiveTripRef) updateTripMapOverlays(currentActiveTripRef);
-        if (typeof getActiveUser === 'function' && typeof cloudPatch === 'function') {
-          const me = getActiveUser();
-          if (me) cloudPatch('users/' + me.id, { lat: driverCoords.lat, lng: driverCoords.lng });
+        if (myMarker) myMarker.setLngLat([driverCoords.lng, driverCoords.lat]);
+        if (driverMap && followDriverMode) {
+          driverMap.easeTo({
+            center: [driverCoords.lng, driverCoords.lat],
+            bearing: lastHeading,
+            pitch: currentActiveTripRef ? 50 : 35,
+            zoom: currentActiveTripRef ? 17 : 16,
+            duration: 500
+          });
         }
       });
     }
@@ -1462,7 +1581,7 @@
 
     function closeAccountDrawer() {
       document.getElementById('account-drawer').classList.add('hidden');
-      if (driverMap) setTimeout(() => driverMap.invalidateSize(), 150);
+      if (driverMap) setTimeout(() => driverMap.resize(), 150);
     }
 
     function openLocationZoneModal() {
@@ -1591,8 +1710,8 @@
         driverCoords = { lat: fallback.lat, lng: fallback.lng };
         patchData.lat = fallback.lat;
         patchData.lng = fallback.lng;
-        if (driverMap) driverMap.setView([fallback.lat, fallback.lng], 15);
-        if (myMarker) myMarker.setLatLng([fallback.lat, fallback.lng]);
+        if (driverMap) driverMap.setCenter([fallback.lng, fallback.lat]);
+        if (myMarker) myMarker.setLngLat([fallback.lng, fallback.lat]);
       }
 
       await cloudPatch('users/' + me.id, patchData);
