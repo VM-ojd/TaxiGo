@@ -709,7 +709,7 @@
 
     function getMapStyleForTheme(isLight) {
       return isLight
-        ? 'https://tiles.openfreemap.org/styles/bright'
+        ? 'https://tiles.openfreemap.org/styles/liberty'
         : 'https://tiles.openfreemap.org/styles/dark';
     }
 
@@ -730,14 +730,26 @@
           source: 'openmaptiles',
           'source-layer': 'building',
           type: 'fill-extrusion',
-          minzoom: 14.5,
+          minzoom: 14,
           paint: {
             'fill-extrusion-color': document.documentElement.classList.contains('light-theme') ? '#cbd5e1' : '#334155',
             'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 6],
             'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
-            'fill-extrusion-opacity': 0.78
+            'fill-extrusion-opacity': 0.8
           }
         }, labelLayerId);
+      } catch (_) {}
+    }
+
+    function forceStreetLabels() {
+      if (!driverMap || !mapIsReady) return;
+      try {
+        const layers = driverMap.getStyle().layers || [];
+        layers.forEach(l => {
+          if (l.type === 'symbol' && l.id && l.id.includes('road') && l.id.includes('label')) {
+            driverMap.setLayerZoomRange(l.id, 12, 24);
+          }
+        });
       } catch (_) {}
     }
 
@@ -861,6 +873,7 @@
       driverMap.once('styledata', () => {
         ensureRouteLayer();
         ensure3DBuildingsLayer();
+        forceStreetLabels();
         if (currentActiveTripRef) {
           lastDriverRouteKey = '';
           updateTripMapOverlays(currentActiveTripRef);
@@ -877,10 +890,10 @@
         style: getMapStyleForTheme(isLight),
         center: [driverCoords.lng, driverCoords.lat],
         zoom: 16,
-        pitch: 50,
+        pitch: 55,
         maxPitch: 70,
-        bearing: 0,
         antialias: true,
+        bearing: 0,
         attributionControl: false
       });
 
@@ -888,6 +901,7 @@
         mapIsReady = true;
         ensureRouteLayer();
         ensure3DBuildingsLayer();
+        forceStreetLabels();
         startGpsTracking();
       });
 
@@ -922,7 +936,7 @@
           driverMap.easeTo({
             center: [driverCoords.lng, driverCoords.lat],
             bearing: lastHeading,
-            pitch: currentActiveTripRef ? 50 : 45,
+            pitch: currentActiveTripRef ? 55 : 45,
             zoom: currentActiveTripRef ? 17 : 16,
             duration: 600
           });
@@ -1110,7 +1124,7 @@
         driverMap.easeTo({
           center: [driverCoords.lng, driverCoords.lat],
           bearing: lastHeading,
-          pitch: currentActiveTripRef ? 50 : 45,
+          pitch: currentActiveTripRef ? 55 : 45,
           zoom: currentActiveTripRef ? 17 : 16,
           duration: 500
         });
@@ -1127,7 +1141,7 @@
           driverMap.easeTo({
             center: [driverCoords.lng, driverCoords.lat],
             bearing: lastHeading,
-            pitch: currentActiveTripRef ? 50 : 45,
+            pitch: currentActiveTripRef ? 55 : 45,
             zoom: currentActiveTripRef ? 17 : 16,
             duration: 500
           });
