@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0d1117" />
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- MapLibre GL JS (permite mover y rotar el mapa) -->
+  <!-- MapLibre GL JS (permite rotar e inclinar el mapa en 3D) -->
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 
@@ -38,12 +38,9 @@
     html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; }
     #driver-map {
       position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      width: 100%;
-      height: 100%;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
       z-index: 1;
       background-color: #16222c;
     }
@@ -159,9 +156,6 @@
     </div>
 
     <div class="pointer-events-auto flex items-center gap-1.5">
-      <button type="button" onclick="resetDriverMapNorth()" class="w-10 h-10 rounded-2xl bg-[#11161f] border border-white/15 shadow-xl flex items-center justify-center text-sm font-black text-white active:scale-95" title="Enderezar al Norte">
-        🧭
-      </button>
       <button type="button" onclick="focusMapRouteOrDriver()" class="px-3 py-2.5 rounded-2xl bg-[#11161f] border border-[#00b14f]/40 shadow-xl flex items-center gap-1 text-xs font-black text-[#27e838] active:scale-95">
         🗺️ Mapa
       </button>
@@ -714,32 +708,37 @@
     };
 
     function getMapStyleForTheme(isLight) {
-      const tiles = isLight
-        ? ['https://tile.openstreetmap.org/{z}/{x}/{y}.png']
-        : [
-            'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-            'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-            'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
-          ];
-      return {
-        version: 8,
-        sources: {
-          basemap: {
-            type: 'raster',
-            tiles,
-            tileSize: 256
+      return isLight
+        ? 'https://tiles.openfreemap.org/styles/bright'
+        : 'https://tiles.openfreemap.org/styles/dark';
+    }
+
+    function ensure3DBuildingsLayer() {
+      if (!driverMap || !mapIsReady) return;
+      if (driverMap.getLayer('3d-buildings')) return;
+      try {
+        const layers = driverMap.getStyle().layers || [];
+        let labelLayerId;
+        for (let i = 0; i < layers.length; i++) {
+          if (layers[i].type === 'symbol' && layers[i].layout && layers[i].layout['text-field']) {
+            labelLayerId = layers[i].id;
+            break;
           }
-        },
-        layers: [
-          {
-            id: 'basemap-layer',
-            type: 'raster',
-            source: 'basemap',
-            minzoom: 0,
-            maxzoom: 19
+        }
+        driverMap.addLayer({
+          id: '3d-buildings',
+          source: 'openmaptiles',
+          'source-layer': 'building',
+          type: 'fill-extrusion',
+          minzoom: 14.5,
+          paint: {
+            'fill-extrusion-color': document.documentElement.classList.contains('light-theme') ? '#cbd5e1' : '#334155',
+            'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 6],
+            'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+            'fill-extrusion-opacity': 0.78
           }
-        ]
-      };
+        }, labelLayerId);
+      } catch (_) {}
     }
 
     function ensureRouteLayer() {
@@ -757,11 +756,6 @@
           paint: { 'line-color': '#00b14f', 'line-width': 6, 'line-opacity': 0.95 }
         });
       }
-    }
-
-    function resetDriverMapNorth() {
-      if (!driverMap) return;
-      driverMap.easeTo({ bearing: 0, pitch: 0, duration: 400 });
     }
 
     function getActiveCommissionPct() {
@@ -862,11 +856,11 @@
     }
 
     function switchDriverMapTheme(isLight) {
-      if (!driverMap || !mapIsReady || typeof maplibregl === 'undefined') return;
+      if (!driverMap || typeof maplibregl === 'undefined') return;
       driverMap.setStyle(getMapStyleForTheme(isLight));
       driverMap.once('styledata', () => {
         ensureRouteLayer();
-        driverMap.resize();
+        ensure3DBuildingsLayer();
         if (currentActiveTripRef) {
           lastDriverRouteKey = '';
           updateTripMapOverlays(currentActiveTripRef);
@@ -883,20 +877,21 @@
         style: getMapStyleForTheme(isLight),
         center: [driverCoords.lng, driverCoords.lat],
         zoom: 16,
-        pitch: 0,
+        pitch: 50,
+        maxPitch: 70,
         bearing: 0,
-        maxPitch: 0,
-        fadeDuration: 0,
+        antialias: true,
         attributionControl: false
       });
 
       driverMap.on('load', () => {
         mapIsReady = true;
         ensureRouteLayer();
-        driverMap.resize();
+        ensure3DBuildingsLayer();
         startGpsTracking();
       });
 
+      // Si el conductor arrastra el mapa manualmente, deja de auto-seguir hasta que pulse Centrar
       driverMap.on('dragstart', () => {
         followDriverMode = false;
       });
@@ -927,7 +922,7 @@
           driverMap.easeTo({
             center: [driverCoords.lng, driverCoords.lat],
             bearing: lastHeading,
-            pitch: 0,
+            pitch: currentActiveTripRef ? 50 : 45,
             zoom: currentActiveTripRef ? 17 : 16,
             duration: 600
           });
@@ -1114,10 +1109,10 @@
       if (driverMap) {
         driverMap.easeTo({
           center: [driverCoords.lng, driverCoords.lat],
-          bearing: 0,
-          pitch: 0,
+          bearing: lastHeading,
+          pitch: currentActiveTripRef ? 50 : 45,
           zoom: currentActiveTripRef ? 17 : 16,
-          duration: 450
+          duration: 500
         });
       }
       if (!navigator.geolocation) return;
@@ -1131,10 +1126,10 @@
         if (driverMap && followDriverMode) {
           driverMap.easeTo({
             center: [driverCoords.lng, driverCoords.lat],
-            bearing: 0,
-            pitch: 0,
+            bearing: lastHeading,
+            pitch: currentActiveTripRef ? 50 : 45,
             zoom: currentActiveTripRef ? 17 : 16,
-            duration: 450
+            duration: 500
           });
         }
       });
@@ -1981,4 +1976,4 @@
     }
   </script>
 </body>
-  </html>
+</html>
