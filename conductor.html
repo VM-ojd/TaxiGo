@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0d1117" />
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- MapLibre GL JS (permite rotar e inclinar el mapa en 3D) -->
+  <!-- MapLibre GL JS (permite mover y rotar el mapa) -->
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 
@@ -38,9 +38,12 @@
     html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; }
     #driver-map {
       position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 100%;
       z-index: 1;
       background-color: #16222c;
     }
@@ -156,6 +159,9 @@
     </div>
 
     <div class="pointer-events-auto flex items-center gap-1.5">
+      <button type="button" onclick="resetDriverMapNorth()" class="w-10 h-10 rounded-2xl bg-[#11161f] border border-white/15 shadow-xl flex items-center justify-center text-sm font-black text-white active:scale-95" title="Enderezar al Norte">
+        🧭
+      </button>
       <button type="button" onclick="focusMapRouteOrDriver()" class="px-3 py-2.5 rounded-2xl bg-[#11161f] border border-[#00b14f]/40 shadow-xl flex items-center gap-1 text-xs font-black text-[#27e838] active:scale-95">
         🗺️ Mapa
       </button>
@@ -753,6 +759,11 @@
       }
     }
 
+    function resetDriverMapNorth() {
+      if (!driverMap) return;
+      driverMap.easeTo({ bearing: 0, pitch: 0, duration: 400 });
+    }
+
     function getActiveCommissionPct() {
       const val = appState.commissionPct;
       if (val === undefined || val === null || val === '') return 0;
@@ -851,10 +862,11 @@
     }
 
     function switchDriverMapTheme(isLight) {
-      if (!driverMap || typeof maplibregl === 'undefined') return;
+      if (!driverMap || !mapIsReady || typeof maplibregl === 'undefined') return;
       driverMap.setStyle(getMapStyleForTheme(isLight));
       driverMap.once('styledata', () => {
         ensureRouteLayer();
+        driverMap.resize();
         if (currentActiveTripRef) {
           lastDriverRouteKey = '';
           updateTripMapOverlays(currentActiveTripRef);
@@ -871,18 +883,20 @@
         style: getMapStyleForTheme(isLight),
         center: [driverCoords.lng, driverCoords.lat],
         zoom: 16,
-        pitch: 45,
+        pitch: 0,
         bearing: 0,
+        maxPitch: 0,
+        fadeDuration: 0,
         attributionControl: false
       });
 
       driverMap.on('load', () => {
         mapIsReady = true;
         ensureRouteLayer();
+        driverMap.resize();
         startGpsTracking();
       });
 
-      // Si el conductor arrastra el mapa manualmente, deja de auto-seguir hasta que pulse Centrar
       driverMap.on('dragstart', () => {
         followDriverMode = false;
       });
@@ -913,7 +927,7 @@
           driverMap.easeTo({
             center: [driverCoords.lng, driverCoords.lat],
             bearing: lastHeading,
-            pitch: currentActiveTripRef ? 50 : 35,
+            pitch: 0,
             zoom: currentActiveTripRef ? 17 : 16,
             duration: 600
           });
@@ -1100,10 +1114,10 @@
       if (driverMap) {
         driverMap.easeTo({
           center: [driverCoords.lng, driverCoords.lat],
-          bearing: lastHeading,
-          pitch: currentActiveTripRef ? 50 : 35,
+          bearing: 0,
+          pitch: 0,
           zoom: currentActiveTripRef ? 17 : 16,
-          duration: 500
+          duration: 450
         });
       }
       if (!navigator.geolocation) return;
@@ -1117,10 +1131,10 @@
         if (driverMap && followDriverMode) {
           driverMap.easeTo({
             center: [driverCoords.lng, driverCoords.lat],
-            bearing: lastHeading,
-            pitch: currentActiveTripRef ? 50 : 35,
+            bearing: 0,
+            pitch: 0,
             zoom: currentActiveTripRef ? 17 : 16,
-            duration: 500
+            duration: 450
           });
         }
       });
