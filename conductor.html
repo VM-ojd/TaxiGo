@@ -11,6 +11,25 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="proteccion.js"></script>
+
+  <!-- OneSignal Push Notifications -->
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      await OneSignal.init({
+        appId: "484494f7-6958-4c3f-9a24-26654f0b1c41",
+        allowLocalhostAsSecureOrigin: true
+      });
+      await OneSignal.Slidedown.promptPush();
+      const u = (typeof getActiveUser === 'function') ? getActiveUser() : null;
+      OneSignal.User.addTags({
+        role: "driver",
+        ciudad: (u && u.ciudad) ? u.ciudad : "Ciudad Ojeda"
+      });
+    });
+  </script>
+
   <style>
     * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
     html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; }
@@ -42,7 +61,82 @@
       max-height: 94vh !important;
       height: 94vh !important;
     }
+
+    /* Variables y reglas para Tema Claro / Nocturno */
+    :root {
+      --tg-bg: #0d1117;
+      --tg-card: #161b26;
+      --tg-sheet: #11161f;
+      --tg-text: #ffffff;
+      --tg-muted: #9ca3af;
+      --tg-border: rgba(255, 255, 255, 0.12);
+    }
+    html.light-theme {
+      --tg-bg: #f4f5f7;
+      --tg-card: #ffffff;
+      --tg-sheet: #ffffff;
+      --tg-text: #111827;
+      --tg-muted: #4b5563;
+      --tg-border: rgba(0, 0, 0, 0.1);
+    }
+    html.light-theme #driver-bottom-sheet,
+    html.light-theme #account-drawer,
+    html.light-theme #history-screen,
+    html.light-theme #trip-chat-modal {
+      background-color: var(--tg-sheet) !important;
+      color: var(--tg-text) !important;
+    }
+    html.light-theme .bg-\[\#161b26\],
+    html.light-theme .bg-\[\#171e2b\],
+    html.light-theme .bg-\[\#11161f\] {
+      background-color: var(--tg-card) !important;
+      color: var(--tg-text) !important;
+      border-color: var(--tg-border) !important;
+    }
+    html.light-theme .text-white { color: #111827 !important; }
+    html.light-theme .text-gray-300,
+    html.light-theme .text-gray-400 { color: #4b5563 !important; }
   </style>
+
+  <script>
+    function applyTaxiGoTheme(mode) {
+      const selected = mode || localStorage.getItem('taxigo_theme') || 'system';
+      localStorage.setItem('taxigo_theme', selected);
+
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const useLight = selected === 'light' || (selected === 'system' && !prefersDark);
+
+      document.documentElement.classList.toggle('light-theme', useLight);
+      document.documentElement.classList.toggle('dark-theme', !useLight);
+
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', useLight ? '#f4f5f7' : '#0d1117');
+
+      if (typeof switchDriverMapTheme === 'function') {
+        switchDriverMapTheme(useLight);
+      }
+
+      ['light', 'dark', 'system'].forEach(k => {
+        const btn = document.getElementById('theme-btn-' + k);
+        if (!btn) return;
+        if (k === selected) {
+          btn.className = 'py-2.5 rounded-xl bg-white text-[#111827] shadow-sm text-xs font-black transition';
+        } else {
+          btn.className = 'py-2.5 rounded-xl text-gray-500 text-xs font-bold transition';
+        }
+      });
+    }
+
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        if ((localStorage.getItem('taxigo_theme') || 'system') === 'system') {
+          applyTaxiGoTheme('system');
+        }
+      });
+    }
+
+    applyTaxiGoTheme();
+  </script>
 </head>
 <body class="bg-[#0d1117] text-white select-none">
 
@@ -70,6 +164,30 @@
       </button>
     </div>
   </header>
+
+  <!-- BARRA DE NAVEGACIÓN PASO A PASO (ESTILO GPS) -->
+  <div id="nav-banner" class="hidden fixed top-16 left-3 right-3 z-30 bg-[#11161f]/95 border border-[#00b14f]/50 rounded-2xl px-4 py-3 shadow-2xl flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <div id="nav-turn-icon" class="w-11 h-11 rounded-xl bg-[#00b14f] text-white flex items-center justify-center text-2xl font-black shrink-0">
+        ↑
+      </div>
+      <div class="min-w-0">
+        <p id="nav-distance-text" class="text-xl font-black text-white leading-none">-- m</p>
+        <p id="nav-street-text" class="text-xs font-bold text-[#27e838] truncate mt-1">Calculando ruta...</p>
+      </div>
+    </div>
+    <div class="flex flex-col items-end gap-1 shrink-0">
+      <button type="button" id="nav-voice-btn" onclick="toggleNavVoice()" class="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-base active:scale-95">
+        🔊
+      </button>
+      <span id="nav-eta-badge" class="text-[10px] font-black text-gray-300">-- min</span>
+    </div>
+  </div>
+
+  <!-- BOTÓN FLOTANTE DE CENTRAR GPS -->
+  <button type="button" id="btn-nav-center" onclick="centerDriverGps()" class="hidden fixed bottom-[46vh] left-3 z-25 px-3.5 py-2.5 rounded-2xl bg-[#11161f] border border-white/20 shadow-xl flex items-center gap-1.5 text-xs font-black text-white active:scale-95">
+    <span class="text-[#00b14f]">▲</span> Centrar
+  </button>
 
   <!-- PANTALLA DE CARRERA ENTRANTE -->
   <div id="incoming-ride-sheet" class="hidden fixed inset-x-0 bottom-0 top-12 z-40 bg-[#f4f5f7] text-[#111827] rounded-t-3xl shadow-[0_-12px_40px_rgba(0,0,0,0.8)] flex flex-col justify-between max-w-lg mx-auto overflow-hidden">
@@ -319,6 +437,22 @@
         </button>
       </div>
 
+      <!-- SELECTOR DE APARIENCIA -->
+      <div class="space-y-2 pt-1">
+        <p class="text-[11px] font-black uppercase tracking-wider text-gray-400 px-1">Apariencia</p>
+        <div class="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-black/20 border border-white/10">
+          <button type="button" id="theme-btn-light" onclick="applyTaxiGoTheme('light')" class="py-2.5 rounded-xl text-gray-500 text-xs font-bold transition">
+            Claro
+          </button>
+          <button type="button" id="theme-btn-dark" onclick="applyTaxiGoTheme('dark')" class="py-2.5 rounded-xl text-gray-500 text-xs font-bold transition">
+            Nocturno
+          </button>
+          <button type="button" id="theme-btn-system" onclick="applyTaxiGoTheme('system')" class="py-2.5 rounded-xl bg-white text-[#111827] shadow-sm text-xs font-black transition">
+            Sistema
+          </button>
+        </div>
+      </div>
+
       <button type="button" onclick="switchToPassengerMode()" class="w-full p-4 rounded-2xl bg-[#00b14f]/15 border border-[#00b14f]/40 text-[#27e838] flex items-center justify-between text-left active:scale-98">
         <div>
           <p class="text-xs font-black">🧍 Cambiar a Modo Pasajero</p>
@@ -461,6 +595,9 @@
   <script src="tarifas-rutas.js"></script>
   <script>
     let driverMap, myMarker, originMarker, destMarker, driverRouteLine;
+    let driverTileLayer = null;
+    let navVoiceEnabled = true;
+    let lastSpokenStepKey = '';
     let driverCoords = { lat: 9.9547, lng: -71.1389 };
     let hasDriverGpsLock = false;
     let currentActiveTripRef = null;
@@ -473,7 +610,6 @@
     let openChatTripId = null, lastSeenChatCount = 0;
     let shownProofForKey = '';
 
-    // Base de datos jerárquica Estado -> Municipio -> Ciudades de Venezuela
     const VENEZUELA_LOCATIONS = {
       "Zulia": {
         "Valmore Rodríguez": ["Bachaquero", "La Victoria", "El Venado"],
@@ -558,7 +694,6 @@
     let selMunicipio = '';
     let selCiudad = '';
 
-    // Radio máximo en kilómetros para recibir carreras cercanas (evita que suenen de otra ciudad)
     const MAX_PICKUP_RADIUS_KM = 6.0;
 
     const RATING_LABELS = {
@@ -668,16 +803,26 @@
       });
     }
 
-    function initDriverMap() {
-      if (typeof L === 'undefined') return;
-      driverMap = L.map('driver-map', { zoomControl: false }).setView([driverCoords.lat, driverCoords.lng], 15);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    function switchDriverMapTheme(isLight) {
+      if (!driverMap || typeof L === 'undefined') return;
+      if (driverTileLayer) driverMap.removeLayer(driverTileLayer);
+      const url = isLight
+        ? 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
+        : 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+      driverTileLayer = L.tileLayer(url, {
         maxZoom: 19,
         attribution: '© OpenStreetMap'
       }).addTo(driverMap);
+    }
+
+    function initDriverMap() {
+      if (typeof L === 'undefined') return;
+      driverMap = L.map('driver-map', { zoomControl: false }).setView([driverCoords.lat, driverCoords.lng], 15);
+      const isLight = document.documentElement.classList.contains('light-theme');
+      switchDriverMapTheme(isLight);
 
       myMarker = L.marker([driverCoords.lat, driverCoords.lng], {
-        icon: createMapBadge('🏍️', '#00b14f')
+        icon: createMapBadge('▲', '#00b14f')
       }).addTo(driverMap).bindPopup('Tu ubicación');
 
       setTimeout(() => driverMap.invalidateSize(), 150);
@@ -685,29 +830,79 @@
       centerDriverGps();
     }
 
-    async function fetchStreetRouteCoords(fromLat, fromLng, toLat, toLng) {
+    function toggleNavVoice() {
+      navVoiceEnabled = !navVoiceEnabled;
+      const btn = document.getElementById('nav-voice-btn');
+      if (btn) btn.textContent = navVoiceEnabled ? '🔊' : '🔇';
+      if (!navVoiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function speakNavInstruction(text) {
+      if (!navVoiceEnabled || !('speechSynthesis' in window) || !text) return;
       try {
-        const url = `https://router.project-osrm.org/route/v1/driving/${fromLng},${fromLat};${toLng},${toLat}?overview=full&geometries=geojson`;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'es-VE';
+        u.rate = 1.0;
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+
+    function getTurnArrow(type, modifier) {
+      if (type === 'arrive') return '📍';
+      if (modifier && modifier.includes('left')) return '↰';
+      if (modifier && modifier.includes('right')) return '↱';
+      if (modifier === 'uturn') return '↺';
+      return '↑';
+    }
+
+    function formatStepInstruction(step) {
+      const name = step.name || 'la vía';
+      const type = step.maneuver?.type || '';
+      const mod = step.maneuver?.modifier || '';
+      if (type === 'arrive') return { short: 'Has llegado al destino', voice: 'Has llegado a tu destino' };
+      if (mod.includes('left')) return { short: `Gira a la izq. en ${name}`, voice: `Gira a la izquierda hacia ${name}` };
+      if (mod.includes('right')) return { short: `Gira a la der. en ${name}`, voice: `Gira a la derecha hacia ${name}` };
+      if (mod === 'uturn') return { short: `Retorna en ${name}`, voice: `Da la vuelta en U en ${name}` };
+      return { short: `Continúa por ${name}`, voice: `Continúa recto por ${name}` };
+    }
+
+    async function fetchStreetRouteWithSteps(fromLat, fromLng, toLat, toLng) {
+      try {
+        const url = `https://router.project-osrm.org/route/v1/driving/${fromLng},${fromLat};${toLng},${toLat}?overview=full&geometries=geojson&steps=true`;
         const res = await fetch(url);
         if (!res.ok) return null;
         const data = await res.json();
-        const coords = data?.routes?.[0]?.geometry?.coordinates;
-        if (Array.isArray(coords) && coords.length > 1) {
-          return coords.map(c => [c[1], c[0]]);
-        }
+        const route = data?.routes?.[0];
+        if (!route || !Array.isArray(route.geometry?.coordinates)) return null;
+        return {
+          coords: route.geometry.coordinates.map(c => [c[1], c[0]]),
+          distanceM: route.distance || 0,
+          durationS: route.duration || 0,
+          steps: route.legs?.[0]?.steps || []
+        };
       } catch (_) {}
       return null;
     }
 
     async function updateTripMapOverlays(trip) {
       if (!driverMap || typeof L === 'undefined') return;
+      const navBanner = document.getElementById('nav-banner');
+      const centerBtn = document.getElementById('btn-nav-center');
+
       if (!trip) {
         lastDriverRouteKey = '';
+        lastSpokenStepKey = '';
+        if (navBanner) navBanner.classList.add('hidden');
+        if (centerBtn) centerBtn.classList.add('hidden');
         if (originMarker) { driverMap.removeLayer(originMarker); originMarker = null; }
         if (destMarker) { driverMap.removeLayer(destMarker); destMarker = null; }
         if (driverRouteLine) { driverMap.removeLayer(driverRouteLine); driverRouteLine = null; }
         return;
       }
+
+      if (navBanner) navBanner.classList.remove('hidden');
+      if (centerBtn) centerBtn.classList.remove('hidden');
 
       const targetLat = Number(trip.status === 'in_progress' ? trip.destLat : trip.originLat);
       const targetLng = Number(trip.status === 'in_progress' ? trip.destLng : trip.originLng);
@@ -731,15 +926,35 @@
       lastDriverRouteKey = routeKey;
 
       if (Number.isFinite(targetLat) && Number.isFinite(targetLng)) {
-        const streetPts = await fetchStreetRouteCoords(driverCoords.lat, driverCoords.lng, targetLat, targetLng);
-        const linePts = streetPts || [[driverCoords.lat, driverCoords.lng], [targetLat, targetLng]];
+        const routeData = await fetchStreetRouteWithSteps(driverCoords.lat, driverCoords.lng, targetLat, targetLng);
+        const linePts = routeData?.coords || [[driverCoords.lat, driverCoords.lng], [targetLat, targetLng]];
 
         if (driverRouteLine) driverMap.removeLayer(driverRouteLine);
         driverRouteLine = L.polyline(linePts, {
           color: '#00b14f',
-          weight: 5,
-          opacity: 0.9
+          weight: 6,
+          opacity: 0.95
         }).addTo(driverMap);
+
+        if (routeData && routeData.steps.length > 0) {
+          const nextStep = routeData.steps.length > 1 ? routeData.steps[1] : routeData.steps[0];
+          const distM = Math.round(routeData.steps[0].distance || routeData.distanceM || 0);
+          const etaMin = Math.max(1, Math.round((routeData.durationS || 0) / 60));
+          const kmTotal = ((routeData.distanceM || 0) / 1000).toFixed(1);
+          const info = formatStepInstruction(nextStep);
+
+          document.getElementById('nav-turn-icon').textContent = getTurnArrow(nextStep.maneuver?.type, nextStep.maneuver?.modifier);
+          document.getElementById('nav-distance-text').textContent = distM >= 1000 ? `${(distM / 1000).toFixed(1)} km` : `${distM} m`;
+          document.getElementById('nav-street-text').textContent = info.short;
+          document.getElementById('nav-eta-badge').textContent = `${etaMin} min · ${kmTotal} km`;
+
+          const stepKey = `${trip.id}|${trip.status}|${info.short}`;
+          if (stepKey !== lastSpokenStepKey) {
+            lastSpokenStepKey = stepKey;
+            const spokenDist = distM >= 100 ? `En ${distM} metros, ` : '';
+            speakNavInstruction(spokenDist + info.voice);
+          }
+        }
 
         driverMap.fitBounds(L.latLngBounds(linePts).pad(0.28));
       }
@@ -1027,7 +1242,6 @@
         lastSeenChatCount = 0;
         shownProofForKey = '';
 
-        // Filtra solo viajes en búsqueda dentro del radio cercano (<= 6 km)
         const searchingNear = (appState.trips || []).filter(t => t.status === 'searching' && isTripNearDriver(t));
         if (searchingNear.length > 0 && isOnline) {
           const nextTrip = searchingNear.find(t => !ignoredRideIds.has(t.id));
@@ -1243,6 +1457,7 @@
       document.getElementById('acc-debt-sub').textContent = `Comisión acumulada (${getActiveCommissionPct()}%): $${Number(me.debtUsd || 0).toFixed(2)}`;
       document.getElementById('acc-history-sub').textContent = `${myTrips.length || me.tripsCount || 0} carreras realizadas`;
       document.getElementById('account-drawer').classList.remove('hidden');
+      applyTaxiGoTheme();
     }
 
     function closeAccountDrawer() {
@@ -1250,7 +1465,6 @@
       if (driverMap) setTimeout(() => driverMap.invalidateSize(), 150);
     }
 
-    // LÓGICA DEL SELECTOR ESTADO -> MUNICIPIO -> CIUDAD
     function openLocationZoneModal() {
       const me = getActiveUser();
       selEstado = (me && me.estado && VENEZUELA_LOCATIONS[me.estado]) ? me.estado : 'Zulia';
