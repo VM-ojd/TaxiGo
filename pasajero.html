@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0d101b" />
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- MapLibre GL JS (mapa vectorial 3D real) -->
+  <!-- MapLibre GL JS (mapa vectorial 3D con calles y edificios) -->
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 
@@ -37,7 +37,7 @@
 </head>
 <body class="bg-[#0d101b] text-gray-900 select-none">
 
-  <!-- MAPA FULL SCREEN 3D -->
+  <!-- MAPA FULL SCREEN -->
   <div id="pas-map"></div>
 
   <!-- CABECERA FLOTANTE -->
@@ -52,14 +52,9 @@
       <span class="text-[11px] font-bold text-gray-300">Motos · Rider &amp; Envío</span>
     </div>
 
-    <div class="pointer-events-auto flex items-center gap-1.5">
-      <button type="button" onclick="togglePasMap3D()" class="w-10 h-10 rounded-2xl bg-[#10141d]/95 border border-white/15 shadow-xl flex items-center justify-center text-base text-white active:scale-95" title="Alternar 3D / Norte">
-        🧭
-      </button>
-      <button type="button" onclick="centerPasGps()" class="w-10 h-10 rounded-2xl bg-[#10141d]/95 border border-white/15 shadow-xl flex items-center justify-center text-base text-[#00b14f] active:scale-95">
-        📍
-      </button>
-    </div>
+    <button type="button" onclick="centerPasGps()" class="pointer-events-auto w-10 h-10 rounded-2xl bg-[#10141d]/95 border border-white/15 shadow-xl flex items-center justify-center text-base text-[#00b14f] active:scale-95">
+      📍
+    </button>
   </header>
 
   <!-- PANEL INFERIOR COMPACTO EN 3 SECCIONES -->
@@ -389,7 +384,6 @@
   <script>
     let pasMap, pasOriginMarker, pasDestMarker, pasDriverMarker;
     let pasMapReady = false;
-    let pasIs3D = true;
     let originCoords = { lat: 9.9547, lng: -71.1389 };
     let destCoords = { lat: 9.9612, lng: -71.1315 };
     let mapTapTarget = 'dest';
@@ -428,11 +422,51 @@
       if (pasMap) setTimeout(() => pasMap.resize(), 120);
     }
 
-    function createPasPinEl(symbol, bgHex) {
+    function createPasPinElement(symbol, bgHex) {
       const el = document.createElement('div');
       el.style.cssText = `background:${bgHex};color:#fff;font-weight:900;font-size:13px;width:32px;height:32px;border-radius:9999px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,0.6);cursor:grab;`;
       el.textContent = symbol;
       return el;
+    }
+
+    function ensurePas3DBuildingsLayer() {
+      if (!pasMap || !pasMapReady) return;
+      if (pasMap.getLayer('3d-buildings')) return;
+      try {
+        const layers = pasMap.getStyle().layers || [];
+        let labelLayerId;
+        for (let i = 0; i < layers.length; i++) {
+          if (layers[i].type === 'symbol' && layers[i].layout && layers[i].layout['text-field']) {
+            labelLayerId = layers[i].id;
+            break;
+          }
+        }
+        pasMap.addLayer({
+          id: '3d-buildings',
+          source: 'openmaptiles',
+          'source-layer': 'building',
+          type: 'fill-extrusion',
+          minzoom: 14,
+          paint: {
+            'fill-extrusion-color': '#cbd5e1',
+            'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 6],
+            'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+            'fill-extrusion-opacity': 0.8
+          }
+        }, labelLayerId);
+      } catch (_) {}
+    }
+
+    function forcePasStreetLabels() {
+      if (!pasMap || !pasMapReady) return;
+      try {
+        const layers = pasMap.getStyle().layers || [];
+        layers.forEach(l => {
+          if (l.type === 'symbol' && l.id && l.id.includes('road') && l.id.includes('label')) {
+            pasMap.setLayerZoomRange(l.id, 12, 24);
+          }
+        });
+      } catch (_) {}
     }
 
     function ensurePasRouteLayer() {
@@ -447,74 +481,41 @@
           type: 'line',
           source: 'pas-route-src',
           layout: { 'line-join': 'round', 'line-cap': 'round' },
-          paint: { 'line-color': '#00b14f', 'line-width': 5, 'line-opacity': 0.95 }
+          paint: { 'line-color': '#00b14f', 'line-width': 6, 'line-opacity': 0.95 }
         });
       }
-    }
-
-    function togglePasMap3D() {
-      if (!pasMap) return;
-      pasIs3D = !pasIs3D;
-      pasMap.easeTo({ pitch: pasIs3D ? 50 : 0, bearing: 0, duration: 450 });
     }
 
     function initPasMap() {
       if (typeof maplibregl === 'undefined') return;
       pasMap = new maplibregl.Map({
         container: 'pas-map',
-        style: 'https://tiles.openfreemap.org/styles/bright',
+        style: 'https://tiles.openfreemap.org/styles/liberty',
         center: [originCoords.lng, originCoords.lat],
-        zoom: 16,
-        pitch: 50,
-        bearing: 0,
+        zoom: 15.5,
+        pitch: 55,
         maxPitch: 70,
         antialias: true,
+        bearing: 0,
         attributionControl: false
       });
 
       pasMap.on('load', () => {
         pasMapReady = true;
         ensurePasRouteLayer();
-
-        // Edificios 3D (extrusión donde existan en OpenStreetMap)
-        const layers = pasMap.getStyle().layers || [];
-        let labelLayerId;
-        for (let i = 0; i < layers.length; i++) {
-          if (layers[i].type === 'symbol' && layers[i].layout && layers[i].layout['text-field']) {
-            labelLayerId = layers[i].id;
-            break;
-          }
-        }
-        if (!pasMap.getLayer('3d-buildings')) {
-          try {
-            pasMap.addLayer({
-              id: '3d-buildings',
-              source: 'openmaptiles',
-              'source-layer': 'building',
-              type: 'fill-extrusion',
-              minzoom: 14.5,
-              paint: {
-                'fill-extrusion-color': '#cbd5e1',
-                'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 6],
-                'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
-                'fill-extrusion-opacity': 0.75
-              }
-            }, labelLayerId);
-          } catch (_) {}
-        }
-
-        pasMap.resize();
-        centerPasGps();
+        ensurePas3DBuildingsLayer();
+        forcePasStreetLabels();
         recalcPasQuoteAndRoute();
+        centerPasGps();
       });
 
       pasOriginMarker = new maplibregl.Marker({
-        element: createPasPinEl('A', '#00b14f'),
+        element: createPasPinElement('A', '#00b14f'),
         draggable: true
       }).setLngLat([originCoords.lng, originCoords.lat]).addTo(pasMap);
 
       pasDestMarker = new maplibregl.Marker({
-        element: createPasPinEl('B', '#f59e0b'),
+        element: createPasPinElement('B', '#f59e0b'),
         draggable: true
       }).setLngLat([destCoords.lng, destCoords.lat]).addTo(pasMap);
 
@@ -617,7 +618,7 @@
       navigator.geolocation.getCurrentPosition(pos => {
         originCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         if (pasOriginMarker) pasOriginMarker.setLngLat([originCoords.lng, originCoords.lat]);
-        if (pasMap) pasMap.easeTo({ center: [originCoords.lng, originCoords.lat], zoom: 16.5, pitch: pasIs3D ? 50 : 0, duration: 450 });
+        if (pasMap) pasMap.easeTo({ center: [originCoords.lng, originCoords.lat], zoom: 16, pitch: 55, duration: 500 });
         reverseFillAddress('origin', originCoords.lat, originCoords.lng);
         recalcPasQuoteAndRoute();
       });
@@ -634,7 +635,7 @@
           if (!document.getElementById('pas-origin-input').value) reverseFillAddress('origin', lat, lng);
           recalcPasQuoteAndRoute();
         }
-        if (pasMap) pasMap.easeTo({ center: [lng, lat], zoom: 16, pitch: pasIs3D ? 50 : 0, duration: 450 });
+        if (pasMap) pasMap.easeTo({ center: [lng, lat], zoom: 15.5, pitch: 55, duration: 500 });
       });
     }
 
@@ -659,7 +660,7 @@
         const route = data?.routes?.[0];
         if (route?.geometry?.coordinates?.length > 1) {
           return {
-            lngLatPts: route.geometry.coordinates,
+            coordsLngLat: route.geometry.coordinates,
             km: Number((route.distance / 1000).toFixed(2))
           };
         }
@@ -669,13 +670,13 @@
 
     async function recalcPasQuoteAndRoute() {
       const routeKey = `${originCoords.lat.toFixed(4)},${originCoords.lng.toFixed(4)}|${destCoords.lat.toFixed(4)},${destCoords.lng.toFixed(4)}`;
-      let linePts = [[originCoords.lng, originCoords.lat], [destCoords.lng, destCoords.lat]];
+      let lineLngLat = [[originCoords.lng, originCoords.lat], [destCoords.lng, destCoords.lat]];
 
       if (routeKey !== lastPasRouteKey) {
         lastPasRouteKey = routeKey;
         const street = await fetchPasStreetRoute(originCoords.lat, originCoords.lng, destCoords.lat, destCoords.lng);
         if (street) {
-          linePts = street.lngLatPts;
+          lineLngLat = street.coordsLngLat;
           estimatedKm = Math.max(0.5, street.km);
         } else if (typeof haversineKm === 'function') {
           estimatedKm = Math.max(0.5, Number((haversineKm(originCoords.lat, originCoords.lng, destCoords.lat, destCoords.lng) * 1.25).toFixed(2)));
@@ -683,19 +684,15 @@
 
         if (pasMap && pasMapReady) {
           ensurePasRouteLayer();
-          pasMap.getSource('pas-route-src').setData({
-            type: 'Feature',
-            geometry: { type: 'LineString', coordinates: linePts }
-          });
-
-          const bounds = new maplibregl.LngLatBounds(linePts[0], linePts[0]);
-          for (const pt of linePts) bounds.extend(pt);
-          pasMap.fitBounds(bounds, {
-            padding: { top: 80, left: 45, right: 45, bottom: 290 },
-            pitch: pasIs3D ? 50 : 0,
-            maxZoom: 16.5,
-            duration: 500
-          });
+          if (pasMap.getSource('pas-route-src')) {
+            pasMap.getSource('pas-route-src').setData({
+              type: 'Feature',
+              geometry: { type: 'LineString', coordinates: lineLngLat }
+            });
+          }
+          const bounds = new maplibregl.LngLatBounds();
+          lineLngLat.forEach(c => bounds.extend(c));
+          pasMap.fitBounds(bounds, { padding: { top: 80, bottom: 260, left: 50, right: 50 }, pitch: 55, duration: 600 });
         }
       }
 
@@ -942,7 +939,7 @@
       if (drvObj.lat && drvObj.lng && pasMap && typeof maplibregl !== 'undefined') {
         if (!pasDriverMarker) {
           pasDriverMarker = new maplibregl.Marker({
-            element: createPasPinEl('🏍️', '#111827')
+            element: createPasPinElement('🏍️', '#111827')
           }).setLngLat([drvObj.lng, drvObj.lat]).addTo(pasMap);
         } else {
           pasDriverMarker.setLngLat([drvObj.lng, drvObj.lat]);
