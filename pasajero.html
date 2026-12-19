@@ -55,6 +55,11 @@
     html.light-theme #pas-history-screen .text-white {
       color: #111827 !important;
     }
+    html.light-theme #driver-cta-btn,
+    html.light-theme #driver-cta-btn .text-white,
+    html.light-theme #driver-cta-btn .text-gray-300 {
+      color: #ffffff !important;
+    }
     html.light-theme #pas-account-drawer .text-gray-400,
     html.light-theme #pas-account-drawer .text-gray-300 {
       color: #4b5563 !important;
@@ -350,6 +355,23 @@
         </div>
       </div>
 
+      <!-- SECCIÓN BENEFICIOS / REFERIDOS -->
+      <div class="space-y-2">
+        <p class="px-1 text-[11px] font-extrabold uppercase tracking-wider text-gray-400">BENEFICIOS</p>
+        <div class="bg-[#161a2b] border border-white/5 rounded-3xl overflow-hidden">
+          <button type="button" onclick="openPasReferralsModal()" class="w-full px-4 py-4 flex items-center justify-between text-left active:bg-white/5 transition">
+            <div class="flex items-center gap-3.5">
+              <div class="w-10 h-10 rounded-2xl bg-amber-500/15 flex items-center justify-center text-amber-400 text-lg shrink-0">🎁</div>
+              <div>
+                <p class="text-sm font-black text-white">Referidos y descuentos</p>
+                <p id="pas-acc-ref-sub" class="text-xs text-[#00b14f] font-bold mt-0.5">Gana 10% de descuento por invitado</p>
+              </div>
+            </div>
+            <span class="text-gray-500 text-lg font-bold">›</span>
+          </button>
+        </div>
+      </div>
+
       <div class="space-y-2">
         <p class="px-1 text-[11px] font-extrabold uppercase tracking-wider text-gray-400">TU CUENTA</p>
         <div class="bg-[#161a2b] border border-white/5 rounded-3xl divide-y divide-white/5 overflow-hidden">
@@ -403,7 +425,7 @@
         </div>
       </div>
 
-      <button type="button" onclick="handleBecomeOrSwitchDriver()" class="relative w-full rounded-3xl bg-gradient-to-r from-[#1a1f33] to-[#2e1a24] border border-white/10 p-4 flex items-center justify-between text-left overflow-hidden active:scale-98 transition">
+      <button type="button" id="driver-cta-btn" onclick="handleBecomeOrSwitchDriver()" class="relative w-full rounded-3xl bg-gradient-to-r from-[#1a1f33] to-[#2e1a24] border border-white/10 p-4 flex items-center justify-between text-left overflow-hidden active:scale-98 transition">
         <div class="flex items-center gap-3.5 relative z-10 pr-2">
           <div class="w-11 h-11 rounded-2xl bg-red-500/20 border border-red-500/30 flex items-center justify-center text-red-400 text-xl shrink-0">🏍️</div>
           <div>
@@ -438,7 +460,7 @@
     <div id="pas-history-list" class="max-w-md mx-auto p-4 space-y-2.5 text-xs"></div>
   </div>
 
-  <!-- SUBMODAL PARA AJUSTES / SOPORTE / TÉRMINOS / REGISTRO MOTORIZADO -->
+  <!-- SUBMODAL PARA AJUSTES / SOPORTE / TÉRMINOS / REFERIDOS / REGISTRO MOTORIZADO -->
   <div id="pas-account-submodal" class="hidden fixed inset-0 z-[60] bg-black/85 flex items-center justify-center p-4">
     <div class="bg-[#161a2b] border border-white/15 text-white rounded-3xl p-5 max-w-md w-full max-h-[88vh] flex flex-col space-y-3 shadow-2xl">
       <div class="flex items-center justify-between">
@@ -1191,6 +1213,14 @@
       const completedCount = (appState.trips || []).filter(t => t.passengerId === me.id && t.status === 'completed').length;
       document.getElementById('pas-acc-trips-count').textContent = `${completedCount} ${completedCount === 1 ? 'viaje' : 'viajes'}`;
 
+      const discLeft = Number(me.discountTripsRemaining || 0);
+      const refSub = document.getElementById('pas-acc-ref-sub');
+      if (refSub) {
+        refSub.textContent = discLeft > 0
+          ? `${discLeft} ${discLeft === 1 ? 'viaje' : 'viajes'} con 10% de descuento`
+          : 'Comparte tu enlace y gana 10% OFF';
+      }
+
       const ctaTitle = document.getElementById('driver-cta-title');
       const ctaSub = document.getElementById('driver-cta-sub');
       if (me.role === 'driver' && me.approved) {
@@ -1265,6 +1295,47 @@
           </div>
         `).join('')
         : '<div class="bg-[#161a2b] rounded-2xl p-6 text-center text-gray-400 font-bold">Aún no tienes viajes realizados.</div>';
+    }
+
+    // ==================== REFERIDOS PASAJERO ====================
+    function getPasReferralCode(me) {
+      if (!me) return 'TAXIGO';
+      if (me.referralCode) return me.referralCode;
+      const clean = (me.name || 'USR').replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 4) || 'TG';
+      const code = clean + String(me.id || '').slice(-4).toUpperCase();
+      me.referralCode = code;
+      cloudPatch('users/' + me.id, { referralCode: code });
+      saveLocalOnly();
+      return code;
+    }
+
+    function openPasReferralsModal() {
+      const me = getActiveUser();
+      if (!me) return;
+      const code = getPasReferralCode(me);
+      const baseUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + 'index.html';
+      const shareUrl = `${baseUrl}?ref=${encodeURIComponent(code)}`;
+      const discLeft = Number(me.discountTripsRemaining || 0);
+      const refCount = Number(me.referralsCount || 0);
+
+      document.getElementById('pas-submodal-title').textContent = '🎁 Referidos y Descuentos';
+      document.getElementById('pas-submodal-body').innerHTML = `
+        <div class="bg-[#00b14f]/15 border border-[#00b14f]/40 rounded-2xl p-3.5 text-center space-y-1">
+          <p class="text-[11px] font-bold text-gray-300">Viajes con 10% de descuento disponibles</p>
+          <p class="text-2xl font-black text-[#00b14f]">${discLeft}</p>
+          <p class="text-[10px] text-gray-400">Invitados registrados: ${refCount}</p>
+        </div>
+        <div class="bg-white/5 border border-white/10 rounded-2xl p-3.5 space-y-2">
+          <p class="text-[11px] font-bold text-gray-400">Tu código de referido</p>
+          <div class="flex items-center justify-between bg-black/30 rounded-xl px-3 py-2 border border-white/10">
+            <span class="font-mono font-black text-sm tracking-wider text-white">${code}</span>
+            <button type="button" onclick="copyTextToClipboard('${code}', 'Código copiado ✓')" class="px-2.5 py-1 rounded-lg bg-[#00b14f] text-white text-[10px] font-black">Copiar</button>
+          </div>
+          <p class="text-[11px] text-gray-300 leading-snug pt-1">Comparte tu enlace. Por cada amigo que se registre con tu código, ambos obtienen <b>10% de descuento</b> en sus próximos viajes.</p>
+          <button type="button" onclick="copyTextToClipboard('${shareUrl}', 'Enlace copiado ✓')" class="w-full py-2.5 rounded-xl bg-[#00b14f] text-white font-black">📋 Copiar enlace para compartir</button>
+        </div>
+      `;
+      document.getElementById('pas-account-submodal').classList.remove('hidden');
     }
 
     function openPasSettingsModal() {
@@ -1476,11 +1547,7 @@
 
     async function submitPasDriverRating() {
       if (pasRatingTripId) {
-        const trip = (appState.trips || []).find(t => t.id === pasRatingTripId);
         await cloudPatch('trips/' + pasRatingTripId, { driverRating: pasSelectedStars });
-        if (trip && trip.driverId && typeof updateUserRating === 'function') {
-          await updateUserRating(trip.driverId, pasSelectedStars);
-        }
       }
       closePasRateModal();
       showToast('¡Gracias por calificar!');
