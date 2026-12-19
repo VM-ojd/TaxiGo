@@ -1565,10 +1565,14 @@
     async function submitPassengerRating() {
       const comment = (document.getElementById('rate-pas-comment')?.value || '').trim();
       if (ratingTripId) {
+        const trip = (appState.trips || []).find(t => t.id === ratingTripId);
         await cloudPatch('trips/' + ratingTripId, {
           passengerRating: selectedStarValue,
           passengerRatingComment: comment
         });
+        if (trip && trip.passengerId && typeof updateUserRating === 'function') {
+          await updateUserRating(trip.passengerId, selectedStarValue);
+        }
       }
       ratingTripId = null;
       document.getElementById('rate-passenger-modal').classList.add('hidden');
