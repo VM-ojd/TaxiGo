@@ -159,38 +159,65 @@ async function syncFromCloud(onUpdatedCallback) {
 
     if (!cu) return;
 
-    const [usersData, tripsData, commData, supData] = await Promise.all([
-      cloudGet('users'),
-      cloudGet('trips'),
-      cloudGet('commissionReports'),
-      cloudGet('supportThreads')
-    ]);
+    const isOwner = cu.uid === OWNER_UID;
 
-    if (usersData && typeof usersData === 'object') {
-      appState.users = Object.values(usersData).filter(u => u && u.id);
-    } else if (usersData === null) {
-      appState.users = [];
-    }
+    if (isOwner) {
+      // El dueño sí descarga todo para gestionar la plataforma
+      const [usersData, tripsData, commData, supData] = await Promise.all([
+        cloudGet('users'),
+        cloudGet('trips'),
+        cloudGet('commissionReports'),
+        cloudGet('supportThreads')
+      ]);
 
-    if (tripsData && typeof tripsData === 'object') {
-      appState.trips = Object.values(tripsData).filter(t => t && t.id).reverse();
-    } else if (tripsData === null) {
-      appState.trips = [];
-    }
+      if (usersData && typeof usersData === 'object') {
+        appState.users = Object.values(usersData).filter(u => u && u.id);
+      }
 
-    if (commData && typeof commData === 'object') {
-      appState.commissionReports = Object.values(commData).filter(r => r && r.id).reverse();
-    }
+      if (tripsData && typeof tripsData === 'object') {
+        appState.trips = Object.values(tripsData).filter(t => t && t.id).reverse();
+      }
 
-    if (supData && typeof supData === 'object') {
-      appState.supportThreads = supData;
-      const extractedReqs = Object.values(supData)
-        .filter(th => th && th.profileRequest && th.profileRequest.id)
-        .map(th => th.profileRequest);
-      appState.profileRequests = extractedReqs.reverse();
-    } else if (supData === null) {
-      appState.supportThreads = {};
-      appState.profileRequests = [];
+      if (commData && typeof commData === 'object') {
+        appState.commissionReports = Object.values(commData).filter(r => r && r.id).reverse();
+      }
+
+      if (supData && typeof supData === 'object') {
+        appState.supportThreads = supData;
+        const extractedReqs = Object.values(supData)
+          .filter(th => th && th.profileRequest && th.profileRequest.id)
+          .map(th => th.profileRequest);
+        appState.profileRequests = extractedReqs.reverse();
+      }
+    } else {
+      // Pasajeros y conductores solo descargan SU propio perfil y SU propio soporte
+      const [myUserData, tripsData, commData, mySupData] = await Promise.all([
+        cloudGet('users/' + cu.uid),
+        cloudGet('trips'),
+        cloudGet('commissionReports'),
+        cloudGet('supportThreads/' + cu.uid)
+      ]);
+
+      if (myUserData && typeof myUserData === 'object' && myUserData.id) {
+        const idx = appState.users.findIndex(u => u.id === myUserData.id);
+        if (idx >= 0) appState.users[idx] = myUserData;
+        else appState.users = [myUserData];
+      }
+
+      if (tripsData && typeof tripsData === 'object') {
+        appState.trips = Object.values(tripsData).filter(t => t && t.id).reverse();
+      }
+
+      if (commData && typeof commData === 'object') {
+        appState.commissionReports = Object.values(commData).filter(r => r && r.id).reverse();
+      }
+
+      if (mySupData && typeof mySupData === 'object') {
+        appState.supportThreads = { [cu.uid]: mySupData };
+        appState.profileRequests = (mySupData.profileRequest && mySupData.profileRequest.id)
+          ? [mySupData.profileRequest]
+          : [];
+      }
     }
 
     saveLocalOnly();
@@ -312,4 +339,37 @@ async function logoutApp() {
   localStorage.removeItem(STORAGE_KEY + '_activeId');
   localStorage.removeItem(STORAGE_KEY + '_viewMode');
   window.location.href = 'index.html';
+}
+
+// ==========================================
+// UTILIDADES DE REFERIDOS Y CALIFICACIONES
+// ==========================================
+
+function generateReferralCode(uid) {
+  const clean = String(uid || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+  return 'TG-' + (clean.slice(-6) || Math.random().toString(36).slice(2, 8).toUpperCase());
+}
+
+async function registerReferral(newUserId, referralCode) {
+  const code = String(referralCode || '').trim().toUpperCase();
+  if (!newUserId || !code) return false;
+  return await cloudPatch('users/' + newUserId, {
+    referredBy: code,
+    referralRegisteredAt: Date.now()
+  });
+}
+
+async function updateUserRating(targetUid, stars) {
+  if (!targetUid) return false;
+  const safeStars = Math.min(5, Math.max(1, parseFloat(stars) || 5));
+  const current = await cloudGet('users/' + targetUid);
+  if (!current) return false;
+  const prevCount = parseInt(current.ratingCount, 10) || 0;
+  const prevSum = (parseFloat(current.rating) || 0) * prevCount;
+  const newCount = prevCount + 1;
+  const newRating = Math.round(((prevSum + safeStars) / newCount) * 100) / 100;
+  return await cloudPatch('users/' + targetUid, {
+    rating: newRating,
+    ratingCount: newCount
+  });
 }
