@@ -13,6 +13,26 @@ const TARIFAS_CONFIG = {
   }
 };
 
+function getLiveTariffConfig(serviceType = 'Moto') {
+  const baseCfg = TARIFAS_CONFIG[serviceType] || TARIFAS_CONFIG.Moto;
+  const cloud = (typeof appState !== 'undefined' && appState?.tariffs) ? appState.tariffs : null;
+  if (!cloud) return baseCfg;
+
+  if (serviceType === 'Envío') {
+    return {
+      baseMinKm: baseCfg.baseMinKm,
+      basePriceUsd: Number(cloud.envioMin) || baseCfg.basePriceUsd,
+      extraPerKmUsd: Number(cloud.envioKm) || baseCfg.extraPerKmUsd
+    };
+  }
+
+  return {
+    baseMinKm: baseCfg.baseMinKm,
+    basePriceUsd: Number(cloud.motoMin) || baseCfg.basePriceUsd,
+    extraPerKmUsd: Number(cloud.motoKm) || baseCfg.extraPerKmUsd
+  };
+}
+
 function getActiveHourlySurchargePct() {
   const list = (typeof appState !== 'undefined' && appState?.appMeta?.hourlySurcharges) || [];
   const currentHour = new Date().getHours();
@@ -33,7 +53,7 @@ function getActiveHourlySurchargePct() {
 
 function calculateRideFareUsd(km, serviceType = 'Moto') {
   const dist = Math.max(0, Number(km) || 0);
-  const cfg = TARIFAS_CONFIG[serviceType] || TARIFAS_CONFIG.Moto;
+  const cfg = getLiveTariffConfig(serviceType);
 
   let subtotal = cfg.basePriceUsd;
   if (dist > cfg.baseMinKm) {
