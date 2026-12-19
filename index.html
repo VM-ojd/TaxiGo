@@ -83,6 +83,9 @@
         <button type="button" onclick="togglePassVisibility('reg-pass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-300 font-bold px-1.5 py-1">👁️</button>
       </div>
 
+      <!-- CÓDIGO DE REFERIDO (OPCIONAL) -->
+      <input type="text" id="reg-referred-by" placeholder="Código de Referido (opcional)" class="w-full px-4 py-3 rounded-2xl bg-white/10 border border-[#00b14f]/40 text-xs text-[#27e838] placeholder-gray-400 uppercase font-bold" />
+
       <div id="kyc-user-fields" class="space-y-2.5 pt-2 border-t border-white/15">
         <p class="text-[11px] font-extrabold text-[#00b14f] uppercase">Verificación de Identidad (Obligatorio)</p>
         <input type="text" id="reg-cedula-num" required placeholder="Número de Cédula (Ej: V-27123456)" class="w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400" />
@@ -227,6 +230,46 @@
 <script src="firebase-core.js"></script>
 <script src="tarifas-rutas.js"></script>
 <script>
+  function generateReferralCode(name, uid) {
+    const clean = String(name || 'TG').replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 4) || 'TG';
+    const suffix = String(uid || Date.now()).replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(-4);
+    return clean + suffix;
+  }
+
+  function applyUrlReferralParam() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const ref = (params.get('ref') || '').trim().toUpperCase();
+      if (ref) {
+        const inp = document.getElementById('reg-referred-by');
+        if (inp) inp.value = ref;
+        toggleAuthTab('register');
+      }
+    } catch (_) {}
+  }
+
+  async function rewardReferrerByCode(refCode) {
+    const code = String(refCode || '').trim().toUpperCase();
+    if (!code) return;
+    try {
+      const allUsers = await cloudGet('users');
+      if (!allUsers || typeof allUsers !== 'object') return;
+      const list = Object.values(allUsers);
+      const referrer = list.find(u => u && String(u.referralCode || '').trim().toUpperCase() === code);
+      if (!referrer || !referrer.id) return;
+
+      const nextCount = Number(referrer.referralsCount || 0) + 1;
+      const patch = { referralsCount: nextCount };
+
+      if (referrer.role === 'driver') {
+        patch.freeCommissionTripsLeft = Number(referrer.freeCommissionTripsLeft || 0) + 3;
+      } else {
+        patch.referralDiscountsLeft = Number(referrer.referralDiscountsLeft || 0) + 1;
+      }
+      await cloudPatch('users/' + referrer.id, patch);
+    } catch (_) {}
+  }
+
   function toggleAuthTab(tab) {
     const fLogin = document.getElementById('form-login');
     const fReg = document.getElementById('form-register');
@@ -368,6 +411,7 @@
     const email = document.getElementById('reg-email').value.trim().toLowerCase();
     const phone = document.getElementById('reg-phone').value.trim();
     const pass = document.getElementById('reg-pass').value.trim();
+    const referredBy = (document.getElementById('reg-referred-by')?.value || '').trim().toUpperCase();
     const cedulaNum = document.getElementById('reg-cedula-num').value.trim().toUpperCase();
     const cedulaFile = document.getElementById('reg-cedula-photo').files[0];
     const selfieFile = document.getElementById('reg-selfie-photo').files[0];
@@ -424,12 +468,18 @@
 
       const cred = await auth.createUserWithEmailAndPassword(email, pass);
       const uid = cred.user.uid;
+      const myReferralCode = generateReferralCode(name, uid);
 
       const newUser = {
         id: uid,
         role, name, email, phone,
         cedula: cedulaNum,
         cedulaImg, selfieImg,
+        referralCode: myReferralCode,
+        referredBy: referredBy || '',
+        referralsCount: 0,
+        referralDiscountsLeft: role === 'passenger' && referredBy ? 5 : 0,
+        freeCommissionTripsLeft: role === 'driver' ? 30 : 0,
         approved: false,
         blocked: false,
         online: true,
@@ -449,6 +499,10 @@
       if (!ok) {
         try { await cred.user.delete(); } catch (delErr) {}
         return showToast('Error guardando perfil en la nube.');
+      }
+
+      if (referredBy) {
+        await rewardReferrerByCode(referredBy);
       }
 
       appState.users = appState.users.filter(x => x.id !== uid);
@@ -653,6 +707,7 @@
 
   loadLocalSession();
   refreshPublicAppMeta();
+  applyUrlReferralParam();
   auth.onAuthStateChanged(async user => {
     if (isAuthFlowBusy) return;
     if (user) {
