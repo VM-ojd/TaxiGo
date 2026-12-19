@@ -1476,7 +1476,11 @@
 
     async function submitPasDriverRating() {
       if (pasRatingTripId) {
+        const trip = (appState.trips || []).find(t => t.id === pasRatingTripId);
         await cloudPatch('trips/' + pasRatingTripId, { driverRating: pasSelectedStars });
+        if (trip && trip.driverId && typeof updateUserRating === 'function') {
+          await updateUserRating(trip.driverId, pasSelectedStars);
+        }
       }
       closePasRateModal();
       showToast('¡Gracias por calificar!');
