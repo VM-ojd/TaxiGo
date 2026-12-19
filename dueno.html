@@ -63,7 +63,7 @@
       </div>
     </section>
 
-    <!-- SECCIÓN 1: VIAJES (DIVIDIDO EN 3: EN PROCESO, TERMINADOS, CANCELADOS) -->
+    <!-- SECCIÓN 1: VIAJES -->
     <section id="tab-trips" class="space-y-3">
       <div class="flex items-center justify-between">
         <h2 class="text-sm font-black">🏍️ Gestión de Viajes</h2>
@@ -72,7 +72,6 @@
         </button>
       </div>
 
-      <!-- 3 SUB-PESTAÑAS -->
       <div class="grid grid-cols-3 gap-1.5 bg-[#161b26] p-1.5 rounded-2xl border border-white/10 text-xs font-black">
         <button type="button" id="trip-sub-in_progress" onclick="setTripCategory('in_progress')" class="py-2.5 rounded-xl bg-[#00b14f] text-white transition">
           En Proceso (<span id="count-trips-progress">0</span>)
@@ -88,7 +87,7 @@
       <div id="owner-trips-list" class="space-y-2.5"></div>
     </section>
 
-    <!-- SECCIÓN 2: USUARIOS (CONDUCTORES ACTIVOS, TODOS, CONDUCTORES Y PASAJEROS) -->
+    <!-- SECCIÓN 2: USUARIOS -->
     <section id="tab-users" class="hidden space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-sm font-black">👥 Conductores y Pasajeros</h2>
@@ -102,7 +101,6 @@
         </div>
       </div>
 
-      <!-- RESUMEN RÁPIDO DE CONDUCTORES ACTIVOS POR CIUDAD -->
       <div id="active-cities-bar" class="hidden bg-[#161b26] border border-[#00b14f]/30 rounded-2xl p-3 space-y-2">
         <div class="flex items-center justify-between">
           <span class="text-[11px] font-black text-[#27e838]">🟢 Conductores Conectados por Ciudad</span>
@@ -111,12 +109,12 @@
         <div id="active-cities-chips" class="flex flex-wrap gap-1.5"></div>
       </div>
 
-      <input type="text" id="owner-user-search" oninput="renderOwnerUsers()" placeholder="Buscar por nombre, ciudad, estado, teléfono, cédula o placa..." class="w-full px-4 py-3 rounded-2xl bg-[#161b26] border border-white/15 text-xs text-white focus:outline-none focus:border-[#00b14f]" />
+      <input type="text" id="owner-user-search" oninput="renderOwnerUsers()" placeholder="Buscar por nombre, ciudad, estado, teléfono, cédula, referido o placa..." class="w-full px-4 py-3 rounded-2xl bg-[#161b26] border border-white/15 text-xs text-white focus:outline-none focus:border-[#00b14f]" />
 
       <div id="owner-users-list" class="space-y-2.5"></div>
     </section>
 
-    <!-- SECCIÓN 3: SOPORTE ESTILO WHATSAPP -->
+    <!-- SECCIÓN 3: SOPORTE -->
     <section id="tab-support" class="hidden space-y-3">
       <div class="flex items-center justify-between">
         <h2 class="text-sm font-black">💬 Soporte TaxiGo (Chats)</h2>
@@ -126,10 +124,9 @@
       <div id="owner-support-threads" class="bg-[#111b21] border border-white/10 rounded-3xl divide-y divide-white/10 overflow-hidden"></div>
     </section>
 
-    <!-- SECCIÓN 4: CONFIGURACIÓN (BCV AUTO, COMISIÓN %, RECARGOS POR HORA, TÉRMINOS, MISIÓN/VISIÓN Y CÓDIGO) -->
+    <!-- SECCIÓN 4: CONFIGURACIÓN -->
     <section id="tab-settings" class="hidden space-y-4">
 
-      <!-- TASA BCV AUTOMÁTICA Y MANUAL + COMISIÓN -->
       <div class="bg-[#161b26] border border-white/10 rounded-3xl p-4 space-y-3">
         <div class="flex items-center justify-between">
           <div>
@@ -163,7 +160,6 @@
         </button>
       </div>
 
-      <!-- RECARGOS POR HORA -->
       <div class="bg-[#161b26] border border-white/10 rounded-3xl p-4 space-y-3">
         <div class="flex items-center justify-between">
           <div>
@@ -182,7 +178,6 @@
         </button>
       </div>
 
-      <!-- TÉRMINOS, MISIÓN Y VISIÓN -->
       <div class="bg-[#161b26] border border-white/10 rounded-3xl p-4 space-y-3">
         <h3 class="text-sm font-black text-[#27e838]">📄 Términos, Misión y Visión</h3>
 
@@ -206,7 +201,6 @@
         </button>
       </div>
 
-      <!-- PAGO MÓVIL DE LA EMPRESA (COMISIONES) -->
       <div class="bg-[#161b26] border border-white/10 rounded-3xl p-4 space-y-2.5">
         <h3 class="text-sm font-black">📲 Pago Móvil Oficial TaxiGo</h3>
         <input type="text" id="cfg-owner-bank" placeholder="Banco (ej. 0102 - Banco de Venezuela)" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs font-bold" />
@@ -242,7 +236,7 @@
     </button>
   </nav>
 
-  <!-- MODAL CHAT SOPORTE ESTILO WHATSAPP -->
+  <!-- MODAL CHAT SOPORTE -->
   <div id="wa-support-modal" class="hidden fixed inset-0 z-50 bg-[#0b141a] text-white flex flex-col">
     <div class="px-3 py-2.5 bg-[#202c33] border-b border-white/10 flex items-center justify-between">
       <div class="flex items-center gap-2.5 min-w-0">
@@ -649,7 +643,9 @@
         users = users.filter(u =>
           (u.name || '').toLowerCase().includes(q) ||
           (u.phone || '').toLowerCase().includes(q) ||
-          (u.ci || '').toLowerCase().includes(q) ||
+          (u.ci || u.cedula || '').toLowerCase().includes(q) ||
+          (u.referralCode || '').toLowerCase().includes(q) ||
+          (u.referredBy || '').toLowerCase().includes(q) ||
           (u.plate || '').toLowerCase().includes(q) ||
           (u.estado || '').toLowerCase().includes(q) ||
           (u.municipio || '').toLowerCase().includes(q) ||
@@ -657,7 +653,6 @@
         );
       }
 
-      // Ordenar poniendo primero los conductores activos en línea
       users = users.slice().sort((a, b) => {
         const aOn = isDriverOnlineNow(a) ? 1 : 0;
         const bOn = isDriverOnlineNow(b) ? 1 : 0;
@@ -698,6 +693,7 @@
                         Desconectado
                        </span>`
                 ) : ''}
+                ${u.referredBy ? `<span class="px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 text-[10px] font-black">Ref: ${u.referredBy}</span>` : ''}
                 ${u.blocked ? '<span class="px-2 py-0.5 rounded-md bg-red-500/20 text-red-400 text-[10px] font-black">Bloqueado</span>' : ''}
                 ${!u.approved && isDriver ? '<span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-[10px] font-black">Pendiente</span>' : ''}
               </div>
@@ -746,15 +742,16 @@
       const isDriver = isDriverUser(u);
       const isOnline = isDriverOnlineNow(u);
       const zoneText = formatUserZone(u);
+      const docsObj = u.docs || {};
 
       const docImgs = [
         { label: 'Selfie / Perfil', src: u.selfieImg },
-        { label: 'Cédula', src: u.ciImg || u.cedulaImg },
-        { label: 'Licencia', src: u.licenseImg || u.licenciaImg },
-        { label: 'RCV', src: u.rcvImg },
-        { label: 'Carta Médica', src: u.medicalImg || u.cartaMedicaImg },
-        { label: 'Título Vehículo', src: u.titleImg || u.tituloImg },
-        { label: 'Placa / Vehículo', src: u.plateImg || u.vehicleImg }
+        { label: 'Cédula', src: u.ciImg || u.cedulaImg || docsObj.ci },
+        { label: 'Licencia', src: u.licenseImg || u.licenciaImg || docsObj.licencia },
+        { label: 'RCV', src: u.rcvImg || docsObj.rcv },
+        { label: 'Carta Médica', src: u.medicalImg || u.cartaMedicaImg || docsObj.medica },
+        { label: 'Título / Carnet Circulación', src: u.titleImg || u.tituloImg || docsObj.carnet },
+        { label: 'Placa / Vehículo', src: u.plateImg || u.vehicleImg || docsObj.placaImg }
       ].filter(d => d.src);
 
       document.getElementById('ou-modal-title').textContent = u.name || 'Detalle Usuario';
@@ -763,7 +760,11 @@
           ${isDriver ? `<p>Estado conexión: <strong class="${isOnline ? 'text-[#27e838]' : 'text-gray-400'}">${isOnline ? '🟢 En Línea (Activo)' : '⚫ Desconectado'}</strong></p>` : ''}
           ${zoneText ? `<p>Zona de trabajo: <strong class="text-[#27e838]">📍 ${zoneText}</strong></p>` : ''}
           <p>Teléfono: <strong>${u.phone || 'N/A'}</strong></p>
-          <p>Cédula: <strong>${u.ci || 'N/A'}</strong></p>
+          <p>Cédula: <strong>${u.ci || u.cedula || 'N/A'}</strong></p>
+          <p>Código Referido: <strong class="text-[#27e838]">${u.referralCode || 'N/A'}</strong> · Referidos: <strong>${u.referralsCount || 0}</strong></p>
+          ${u.referredBy ? `<p>Referido por: <strong class="text-purple-300">${u.referredBy}</strong></p>` : ''}
+          <p>Viajes con 10% desc. (Pasajero): <strong class="text-[#27e838]">${u.referralDiscountsLeft || 0}</strong></p>
+          <p>Viajes 0% comisión (Conductor): <strong class="text-amber-400">${u.freeCommissionTripsLeft || 0}</strong></p>
           <p>Vehículo: <strong>${u.vehicleType || ''} ${u.vehicleModel || ''} · ${u.plate || 'N/A'}</strong></p>
           <p>Comisión pendiente: <strong class="text-amber-400">$${Number(u.debtUsd || 0).toFixed(2)}</strong></p>
         </div>
@@ -920,7 +921,7 @@
       await syncFromCloud(renderOwnerDashboard);
     }
 
-    // ==================== CONFIGURACIÓN: TASA, COMISIÓN %, RECARGOS, TÉRMINOS ====================
+    // ==================== CONFIGURACIÓN ====================
     function loadSettingsFormValues() {
       const meta = appState.appMeta || {};
       const pm = appState.ownerPayment || {};
