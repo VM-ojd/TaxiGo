@@ -94,6 +94,13 @@
       border-color: var(--tg-border) !important;
     }
     html.light-theme .text-white { color: #111827 !important; }
+    html.light-theme #account-drawer .sticky {
+      background-color: rgba(244, 245, 247, 0.95) !important;
+      border-color: rgba(0, 0, 0, 0.08) !important;
+    }
+    html.light-theme #account-drawer .sticky h2 {
+      color: #111827 !important;
+    }
     html.light-theme .text-gray-300,
     html.light-theme .text-gray-400 { color: #4b5563 !important; }
   </style>
@@ -395,6 +402,14 @@
           <div>
             <p class="font-black">📲 Mi Pago Móvil y Datos</p>
             <p id="acc-pm-sub" class="text-[11px] text-[#27e838] mt-0.5">Configura tu banco, teléfono y cédula</p>
+          </div>
+          <span class="text-gray-500">›</span>
+        </button>
+
+        <button type="button" onclick="openDriverReferralsModal()" class="w-full px-4 py-3.5 flex items-center justify-between text-left active:bg-white/5">
+          <div>
+            <p class="font-black">🎁 Referidos y Viajes 0% Comisión</p>
+            <p id="acc-ref-sub" class="text-[11px] text-[#27e838] mt-0.5">30 viajes iniciales + 3 por cada invitado</p>
           </div>
           <span class="text-gray-500">›</span>
         </button>
@@ -905,7 +920,6 @@
         startGpsTracking();
       });
 
-      // Si el conductor arrastra el mapa manualmente, deja de auto-seguir hasta que pulse Centrar
       driverMap.on('dragstart', () => {
         followDriverMode = false;
       });
@@ -1522,14 +1536,25 @@
       closeTripChat();
 
       const price = Number(trip.priceUsd || 0);
-      const pct = getActiveCommissionPct();
+      let freeLeft = (me.freeCommissionTrips !== undefined) ? Number(me.freeCommissionTrips) : 30;
+      let pct = getActiveCommissionPct();
+      if (freeLeft > 0) {
+        pct = 0;
+        freeLeft -= 1;
+        me.freeCommissionTrips = freeLeft;
+      }
       const comm = Number((price * (pct / 100)).toFixed(2));
       me.tripsCount = (me.tripsCount || 0) + 1;
       me.earnedUsd = Number(((me.earnedUsd || 0) + price).toFixed(2));
       me.debtUsd = Number(((me.debtUsd || 0) + comm).toFixed(2));
 
       await cloudPatch('trips/' + tripId, { status: 'completed', completedAt: new Date().toLocaleString() });
-      await cloudPatch('users/' + me.id, { tripsCount: me.tripsCount, earnedUsd: me.earnedUsd, debtUsd: me.debtUsd });
+      await cloudPatch('users/' + me.id, {
+        tripsCount: me.tripsCount,
+        earnedUsd: me.earnedUsd,
+        debtUsd: me.debtUsd,
+        freeCommissionTrips: freeLeft
+      });
       saveLocalOnly();
 
       openRatePassengerModal(trip);
@@ -1565,14 +1590,10 @@
     async function submitPassengerRating() {
       const comment = (document.getElementById('rate-pas-comment')?.value || '').trim();
       if (ratingTripId) {
-        const trip = (appState.trips || []).find(t => t.id === ratingTripId);
         await cloudPatch('trips/' + ratingTripId, {
           passengerRating: selectedStarValue,
           passengerRatingComment: comment
         });
-        if (trip && trip.passengerId && typeof updateUserRating === 'function') {
-          await updateUserRating(trip.passengerId, selectedStarValue);
-        }
       }
       ratingTripId = null;
       document.getElementById('rate-passenger-modal').classList.add('hidden');
@@ -1599,6 +1620,13 @@
       document.getElementById('acc-pm-sub').textContent = (me.pagoMovilBank && me.pagoMovilPhone)
         ? `${me.pagoMovilBank} · ${me.pagoMovilPhone} · CI: ${me.pagoMovilCi || ''}`
         : 'Toca aquí para guardar tu Pago Móvil';
+
+      const freeLeft = (me.freeCommissionTrips !== undefined) ? Number(me.freeCommissionTrips) : 30;
+      const refSubDrv = document.getElementById('acc-ref-sub');
+      if (refSubDrv) {
+        refSubDrv.textContent = `${freeLeft} ${freeLeft === 1 ? 'viaje' : 'viajes'} con 0% de comisión restantes`;
+      }
+
       document.getElementById('acc-vehicle-sub').textContent = `Moto · ${me.vehicleModel || ''} (${me.plate || ''})`;
       document.getElementById('acc-debt-sub').textContent = `Comisión acumulada (${getActiveCommissionPct()}%): $${Number(me.debtUsd || 0).toFixed(2)}`;
       document.getElementById('acc-history-sub').textContent = `${myTrips.length || me.tripsCount || 0} carreras realizadas`;
@@ -1838,6 +1866,47 @@
           </div>
         `;
       }).join('');
+    }
+
+    // ==================== REFERIDOS MOTORIZADO ====================
+    function getDriverReferralCode(me) {
+      if (!me) return 'TAXIGO';
+      if (me.referralCode) return me.referralCode;
+      const clean = (me.name || 'DRV').replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 4) || 'TG';
+      const code = clean + String(me.id || '').slice(-4).toUpperCase();
+      me.referralCode = code;
+      cloudPatch('users/' + me.id, { referralCode: code });
+      saveLocalOnly();
+      return code;
+    }
+
+    function openDriverReferralsModal() {
+      const me = getActiveUser();
+      if (!me) return;
+      const code = getDriverReferralCode(me);
+      const baseUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + 'index.html';
+      const shareUrl = `${baseUrl}?ref=${encodeURIComponent(code)}`;
+      const freeLeft = (me.freeCommissionTrips !== undefined) ? Number(me.freeCommissionTrips) : 30;
+      const refCount = Number(me.referralsCount || 0);
+
+      document.getElementById('submodal-title').textContent = '🎁 Referidos y 0% Comisión';
+      document.getElementById('submodal-body').innerHTML = `
+        <div class="bg-[#00b14f]/15 border border-[#00b14f]/40 rounded-2xl p-3.5 text-center space-y-1">
+          <p class="text-[11px] font-bold text-gray-300">Viajes con 0% comisión restantes</p>
+          <p class="text-2xl font-black text-[#27e838]">${freeLeft}</p>
+          <p class="text-[10px] text-gray-400">30 iniciales + 3 por cada referido · Invitados: ${refCount}</p>
+        </div>
+        <div class="bg-white/5 border border-white/10 rounded-2xl p-3.5 space-y-2">
+          <p class="text-[11px] font-bold text-gray-400">Tu código de referido</p>
+          <div class="flex items-center justify-between bg-black/30 rounded-xl px-3 py-2 border border-white/10">
+            <span class="font-mono font-black text-sm tracking-wider text-white">${code}</span>
+            <button type="button" onclick="copyTextToClipboard('${code}', 'Código copiado ✓')" class="px-2.5 py-1 rounded-lg bg-[#00b14f] text-white text-[10px] font-black">Copiar</button>
+          </div>
+          <p class="text-[11px] text-gray-300 leading-snug pt-1">Por cada motorizado o pasajero que se registre con tu enlace, sumas <b>+3 viajes con 0% de comisión</b>.</p>
+          <button type="button" onclick="copyTextToClipboard('${shareUrl}', 'Enlace copiado ✓')" class="w-full py-2.5 rounded-xl bg-[#00b14f] text-white font-black">📋 Copiar enlace para compartir</button>
+        </div>
+      `;
+      document.getElementById('driver-submodal').classList.remove('hidden');
     }
 
     function openVehiclesModal() {
