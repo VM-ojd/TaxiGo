@@ -973,23 +973,39 @@
 
     function routeUserScreen() {
       const user = (typeof getActiveUser === 'function') ? getActiveUser() : null;
+      const screenAuth = document.getElementById('screen-auth');
+      const screenPending = document.getElementById('screen-pending');
+
       if (!user) {
-        document.getElementById('screen-pending')?.classList.add('hidden');
-        document.getElementById('screen-auth')?.classList.remove('hidden');
+        if (screenPending) screenPending.classList.add('hidden');
+        if (screenAuth) screenAuth.classList.remove('hidden');
         showUnifiedView('auth');
         return;
       }
-      const effRole = (typeof getEffectiveRole === 'function') ? getEffectiveRole(user) : user.role;
-      if (effRole === 'owner') { showUnifiedView('owner'); return; }
-      if (user.blocked) { showToast('Cuenta suspendida por administración'); logoutApp(); return; }
-      if (!user.approved) {
-        document.getElementById('screen-auth')?.classList.add('hidden');
+
+      if (user.id === OWNER_UID || user.role === 'owner') {
+        showUnifiedView('owner');
+        return;
+      }
+
+      if (user.blocked) {
+        showToast('Cuenta suspendida por administración');
+        logoutApp();
+        return;
+      }
+
+      if (user.approved === false) {
+        if (screenAuth) screenAuth.classList.add('hidden');
         const msg = document.getElementById('pending-user-msg');
-        if (msg) msg.textContent = `Hola ${user.name}, tu registro como ${user.role === 'driver' ? 'Motorizado' : 'Pasajero'} está pendiente de aprobación.`;
-        document.getElementById('screen-pending')?.classList.remove('hidden');
+        if (msg) {
+          msg.textContent = `Hola ${user.name}, tu registro como ${user.role === 'driver' ? 'Motorizado' : 'Pasajero'} está pendiente de aprobación.`;
+        }
+        if (screenPending) screenPending.classList.remove('hidden');
         showUnifiedView('auth');
         return;
       }
+
+      const effRole = (typeof getEffectiveRole === 'function') ? getEffectiveRole(user) : user.role;
       showUnifiedView(effRole === 'driver' ? 'driver' : 'passenger');
     }
   </script>
@@ -1024,31 +1040,94 @@
     async function handleOwnerSecretLogin(e) {
       e.preventDefault();
       const btn = document.getElementById('btn-owner-secret-submit');
-      btn.disabled = true; isAuthFlowBusy = true;
+      btn.disabled = true;
+      isAuthFlowBusy = true;
       try {
-        const cred = await auth.signInWithEmailAndPassword(document.getElementById('owner-secret-email').value.trim().toLowerCase(), document.getElementById('owner-secret-pass').value);
+        const email = document.getElementById('owner-secret-email').value.trim().toLowerCase();
+        const pass = document.getElementById('owner-secret-pass').value;
+        const cred = await auth.signInWithEmailAndPassword(email, pass);
         if (cred.user && cred.user.uid === OWNER_UID) {
-          appState.activeUserId = OWNER_UID; appState.viewModeOverride = null; saveLocalOnly();
+          appState.activeUserId = OWNER_UID;
+          appState.viewModeOverride = null;
+          saveLocalOnly();
           document.getElementById('owner-secret-login-modal').classList.add('hidden');
           showUnifiedView('owner');
-        } else { await auth.signOut(); showToast('Sin permisos de dueño'); }
-      } catch (_) { showToast('Credenciales incorrectas'); }
-      finally { isAuthFlowBusy = false; btn.disabled = false; }
+          syncFromCloud(() => {
+            if (currentUnifiedView === 'owner') renderOwnerDashboard();
+          });
+        } else {
+          await auth.signOut();
+          showToast('Sin permisos de dueño (UID no coincide)');
+        }
+      } catch (err) {
+        showToast('Credenciales incorrectas: ' + (err.code || 'error'));
+      } finally {
+        isAuthFlowBusy = false;
+        btn.disabled = false;
+      }
     }
     async function handleLogin(e) {
       e.preventDefault();
       const btn = document.getElementById('btn-submit-login');
-      btn.disabled = true; isAuthFlowBusy = true;
+      btn.disabled = true;
+      isAuthFlowBusy = true;
       try {
-        const cred = await auth.signInWithEmailAndPassword(document.getElementById('login-email').value.trim().toLowerCase(), document.getElementById('login-pass').value);
+        const email = document.getElementById('login-email').value.trim().toLowerCase();
+        const pass = document.getElementById('login-pass').value;
+        const cred = await auth.signInWithEmailAndPassword(email, pass);
         const uid = cred.user.uid;
-        if (uid === OWNER_UID) { appState.activeUserId = OWNER_UID; saveLocalOnly(); showUnifiedView('owner'); return; }
-        let user = await cloudGet('users/' + uid) || appState.users.find(u => u.id === uid);
-        if (!user) { await auth.signOut(); return showToast('Perfil no encontrado'); }
-        if (user.blocked) { await auth.signOut(); return showToast('Cuenta suspendida'); }
-        appState.activeUserId = uid; appState.viewModeOverride = null; saveLocalOnly(); routeUserScreen();
-      } catch (_) { showToast('Correo o contraseña incorrectos'); }
-      finally { isAuthFlowBusy = false; btn.disabled = false; }
+
+        if (uid === OWNER_UID) {
+          appState.activeUserId = OWNER_UID;
+          appState.viewModeOverride = null;
+          saveLocalOnly();
+          showUnifiedView('owner');
+          syncFromCloud(() => {
+            if (currentUnifiedView === 'owner') renderOwnerDashboard();
+          });
+          return;
+        }
+
+        let user = await cloudGet('users/' + uid);
+        if (!user || !user.id) {
+          user = (appState.users || []).find(u => u.id === uid || (u.email && u.email.toLowerCase() === email));
+        }
+
+        if (!user) {
+          user = {
+            id: uid,
+            role: 'passenger',
+            name: email.split('@')[0],
+            email,
+            phone: '',
+            approved: true,
+            blocked: false
+          };
+        }
+
+        if (user.blocked) {
+          await auth.signOut();
+          return showToast('Cuenta suspendida');
+        }
+
+        const idx = appState.users.findIndex(u => u.id === user.id);
+        if (idx >= 0) appState.users[idx] = user;
+        else appState.users.push(user);
+
+        appState.activeUserId = user.id;
+        appState.viewModeOverride = null;
+        saveLocalOnly();
+        routeUserScreen();
+        syncFromCloud(() => {
+          if (currentUnifiedView === 'passenger') renderPassengerScreen();
+          else if (currentUnifiedView === 'driver') renderDriverDashboard();
+        });
+      } catch (err) {
+        showToast('Correo o contraseña incorrectos');
+      } finally {
+        isAuthFlowBusy = false;
+        btn.disabled = false;
+      }
     }
     async function handleRegister(e) {
       e.preventDefault();
@@ -1423,15 +1502,25 @@
           routeUserScreen();
           return;
         }
+
+        if (user.uid === OWNER_UID) {
+          appState.activeUserId = OWNER_UID;
+          appState.viewModeOverride = null;
+          saveLocalOnly();
+          showUnifiedView('owner');
+          syncFromCloud(() => {
+            if (currentUnifiedView === 'owner') renderOwnerDashboard();
+          });
+          return;
+        }
+
         appState.activeUserId = user.uid;
-        if (user.uid !== OWNER_UID) {
-          const directProfile = await cloudGet('users/' + user.uid);
-          if (directProfile?.id) {
-            const idx = appState.users.findIndex(u => u.id === user.uid);
-            if (idx >= 0) appState.users[idx] = directProfile;
-            else appState.users.push(directProfile);
-            saveLocalOnly();
-          }
+        let directProfile = await cloudGet('users/' + user.uid);
+        if (directProfile && directProfile.id) {
+          const idx = appState.users.findIndex(u => u.id === user.uid);
+          if (idx >= 0) appState.users[idx] = directProfile;
+          else appState.users.push(directProfile);
+          saveLocalOnly();
         }
         routeUserScreen();
       });
