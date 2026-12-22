@@ -25,7 +25,7 @@
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     OneSignalDeferred.push(async function(OneSignal) {
       await OneSignal.init({
-        appId: "TU_ONESIGNAL_APP_ID",
+        appId: "484494f7-6958-4c3f-9a24-26654f0b1c41",
         allowLocalhostAsSecureOrigin: true
       });
       await OneSignal.Slidedown.promptPush();
@@ -151,6 +151,7 @@
       if (typeof pasMap !== 'undefined' && pasMap && typeof pasMapReady !== 'undefined' && pasMapReady) {
         pasMap.setStyle(getPasMapStyle(useLight));
         pasMap.once('styledata', () => {
+          if (typeof enhanceMapStreetLabels === 'function') enhanceMapStreetLabels(pasMap);
           ensurePasRouteLayer();
           if (typeof renderPasRouteGeometry === 'function') renderPasRouteGeometry();
         });
@@ -1078,11 +1079,22 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       });
       if (viewName === 'passenger') {
         if (!pasMapInitialized && typeof initPasMap === 'function') { pasMapInitialized = true; initPasMap(); }
-        setTimeout(() => { if (typeof pasMap !== 'undefined' && pasMap) pasMap.resize(); }, 180);
+        setTimeout(() => {
+          if (typeof pasMap !== 'undefined' && pasMap) {
+            pasMap.resize();
+            if (typeof enhanceMapStreetLabels === 'function') enhanceMapStreetLabels(pasMap);
+            if (typeof fitPasPinsInView === 'function') fitPasPinsInView();
+          }
+        }, 180);
         if (typeof renderPassengerScreen === 'function') renderPassengerScreen();
       } else if (viewName === 'driver') {
         if (!driverMapInitialized && typeof initDriverMap === 'function') { driverMapInitialized = true; initDriverMap(); }
-        setTimeout(() => { if (typeof driverMap !== 'undefined' && driverMap) driverMap.resize(); }, 180);
+        setTimeout(() => {
+          if (typeof driverMap !== 'undefined' && driverMap) {
+            driverMap.resize();
+            if (typeof enhanceMapStreetLabels === 'function') enhanceMapStreetLabels(driverMap);
+          }
+        }, 180);
         if (typeof renderDriverDashboard === 'function') renderDriverDashboard();
       } else if (viewName === 'owner') {
         if (typeof renderOwnerDashboard === 'function') renderOwnerDashboard();
@@ -1306,7 +1318,8 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
   </script>
 
   <script>
-    let pasMap, pasOriginMarker, pasDestMarker, pasMapReady = false, pasOriginSet = false, pasDestSet = false, originCoords = { lat: 9.9547, lng: -71.1389 }, destCoords = { lat: 9.9612, lng: -71.1315 }, mapTapTarget = 'dest', pinPickerActive = false, selectedService = 'Moto', estimatedKm = 1.5, estimatedUsd = 1.10, pasWizardStep = 1, pasOpenChatTripId = null, pasRatingTripId = null, pasSelectedStars = 5, addrSearchTimer = null, isSubmittingTrip = false, selectedProofDataUrl = '', lastRouteGeoJson = null, lastRouteSteps = [];
+    let pasMap, pasOriginMarker, pasDestMarker, pasMapReady = false, pasOriginSet = false, pasDestSet = false, originCoords = { lat: 9.9547, lng: -71.1389 }, destCoords = { lat: 9.9612, lng: -71.1315 }, mapTapTarget = 'dest', pinPickerActive = false, selectedService = 'Moto', estimatedKm = 1.5, estimatedUsd = 1.10, pasWizardStep = 1, pasOpenChatTripId = null, pasRatingTripId = null, pasSelectedStars = 5, addrSearchTimer = null, isSubmittingTrip = false, selectedProofDataUrl = '', lastRouteGeoJson = null, lastRouteSteps = [], lastRenderedTripKey = '';
+
     function validateStep1AndContinue() {
       const o = (document.getElementById('pas-origin-input')?.value || '').trim();
       const d = (document.getElementById('pas-dest-input')?.value || '').trim();
@@ -1315,13 +1328,37 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       goPasWizardStep(2);
     }
     function goPasWizardStep(step) { pasWizardStep = step; [1, 2, 3].forEach(n => { document.getElementById('pas-step-' + n).classList.toggle('hidden', n !== step); document.getElementById('step-pill-' + n).className = n === step ? 'flex-1 py-1.5 rounded-full bg-[#00b14f] text-white text-[10px] font-black text-center' : 'flex-1 py-1.5 rounded-full bg-gray-100 text-gray-500 text-[10px] font-black text-center'; }); }
-    function createPasPinElement(symbol, bgHex) { const el = document.createElement('div'); el.style.cssText = `background:${bgHex};color:#fff;font-weight:900;font-size:13px;width:32px;height:32px;border-radius:9999px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,0.35);`; el.textContent = symbol; return el; }
+
+    function createPasPinElement(symbol, bgHex, labelText) {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;transform:translateY(-10px);';
+      const el = document.createElement('div');
+      el.style.cssText = `background:${bgHex};color:#fff;font-weight:900;font-size:13px;width:34px;height:34px;border-radius:9999px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,0.35);`;
+      el.textContent = symbol;
+      const tag = document.createElement('span');
+      tag.style.cssText = 'margin-top:2px;padding:1px 7px;border-radius:9999px;background:#111827;color:#fff;font-size:9px;font-weight:900;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.25);';
+      tag.textContent = labelText || symbol;
+      wrap.appendChild(el);
+      wrap.appendChild(tag);
+      return wrap;
+    }
+
+    function fitPasPinsInView() {
+      if (!pasMap || !pasMapReady || typeof maplibregl === 'undefined') return;
+      try {
+        const bounds = new maplibregl.LngLatBounds();
+        bounds.extend([originCoords.lng, originCoords.lat]);
+        bounds.extend([destCoords.lng, destCoords.lat]);
+        pasMap.fitBounds(bounds, { padding: { top: 85, bottom: Math.round(window.innerHeight * 0.56), left: 55, right: 55 }, maxZoom: 15.5, duration: 500 });
+      } catch (_) {}
+    }
+
     function togglePinPickerMode() {
       pinPickerActive = !pinPickerActive;
       document.getElementById('pas-center-crosshair')?.classList.toggle('hidden', !pinPickerActive);
       document.getElementById('pin-confirm-controls')?.classList.toggle('hidden', !pinPickerActive);
       document.getElementById('pin-confirm-controls')?.classList.toggle('flex', pinPickerActive);
-      showToast(pinPickerActive ? 'Mueve el mapa y toca ✓ para fijar el pin' : 'Selección por pin desactivada');
+      showToast(pinPickerActive ? `Mueve el mapa para fijar el Pin ${mapTapTarget === 'origin' ? 'A' : 'B'} y toca ✓` : 'Selección por pin desactivada');
     }
     function cancelPinPicker() { pinPickerActive = false; document.getElementById('pas-center-crosshair')?.classList.add('hidden'); document.getElementById('pin-confirm-controls')?.classList.add('hidden'); document.getElementById('pin-confirm-controls')?.classList.remove('flex'); }
     function confirmPinPicker() {
@@ -1330,7 +1367,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       if (mapTapTarget === 'origin') { originCoords = { lat: c.lat, lng: c.lng }; pasOriginSet = true; pasOriginMarker?.setLngLat([c.lng, c.lat]); reverseFillAddress('origin', c.lat, c.lng); }
       else { destCoords = { lat: c.lat, lng: c.lng }; pasDestSet = true; if (pasDestMarker) pasDestMarker.getElement().style.display = 'flex'; pasDestMarker?.setLngLat([c.lng, c.lat]); reverseFillAddress('dest', c.lat, c.lng); }
       cancelPinPicker();
-      if (pasOriginSet && pasDestSet) recalcPasQuoteAndRoute();
+      recalcPasQuoteAndRoute();
     }
     function ensurePasRouteLayer() {
       if (!pasMap || !pasMapReady) return;
@@ -1347,24 +1384,29 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
     }
     function initPasMap() {
       if (typeof maplibregl === 'undefined') return;
-      pasMap = new maplibregl.Map({ container: 'pas-map', style: getPasMapStyle(document.documentElement.classList.contains('light-theme')), center: [originCoords.lng, originCoords.lat], zoom: 15, pitch: 0, bearing: 0, attributionControl: false });
+      pasMap = new maplibregl.Map({ container: 'pas-map', style: getPasMapStyle(document.documentElement.classList.contains('light-theme')), center: [originCoords.lng, originCoords.lat], zoom: 14.5, pitch: 0, bearing: 0, attributionControl: false });
       pasMap.on('load', () => {
         pasMapReady = true;
         pasMap.resize();
+        if (typeof enhanceMapStreetLabels === 'function') enhanceMapStreetLabels(pasMap);
         ensurePasRouteLayer();
         const src = pasMap.getSource('pas-route-src');
         if (src) src.setData({ type: 'FeatureCollection', features: [] });
-        centerPasGps();
+        fitPasPinsInView();
+        recalcPasQuoteAndRoute();
       });
-      pasOriginMarker = new maplibregl.Marker({ element: createPasPinElement('A', '#00b14f'), draggable: true }).setLngLat([originCoords.lng, originCoords.lat]).addTo(pasMap);
-      pasDestMarker = new maplibregl.Marker({ element: createPasPinElement('B', '#00b14f'), draggable: true }).setLngLat([destCoords.lng, destCoords.lat]).addTo(pasMap);
-      pasDestMarker.getElement().style.display = 'none';
+      pasMap.on('styledata', () => {
+        if (typeof enhanceMapStreetLabels === 'function') enhanceMapStreetLabels(pasMap);
+      });
+      pasOriginMarker = new maplibregl.Marker({ element: createPasPinElement('A', '#00b14f', 'A · Origen'), draggable: true }).setLngLat([originCoords.lng, originCoords.lat]).addTo(pasMap);
+      pasDestMarker = new maplibregl.Marker({ element: createPasPinElement('B', '#2563eb', 'B · Destino'), draggable: true }).setLngLat([destCoords.lng, destCoords.lat]).addTo(pasMap);
+      pasDestMarker.getElement().style.display = 'flex';
       pasOriginMarker.on('dragend', () => {
         const ll = pasOriginMarker.getLngLat();
         originCoords = { lat: ll.lat, lng: ll.lng };
         pasOriginSet = true;
         reverseFillAddress('origin', ll.lat, ll.lng);
-        if (pasOriginSet && pasDestSet) recalcPasQuoteAndRoute();
+        recalcPasQuoteAndRoute();
       });
       pasDestMarker.on('dragend', () => {
         const ll = pasDestMarker.getLngLat();
@@ -1372,7 +1414,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
         pasDestSet = true;
         pasDestMarker.getElement().style.display = 'flex';
         reverseFillAddress('dest', ll.lat, ll.lng);
-        if (pasOriginSet && pasDestSet) recalcPasQuoteAndRoute();
+        recalcPasQuoteAndRoute();
       });
       pasMap.on('click', e => {
         if (getMyActivePasTrip() || pinPickerActive) return;
@@ -1390,7 +1432,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
           pasDestMarker.setLngLat([lng, lat]);
           reverseFillAddress('dest', lat, lng);
         }
-        if (pasOriginSet && pasDestSet) recalcPasQuoteAndRoute();
+        recalcPasQuoteAndRoute();
       });
     }
     function setMapTapTarget(t) { mapTapTarget = t; }
@@ -1404,8 +1446,8 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       document.getElementById('pas-address-suggestions').classList.add('hidden');
       if (field === 'origin') { originCoords = { lat: +lat, lng: +lng }; pasOriginSet = true; document.getElementById('pas-origin-input').value = label; pasOriginMarker?.setLngLat([lng, lat]); }
       else { destCoords = { lat: +lat, lng: +lng }; pasDestSet = true; if (pasDestMarker) pasDestMarker.getElement().style.display = 'flex'; document.getElementById('pas-dest-input').value = label; pasDestMarker?.setLngLat([lng, lat]); }
-      pasMap?.easeTo({ center: [+lng, +lat], zoom: 15, bearing: 0, pitch: 0 });
-      if (pasOriginSet && pasDestSet) recalcPasQuoteAndRoute();
+      fitPasPinsInView();
+      recalcPasQuoteAndRoute();
     }
     function useCurrentGpsAsOrigin() {
       navigator.geolocation?.getCurrentPosition(p => {
@@ -1413,10 +1455,17 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
         pasOriginSet = true;
         pasOriginMarker?.setLngLat([originCoords.lng, originCoords.lat]);
         reverseFillAddress('origin', originCoords.lat, originCoords.lng);
-        if (pasOriginSet && pasDestSet) recalcPasQuoteAndRoute();
+        fitPasPinsInView();
+        recalcPasQuoteAndRoute();
       });
     }
-    function centerPasGps() { navigator.geolocation?.getCurrentPosition(p => { pasMap?.easeTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 15, pitch: 0, bearing: 0 }); }); }
+    function centerPasGps() {
+      navigator.geolocation?.getCurrentPosition(p => {
+        originCoords = { lat: p.coords.latitude, lng: p.coords.longitude };
+        pasOriginMarker?.setLngLat([originCoords.lng, originCoords.lat]);
+        pasMap?.easeTo({ center: [originCoords.lng, originCoords.lat], zoom: 15, pitch: 0, bearing: 0 });
+      });
+    }
     function selectPasService(srv) {
       selectedService = srv;
       document.getElementById('pas-step3-srv').textContent = srv === 'Envío' ? '📦 Envío Moto' : '🏍️ Moto Rider';
@@ -1425,7 +1474,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
         bMoto.className = srv === 'Moto' ? 'px-3.5 py-1.5 rounded-full bg-[#00b14f] text-white transition' : 'px-3.5 py-1.5 rounded-full text-gray-700 transition';
         bEnv.className = srv === 'Envío' ? 'px-3.5 py-1.5 rounded-full bg-[#00b14f] text-white transition' : 'px-3.5 py-1.5 rounded-full text-gray-700 transition';
       }
-      if (pasOriginSet && pasDestSet) recalcPasQuoteAndRoute();
+      recalcPasQuoteAndRoute();
     }
     function haversineKm(a, b) { const R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180, s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2; return Math.max(0.5, Number((2 * R * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s))).toFixed(2))); }
     async function fetchOsrmRoute(a, b) {
@@ -1528,12 +1577,23 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
         activeBadge.classList.toggle('hidden', !isInRace);
         if (isInRace) activeBadge.textContent = `🏍️ ${activeTrip.serviceType || 'Carrera'} en curso`;
       }
-      const actView = document.getElementById('pas-active-view'); actView.classList.toggle('hidden', !activeTrip); if (!activeTrip) return;
-      originCoords = { lat: Number(activeTrip.originLat || originCoords.lat), lng: Number(activeTrip.originLng || originCoords.lng) };
-      destCoords = { lat: Number(activeTrip.destLat || destCoords.lat), lng: Number(activeTrip.destLng || destCoords.lng) };
-      pasOriginMarker?.setLngLat([originCoords.lng, originCoords.lat]);
-      if (pasDestMarker) { pasDestMarker.getElement().style.display = 'flex'; pasDestMarker.setLngLat([destCoords.lng, destCoords.lat]); }
-      recalcPasQuoteAndRoute();
+      const actView = document.getElementById('pas-active-view'); actView.classList.toggle('hidden', !activeTrip);
+      if (!activeTrip) {
+        lastRenderedTripKey = '';
+        pasOriginMarker?.setLngLat([originCoords.lng, originCoords.lat]);
+        if (pasDestMarker) { pasDestMarker.getElement().style.display = 'flex'; pasDestMarker.setLngLat([destCoords.lng, destCoords.lat]); }
+        return;
+      }
+      const tripKey = `${activeTrip.id}:${activeTrip.status}:${activeTrip.originLat},${activeTrip.originLng}:${activeTrip.destLat},${activeTrip.destLng}`;
+      if (tripKey !== lastRenderedTripKey) {
+        lastRenderedTripKey = tripKey;
+        originCoords = { lat: Number(activeTrip.originLat || originCoords.lat), lng: Number(activeTrip.originLng || originCoords.lng) };
+        destCoords = { lat: Number(activeTrip.destLat || destCoords.lat), lng: Number(activeTrip.destLng || destCoords.lng) };
+        pasOriginMarker?.setLngLat([originCoords.lng, originCoords.lat]);
+        if (pasDestMarker) { pasDestMarker.getElement().style.display = 'flex'; pasDestMarker.setLngLat([destCoords.lng, destCoords.lat]); }
+        fitPasPinsInView();
+        recalcPasQuoteAndRoute();
+      }
       if (activeTrip.status === 'searching') {
         actView.innerHTML = `
           <div class="py-2 text-center space-y-3">
@@ -1767,12 +1827,30 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       }
       renderDriverRouteGeometry(res.geoJson, res.steps, res.durationMin);
     }
-    function switchDriverMapTheme(isLight) { if (driverMap && mapIsReady) { driverMap.setStyle(getPasMapStyle(isLight)); driverMap.once('styledata', () => renderDriverRouteGeometry()); } }
+    function switchDriverMapTheme(isLight) {
+      if (driverMap && mapIsReady) {
+        driverMap.setStyle(getPasMapStyle(isLight));
+        driverMap.once('styledata', () => {
+          if (typeof enhanceMapStreetLabels === 'function') enhanceMapStreetLabels(driverMap);
+          renderDriverRouteGeometry();
+        });
+      }
+    }
     function initDriverMap() {
       if (typeof maplibregl === 'undefined') return;
       driverMap = new maplibregl.Map({ container: 'driver-map', style: getPasMapStyle(document.documentElement.classList.contains('light-theme')), center: [driverCoords.lng, driverCoords.lat], zoom: 15, pitch: 0, bearing: 0, attributionControl: false });
-      driverMap.on('load', () => { mapIsReady = true; driverMap.resize(); ensureDriverRouteLayer(); renderDriverRouteGeometry(); centerDriverGps(); });
-      myMarker = new maplibregl.Marker({ element: createPasPinElement('▲', '#00b14f') }).setLngLat([driverCoords.lng, driverCoords.lat]).addTo(driverMap);
+      driverMap.on('load', () => {
+        mapIsReady = true;
+        driverMap.resize();
+        if (typeof enhanceMapStreetLabels === 'function') enhanceMapStreetLabels(driverMap);
+        ensureDriverRouteLayer();
+        renderDriverRouteGeometry();
+        centerDriverGps();
+      });
+      driverMap.on('styledata', () => {
+        if (typeof enhanceMapStreetLabels === 'function') enhanceMapStreetLabels(driverMap);
+      });
+      myMarker = new maplibregl.Marker({ element: createPasPinElement('▲', '#00b14f', 'Tú · Moto') }).setLngLat([driverCoords.lng, driverCoords.lat]).addTo(driverMap);
     }
     function toggleDriverSheetTop() { sheetExpanded = !sheetExpanded; document.getElementById('driver-bottom-sheet').className = (sheetExpanded ? 'sheet-full' : 'sheet-compact') + ' fixed bottom-0 inset-x-0 z-30 bg-white rounded-t-[28px] shadow-[0_-10px_30px_rgba(15,23,42,0.12)] border-t border-gray-200/80 px-5 pt-2.5 pb-5 max-w-lg mx-auto overflow-y-auto'; }
     function focusMapRouteOrDriver() { window.open(`https://www.google.com/maps/search/?api=1&query=${driverCoords.lat},${driverCoords.lng}`, '_blank'); }
@@ -2285,265 +2363,60 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
         renderHourlySurchargesEditor();
       }
       else if (type === 'referrals') { title.textContent = '🔗 Link de la App y Referidos'; body.innerHTML = `<div class="space-y-2.5"><label class="block text-[11px] font-bold text-gray-400">URL de la aplicación</label><input type="url" id="cfg-app-url" value="${getCanonicalAppUrl()}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><label class="block text-[11px] font-bold text-gray-400">Mensaje de referido ({CODIGO} y {LINK})</label><textarea id="cfg-ref-message" rows="3" class="w-full p-3 rounded-xl bg-black/20 border border-white/15">${m.referralMessage || '¡Descarga TaxiGo! Usa mi código {CODIGO} al registrarte para obtener beneficios en tus primeros viajes: {LINK}'}</textarea><button type="button" onclick="saveAppShareConfig()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar</button></div>`; }
-      else if (type === 'pagomovil') { title.textContent = '📲 Pago Móvil Oficial TaxiGo'; body.innerHTML = `<div class="space-y-2.5"><input type="text" id="cfg-owner-bank" value="${op.bank || ''}" placeholder="Banco" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><input type="tel" id="cfg-owner-phone" value="${op.phone || ''}" placeholder="Teléfono" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><input type="text" id="cfg-owner-ci" value="${op.ci || ''}" placeholder="Cédula/RIF" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><button type="button" onclick="saveOwnerPaymentData()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar Pago Móvil</button></div>`; }
-      else if (type === 'legal') { title.textContent = '📄 Términos, Misión y Visión'; body.innerHTML = `<div class="space-y-3"><div class="flex gap-2"><button type="button" onclick="openTermsPublicModal('mission')" class="flex-1 py-2 rounded-xl bg-[#00b14f]/20 text-[#27e838] font-black">Ver Misión y Visión</button><button type="button" onclick="openTermsPublicModal('terms', 'passenger')" class="flex-1 py-2 rounded-xl bg-white/10 font-black">Ver Términos</button></div><div><label class="block text-[11px] font-bold text-[#27e838] mb-1">Misión</label><textarea id="cfg-mission-text" rows="5" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.mission || ''}</textarea></div><div><label class="block text-[11px] font-bold text-amber-400 mb-1">Visión</label><textarea id="cfg-vision-text" rows="5" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.vision || ''}</textarea></div><div><label class="block text-[11px] font-bold text-gray-300 mb-1">Términos y Condiciones</label><textarea id="cfg-terms-text" rows="8" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.terms || ''}</textarea></div><button type="button" onclick="saveLegalTexts()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar Textos</button></div>`; }
+      else if (type === 'pagomovil') { title.textContent = '📲 Pago Móvil Oficial TaxiGo'; body.innerHTML = `<div class="space-y-2.5"><input type="text" id="cfg-owner-bank" value="${op.bank || ''}" placeholder="Banco" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><input type="tel" id="cfg-owner-phone" value="${op.phone || ''}" placeholder="Teléfono" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><input type="text" id="cfg-owner-ci" value="${op.ci || ''}" placeholder="RIF/CI" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><button type="button" onclick="saveOwnerPaymentConfig()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar</button></div>`; }
+      else if (type === 'legal') { title.textContent = '📄 Términos, Misión y Visión'; body.innerHTML = `<div class="space-y-2.5"><label class="block text-[11px] font-bold text-gray-400">Misión</label><textarea id="cfg-mission" rows="3" class="w-full p-3 rounded-xl bg-black/20 border border-white/15">${m.mission || DEFAULT_LEGAL_TEXTS.mission.split('\n\n')[0].replace(/^MISIÓN\n/, '')}</textarea><label class="block text-[11px] font-bold text-gray-400">Visión</label><textarea id="cfg-vision" rows="3" class="w-full p-3 rounded-xl bg-black/20 border border-white/15">${m.vision || DEFAULT_LEGAL_TEXTS.mission.split('\n\n')[1].replace(/^VISIÓN\n/, '')}</textarea><label class="block text-[11px] font-bold text-gray-400">Términos y condiciones (opcional)</label><textarea id="cfg-terms" rows="5" class="w-full p-3 rounded-xl bg-black/20 border border-white/15">${m.terms || ''}</textarea><button type="button" onclick="saveLegalTexts()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar</button></div>`; }
       document.getElementById('owner-settings-modal').classList.remove('hidden');
     }
-    function renderOwnerSupportList() { const threads = Object.values(appState.supportThreads || {}); document.getElementById('owner-support-threads').innerHTML = threads.map(th => `<div onclick="openWaSupportChat('${th.userId}')" class="px-4 py-3 cursor-pointer hover:bg-white/5"><p class="text-sm font-black">${th.userInfo?.name || 'Usuario'}</p><p class="text-xs text-gray-400 truncate">${th.lastMessage || ''}</p></div>`).join('') || '<div class="p-6 text-xs text-gray-400">Sin chats.</div>'; }
-    function openWaSupportChat(uid) {
-      activeWaThreadId = uid; const th = (appState.supportThreads || {})[uid]; if (!th) return;
-      document.getElementById('wa-peer-name').textContent = th.userInfo?.name || 'Usuario';
-      const callLink = document.getElementById('wa-call-link');
-      const phoneClean = (th.userInfo?.phone || '').replace(/[^\d+]/g, '');
-      if (callLink) {
-        callLink.href = phoneClean ? 'tel:' + phoneClean : '#';
-        callLink.onclick = phoneClean ? null : (e) => { e.preventDefault(); showToast('Sin teléfono registrado'); };
-      }
-      document.getElementById('wa-messages-container').innerHTML = Object.values(th.messages || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0)).map(m => `<div class="p-2.5 rounded-xl text-xs max-w-[85%] ${m.fromRole === 'owner' ? 'bg-[#005c4b] ml-auto' : 'bg-[#202c33]'}">${m.text}</div>`).join('');
-      document.getElementById('wa-support-modal').classList.remove('hidden');
-    }
+    async function saveManualBcvAndComm() { const rate = Number(document.getElementById('cfg-bcv-rate').value), pct = Number(document.getElementById('cfg-commission-pct').value), code = (document.getElementById('cfg-delete-code').value || DEFAULT_DELETE_CODE).trim(); appState.bcvRate = rate; appState.commissionPct = pct; appState.appMeta = appState.appMeta || {}; appState.appMeta.deleteValidationCode = code; saveLocalOnly(); await cloudPatch('config', { bcvRate: rate, commissionPct: pct }); await cloudPatch('config/appMeta', { deleteValidationCode: code }); document.getElementById('owner-settings-modal').classList.add('hidden'); renderOwnerDashboard(); showToast('Guardado ✓'); }
+    async function saveAppShareConfig() { const url = document.getElementById('cfg-app-url').value.trim(), msg = document.getElementById('cfg-ref-message').value.trim(); appState.appMeta = appState.appMeta || {}; appState.appMeta.appUrl = url; appState.appMeta.referralMessage = msg; saveLocalOnly(); await cloudPatch('config/appMeta', { appUrl: url, referralMessage: msg }); document.getElementById('owner-settings-modal').classList.add('hidden'); showToast('Guardado ✓'); }
+    async function saveOwnerPaymentConfig() { const op = { bank: document.getElementById('cfg-owner-bank').value.trim(), phone: document.getElementById('cfg-owner-phone').value.trim(), ci: document.getElementById('cfg-owner-ci').value.trim() }; appState.ownerPayment = op; saveLocalOnly(); await cloudPut('config/ownerPayment', op); document.getElementById('owner-settings-modal').classList.add('hidden'); showToast('Guardado ✓'); }
+    async function saveLegalTexts() { const m = { mission: document.getElementById('cfg-mission').value.trim(), vision: document.getElementById('cfg-vision').value.trim(), terms: document.getElementById('cfg-terms').value.trim() }; appState.appMeta = { ...(appState.appMeta || {}), ...m }; saveLocalOnly(); await cloudPatch('config/appMeta', m); document.getElementById('owner-settings-modal').classList.add('hidden'); showToast('Guardado ✓'); }
+    function renderOwnerSupportThreads() { const threads = Object.values(appState.supportThreads || {}).sort((a, b) => (b.lastTs || 0) - (a.lastTs || 0)); document.getElementById('owner-support-threads').innerHTML = threads.map(th => `<button type="button" onclick="openWaSupportChat('${th.userId}')" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-white/5"><div class="min-w-0"><p class="text-xs font-black truncate">${th.userInfo?.name || th.userId}</p><p class="text-[11px] text-gray-400 truncate">${th.lastMessage || ''}</p></div><span class="text-[10px] text-gray-400">${th.lastTime || ''}</span></button>`).join('') || '<p class="p-6 text-center text-xs text-gray-400">Sin chats.</p>'; }
+    async function openWaSupportChat(userId) { activeWaThreadId = userId; const th = (appState.supportThreads || {})[userId] || {}; document.getElementById('wa-peer-name').textContent = th.userInfo?.name || userId; document.getElementById('wa-peer-sub').textContent = th.userInfo?.phone || 'Soporte'; document.getElementById('wa-call-link').href = 'tel:' + (th.userInfo?.phone || '').replace(/[^\d+]/g, ''); const msgs = Object.values(th.messages || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0)); document.getElementById('wa-messages-container').innerHTML = msgs.map(m => `<div class="flex ${m.fromRole === 'owner' ? 'justify-end' : 'justify-start'}"><div class="max-w-[80%] px-3 py-2 rounded-2xl text-xs ${m.fromRole === 'owner' ? 'bg-[#005c4b] text-white' : 'bg-[#202c33] text-white'}">${m.text}</div></div>`).join(''); document.getElementById('wa-support-modal').classList.remove('hidden'); if (th.unreadForOwner) await cloudPatch('supportThreads/' + userId, { unreadForOwner: false }); }
     function closeWaSupportChat() { activeWaThreadId = null; document.getElementById('wa-support-modal').classList.add('hidden'); }
-    async function sendWaSupportReply(e) { e.preventDefault(); const inp = document.getElementById('wa-reply-input'); if (!activeWaThreadId || !inp.value.trim()) return; const text = inp.value.trim(), msgId = 'sup-' + Date.now(); await cloudPut('supportThreads/' + activeWaThreadId + '/messages/' + msgId, { id: msgId, fromRole: 'owner', text, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), ts: Date.now() }); inp.value = ''; await syncFromCloud(() => openWaSupportChat(activeWaThreadId)); }
-    async function saveManualBcvAndComm() { const rate = Number(document.getElementById('cfg-bcv-rate').value || 45), comm = Number(document.getElementById('cfg-commission-pct').value || 0), code = (document.getElementById('cfg-delete-code').value || DEFAULT_DELETE_CODE).trim(); appState.bcvRate = rate; appState.commissionPct = comm; appState.appMeta = appState.appMeta || {}; appState.appMeta.deleteValidationCode = code; saveLocalOnly(); await cloudPatch('config', { bcvRate: rate, commissionPct: comm }); await cloudPatch('config/appMeta', { deleteValidationCode: code }); renderOwnerDashboard(); showToast('Guardado ✓'); }
-    async function saveAppShareConfig() { const url = document.getElementById('cfg-app-url').value.trim(), msg = document.getElementById('cfg-ref-message').value.trim(); appState.appMeta = appState.appMeta || {}; appState.appMeta.appUrl = url; appState.appMeta.referralMessage = msg; saveLocalOnly(); await cloudPatch('config/appMeta', { appUrl: url, referralMessage: msg }); showToast('Link y mensaje guardados ✓'); }
-    async function saveOwnerPaymentData() { const op = { bank: document.getElementById('cfg-owner-bank').value.trim(), phone: document.getElementById('cfg-owner-phone').value.trim(), ci: document.getElementById('cfg-owner-ci').value.trim() }; appState.ownerPayment = op; saveLocalOnly(); await cloudPut('config/ownerPayment', op); showToast('Pago Móvil guardado ✓'); }
-    async function saveLegalTexts() { const m = document.getElementById('cfg-mission-text').value.trim(), v = document.getElementById('cfg-vision-text').value.trim(), t = document.getElementById('cfg-terms-text').value.trim(); appState.appMeta = appState.appMeta || {}; appState.appMeta.mission = m; appState.appMeta.vision = v; appState.appMeta.terms = t; saveLocalOnly(); await cloudPatch('config/appMeta', { mission: m, vision: v, terms: t }); showToast('Textos legales guardados ✓'); }
+    async function sendWaSupportReply(e) { e.preventDefault(); const inp = document.getElementById('wa-reply-input'), text = inp.value.trim(); if (!text || !activeWaThreadId) return; const msgId = 'sup-' + Date.now(), timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); await cloudPut('supportThreads/' + activeWaThreadId + '/messages/' + msgId, { id: msgId, fromRole: 'owner', text, time: timeStr, ts: Date.now() }); await cloudPatch('supportThreads/' + activeWaThreadId, { lastMessage: text, lastTime: timeStr, lastTs: Date.now(), unreadForOwner: false }); inp.value = ''; await syncFromCloud(() => openWaSupportChat(activeWaThreadId)); }
     function renderOwnerDashboard() {
-      const rate = Number(appState.bcvRate || 45), comm = Number(appState.commissionPct || 0), trips = appState.trips || [], users = (appState.users || []).filter(u => u.role !== 'owner');
-      const totalUsd = trips.filter(t => t.status === 'completed').reduce((s, t) => s + Number(t.priceUsd || 0), 0);
-      const activeDrivers = users.filter(u => u.role === 'driver' && u.approved && u.online !== false).length, totalDrivers = users.filter(u => u.role === 'driver').length;
+      const rate = Number(appState.bcvRate || 45), pct = Number(appState.commissionPct || 0), completed = (appState.trips || []).filter(t => t.status === 'completed'), totalUsd = completed.reduce((s, t) => s + Number(t.priceUsd || 0), 0), commUsd = totalUsd * (pct / 100);
       document.getElementById('header-bcv-status').textContent = `BCV: Bs. ${rate.toFixed(2)}`;
       document.getElementById('kpi-total-usd').textContent = '$' + totalUsd.toFixed(2);
       document.getElementById('kpi-total-bs').textContent = 'Bs. ' + (totalUsd * rate).toFixed(2);
-      document.getElementById('kpi-comm-pct').textContent = String(comm);
-      document.getElementById('kpi-comm-usd').textContent = '$' + ((totalUsd * comm) / 100).toFixed(2);
-      document.getElementById('kpi-drivers-count').textContent = `🟢 ${activeDrivers} activos / ${totalDrivers}`;
-      document.getElementById('kpi-active-trips').textContent = String(trips.filter(t => ['searching', 'accepted', 'en_route', 'arrived', 'in_progress'].includes(t.status)).length);
-      renderOwnerTrips(); renderOwnerUsers(); renderOwnerSupportList();
+      document.getElementById('kpi-comm-pct').textContent = String(pct);
+      document.getElementById('kpi-comm-usd').textContent = '$' + commUsd.toFixed(2);
+      const drivers = (appState.users || []).filter(u => u.role === 'driver'), activeDrivers = drivers.filter(u => u.online !== false && u.approved);
+      document.getElementById('kpi-drivers-count').textContent = `🟢 ${activeDrivers.length} activos / ${drivers.length}`;
+      const activeTrips = (appState.trips || []).filter(t => ['searching', 'accepted', 'en_route', 'arrived', 'in_progress'].includes(t.status)).length;
+      document.getElementById('kpi-active-trips').textContent = String(activeTrips);
+      const unread = Object.values(appState.supportThreads || {}).filter(th => th.unreadForOwner).length;
+      document.getElementById('kpi-unread-sup').textContent = `${unread} chats nuevos`;
+      renderOwnerTrips(); renderOwnerUsers(); renderOwnerSupportThreads();
     }
-    if (typeof bootstrapFirebaseApp === 'function') bootstrapFirebaseApp(() => { routeUserScreen(); if (currentUnifiedView === 'owner') renderOwnerDashboard(); else if (currentUnifiedView === 'driver') renderDriverDashboard(); else if (currentUnifiedView === 'passenger') renderPassengerScreen(); });
-    else routeUserScreen();
+  </script>
 
-    // Sincronización automática en tiempo real cada 2.5s
-    setInterval(() => {
-      if (typeof syncFromCloud !== 'function') return;
-      if (currentUnifiedView === 'passenger' || currentUnifiedView === 'driver') {
+  <script>
+    const origSync = typeof syncFromCloud === 'function' ? syncFromCloud : null;
+    if (origSync) {
+      window.syncFromCloud = async function(cb) {
+        await origSync(() => {
+          if (typeof cb === 'function') cb();
+          if (currentUnifiedView === 'passenger' && typeof renderPassengerScreen === 'function') renderPassengerScreen();
+          else if (currentUnifiedView === 'driver' && typeof renderDriverDashboard === 'function') renderDriverDashboard();
+          else if (currentUnifiedView === 'owner' && typeof renderOwnerDashboard === 'function') renderOwnerDashboard();
+        });
+      };
+    }
+    window.addEventListener('DOMContentLoaded', () => {
+      routeUserScreen();
+      if (typeof syncFromCloud === 'function') {
         syncFromCloud(() => {
           if (currentUnifiedView === 'passenger') renderPassengerScreen();
-          if (currentUnifiedView === 'driver') renderDriverDashboard();
+          else if (currentUnifiedView === 'driver') renderDriverDashboard();
+          else if (currentUnifiedView === 'owner') renderOwnerDashboard();
         });
       }
-    }, 2500);
-  </script>
-  <script>
-  // --- GPS EN VIVO BIDIRECCIONAL + ETIQUETAS DE CALLES (PASAJERO <-> MOTORIZADO) ---
-  let pasDriverMarker = null;
-  let drvPassengerMarker = null;
-  let drvDestMarker = null;
-  let lastGpsPushTs = 0;
-  let lastStreetLabelTs = 0;
-
-  function createLiveVehiclePin(emoji, bgHex, labelText) {
-    const wrap = document.createElement('div');
-    wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;transform:translateY(-8px);';
-    const badge = document.createElement('div');
-    badge.style.cssText = `background:${bgHex};color:#fff;font-weight:900;font-size:14px;width:36px;height:36px;border-radius:9999px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,0.35);`;
-    badge.textContent = emoji;
-    const tag = document.createElement('span');
-    tag.style.cssText = 'margin-top:2px;padding:1px 6px;border-radius:9999px;background:#111827;color:#fff;font-size:9px;font-weight:800;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.25);';
-    tag.textContent = labelText;
-    wrap.appendChild(badge);
-    wrap.appendChild(tag);
-    return wrap;
-  }
-
-  function enhanceMapStreetLabels(map) {
-    if (!map || !map.getStyle) return;
-    try {
-      const layers = map.getStyle().layers || [];
-      layers.forEach(layer => {
-        if (layer.type !== 'symbol') return;
-        const id = (layer.id || '').toLowerCase();
-        if (id.includes('road') || id.includes('street') || id.includes('highway') || id.includes('label') || id.includes('place')) {
-          try {
-            map.setLayoutProperty(layer.id, 'visibility', 'visible');
-            if (layer.paint && 'text-opacity' in layer.paint) {
-              map.setPaintProperty(layer.id, 'text-opacity', 1);
-            }
-            if (layer.paint && 'text-halo-width' in layer.paint) {
-              map.setPaintProperty(layer.id, 'text-halo-width', 2);
-            }
-          } catch (_) {}
-        }
-      });
-    } catch (_) {}
-  }
-
-  function ensureStreetPill(containerId, mapId) {
-    let el = document.getElementById(containerId);
-    if (!el) {
-      el = document.createElement('div');
-      el.id = containerId;
-      el.className = 'hidden fixed bottom-[58vh] left-3 z-30 max-w-[72vw] px-3 py-1.5 rounded-full bg-white/95 text-gray-900 border border-gray-200 shadow text-[11px] font-extrabold truncate pointer-events-none';
-      const parent = document.getElementById(mapId)?.parentElement || document.body;
-      parent.appendChild(el);
-    }
-    return el;
-  }
-
-  async function refreshCurrentStreetLabel(lat, lng, pillId, mapId) {
-    const now = Date.now();
-    if (now - lastStreetLabelTs < 7000) return;
-    lastStreetLabelTs = now;
-    const pill = ensureStreetPill(pillId, mapId);
-    try {
-      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=17&addressdetails=1`);
-      const data = await res.json();
-      const addr = data?.address || {};
-      const street = addr.road || addr.pedestrian || addr.neighbourhood || addr.suburb || (data?.display_name || '').split(',')[0];
-      if (street) {
-        pill.textContent = `📍 ${street}`;
-        pill.classList.remove('hidden');
-      }
-    } catch (_) {}
-  }
-
-  async function pushLiveTripCoordinates() {
-    if (typeof appState === 'undefined' || !appState.activeUserId || typeof isAuthFlowBusy !== 'undefined' && isAuthFlowBusy) return;
-    if (Date.now() - lastGpsPushTs < 4000) return;
-    const me = typeof getActiveUser === 'function' ? getActiveUser() : null;
-    if (!me || !navigator.geolocation) return;
-
-    const activeTrip = (appState.trips || []).find(t =>
-      ['accepted', 'en_route', 'arrived', 'in_progress'].includes(t.status) &&
-      (t.driverId === me.id || t.passengerId === me.id)
-    );
-    if (!activeTrip) return;
-
-    lastGpsPushTs = Date.now();
-    navigator.geolocation.getCurrentPosition(async pos => {
-      const lat = Number(pos.coords.latitude.toFixed(6));
-      const lng = Number(pos.coords.longitude.toFixed(6));
-      const heading = Number(pos.coords.heading || 0);
-      if (activeTrip.driverId === me.id) {
-        driverCoords = { lat, lng };
-        if (typeof myMarker !== 'undefined' && myMarker) myMarker.setLngLat([lng, lat]);
-        await cloudPatch('trips/' + activeTrip.id, { driverLat: lat, driverLng: lng, driverHeading: heading, driverGpsTs: Date.now() });
-        refreshCurrentStreetLabel(lat, lng, 'drv-street-pill', 'driver-map');
-      } else if (activeTrip.passengerId === me.id) {
-        if (typeof pasOriginSet !== 'undefined' && !pasOriginSet) {
-          originCoords = { lat, lng };
-          if (typeof pasOriginMarker !== 'undefined' && pasOriginMarker) pasOriginMarker.setLngLat([lng, lat]);
-        }
-        await cloudPatch('trips/' + activeTrip.id, { passengerLat: lat, passengerLng: lng, passengerGpsTs: Date.now() });
-        refreshCurrentStreetLabel(lat, lng, 'pas-street-pill', 'pas-map');
-      }
-    }, () => {}, { enableHighAccuracy: true, maximumAge: 3000, timeout: 6000 });
-  }
-
-  function syncPassengerLiveMarkers(activeTrip) {
-    if (typeof pasMap === 'undefined' || !pasMap || !pasMapReady) return;
-    enhanceMapStreetLabels(pasMap);
-    const pill = ensureStreetPill('pas-street-pill', 'pas-map');
-    if (!activeTrip || !activeTrip.driverLat || !activeTrip.driverLng || activeTrip.status === 'searching') {
-      if (pasDriverMarker) { pasDriverMarker.remove(); pasDriverMarker = null; }
-      if (!activeTrip) pill.classList.add('hidden');
-      return;
-    }
-    const lngLat = [Number(activeTrip.driverLng), Number(activeTrip.driverLat)];
-    if (!pasDriverMarker) {
-      pasDriverMarker = new maplibregl.Marker({ element: createLiveVehiclePin('🏍️', '#00b14f', activeTrip.driverName || 'Moto') })
-        .setLngLat(lngLat)
-        .addTo(pasMap);
-    } else {
-      pasDriverMarker.setLngLat(lngLat);
-    }
-    refreshCurrentStreetLabel(lngLat[1], lngLat[0], 'pas-street-pill', 'pas-map');
-  }
-
-  function syncDriverLiveMarkers(activeTrip) {
-    if (typeof driverMap === 'undefined' || !driverMap || !mapIsReady) return;
-    enhanceMapStreetLabels(driverMap);
-    const pill = ensureStreetPill('drv-street-pill', 'driver-map');
-    if (!activeTrip) {
-      if (drvPassengerMarker) { drvPassengerMarker.remove(); drvPassengerMarker = null; }
-      if (drvDestMarker) { drvDestMarker.remove(); drvDestMarker = null; }
-      pill.classList.add('hidden');
-      return;
-    }
-    const pLat = Number(activeTrip.passengerLat || activeTrip.originLat);
-    const pLng = Number(activeTrip.passengerLng || activeTrip.originLng);
-    if (Number.isFinite(pLat) && Number.isFinite(pLng)) {
-      if (!drvPassengerMarker) {
-        drvPassengerMarker = new maplibregl.Marker({ element: createLiveVehiclePin('🧍', '#2563eb', 'A · ' + (activeTrip.passengerName || 'Pasajero')) })
-          .setLngLat([pLng, pLat])
-          .addTo(driverMap);
-      } else {
-        drvPassengerMarker.setLngLat([pLng, pLat]);
-      }
-    }
-    const dLat = Number(activeTrip.destLat);
-    const dLng = Number(activeTrip.destLng);
-    if (Number.isFinite(dLat) && Number.isFinite(dLng)) {
-      if (!drvDestMarker) {
-        drvDestMarker = new maplibregl.Marker({ element: createLiveVehiclePin('🏁', '#d97706', 'B · Destino') })
-          .setLngLat([dLng, dLat])
-          .addTo(driverMap);
-      } else {
-        drvDestMarker.setLngLat([dLng, dLat]);
-      }
-    }
-    refreshCurrentStreetLabel(driverCoords.lat, driverCoords.lng, 'drv-street-pill', 'driver-map');
-  }
-
-  // Enganchar al ciclo existente sin romper funciones previas
-  const _origRenderPassengerScreen = typeof renderPassengerScreen === 'function' ? renderPassengerScreen : null;
-  if (_origRenderPassengerScreen) {
-    renderPassengerScreen = function() {
-      _origRenderPassengerScreen();
-      const activeTrip = typeof getMyActivePasTrip === 'function' ? getMyActivePasTrip() : null;
-      syncPassengerLiveMarkers(activeTrip);
-      pushLiveTripCoordinates();
-    };
-  }
-
-  const _origRenderDriverDashboard = typeof renderDriverDashboard === 'function' ? renderDriverDashboard : null;
-  if (_origRenderDriverDashboard) {
-    renderDriverDashboard = function() {
-      _origRenderDriverDashboard();
-      syncDriverLiveMarkers(currentActiveTripRef);
-      pushLiveTripCoordinates();
-    };
-  }
-</script>
-
-  <script>
-  // --- RESGUARDO DE SESIÓN, ROLES Y CONTRASTE (SIN RECORTAR TU CÓDIGO BASE) ---
-  (function initTaxiGoSessionHardening() {
-    if (typeof auth === 'undefined' || !auth || typeof auth.onAuthStateChanged !== 'function') return;
-    auth.onAuthStateChanged(async function(firebaseUser) {
-      if (typeof isAuthFlowBusy !== 'undefined' && isAuthFlowBusy) return;
-      if (!firebaseUser) return;
-      const uid = firebaseUser.uid;
-      if (typeof OWNER_UID !== 'undefined' && uid === OWNER_UID) {
-        if (typeof appState !== 'undefined' && appState.activeUserId !== OWNER_UID) {
-          appState.activeUserId = OWNER_UID;
-          appState.viewModeOverride = null;
-          if (typeof saveLocalOnly === 'function') saveLocalOnly();
-          if (typeof routeUserScreen === 'function') routeUserScreen();
-        }
-        return;
-      }
-      const localUser = (typeof appState !== 'undefined' && Array.isArray(appState.users))
-        ? appState.users.find(u => u.id === uid || (u.email && firebaseUser.email && u.email.toLowerCase() === firebaseUser.email.toLowerCase()))
-        : null;
-      if (localUser && (!appState.activeUserId || appState.activeUserId !== localUser.id)) {
-        appState.activeUserId = localUser.id;
-        if (typeof saveLocalOnly === 'function') saveLocalOnly();
-        if (typeof routeUserScreen === 'function') routeUserScreen();
-      }
+      setInterval(() => {
+        if (typeof syncFromCloud === 'function' && !isAuthFlowBusy) syncFromCloud();
+      }, 6000);
     });
-  })();
   </script>
 </body>
 </html>
