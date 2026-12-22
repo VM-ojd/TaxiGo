@@ -78,6 +78,7 @@
     }
 
     html.light-theme #pas-account-drawer,
+    html.light-theme #pas-account-drawer,
     html.light-theme #pas-history-screen,
     html.light-theme #pas-chat-modal,
     html.light-theme #driver-bottom-sheet,
@@ -86,6 +87,21 @@
     html.light-theme #trip-chat-modal {
       background-color: #f4f5f7 !important;
       color: #111827 !important;
+    }
+    html.light-theme #account-drawer .sticky,
+    html.light-theme #account-drawer .bg-\[\#161b26\] {
+      background-color: #ffffff !important;
+      color: #111827 !important;
+      border-color: #e5e7eb !important;
+    }
+    html.light-theme #account-drawer .divide-white\/10 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #e5e7eb !important;
+    }
+    html.light-theme #account-drawer .text-gray-400 {
+      color: #4b5563 !important;
+    }
+    html.light-theme #account-drawer button {
+      color: #111827;
     }
     html.light-theme #driver-cta-btn,
     html.light-theme #driver-cta-btn .text-white,
@@ -122,14 +138,13 @@
         });
       }
       if (typeof switchDriverMapTheme === 'function') switchDriverMapTheme(useLight);
-
-      ['pas-theme-btn-', 'theme-btn-'].forEach(prefix => {
+['pas-theme-btn-', 'theme-btn-'].forEach(prefix => {
         ['light', 'dark', 'system'].forEach(k => {
           const btn = document.getElementById(prefix + k);
           if (!btn) return;
           btn.className = k === selected
-            ? 'py-2.5 rounded-xl bg-white text-[#111827] shadow-sm text-xs font-black transition'
-            : 'py-2.5 rounded-xl text-gray-500 text-xs font-bold transition';
+            ? 'py-2.5 rounded-xl bg-[#00b14f] text-white shadow-sm text-xs font-black transition'
+            : 'py-2.5 rounded-xl bg-white/10 text-gray-300 hover:text-white text-xs font-bold transition';
         });
       });
     }
