@@ -2335,5 +2335,186 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       }
     }, 2500);
   </script>
+  <script>
+  // --- GPS EN VIVO BIDIRECCIONAL + ETIQUETAS DE CALLES (PASAJERO <-> MOTORIZADO) ---
+  let pasDriverMarker = null;
+  let drvPassengerMarker = null;
+  let drvDestMarker = null;
+  let lastGpsPushTs = 0;
+  let lastStreetLabelTs = 0;
+
+  function createLiveVehiclePin(emoji, bgHex, labelText) {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;transform:translateY(-8px);';
+    const badge = document.createElement('div');
+    badge.style.cssText = `background:${bgHex};color:#fff;font-weight:900;font-size:14px;width:36px;height:36px;border-radius:9999px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,0.35);`;
+    badge.textContent = emoji;
+    const tag = document.createElement('span');
+    tag.style.cssText = 'margin-top:2px;padding:1px 6px;border-radius:9999px;background:#111827;color:#fff;font-size:9px;font-weight:800;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.25);';
+    tag.textContent = labelText;
+    wrap.appendChild(badge);
+    wrap.appendChild(tag);
+    return wrap;
+  }
+
+  function enhanceMapStreetLabels(map) {
+    if (!map || !map.getStyle) return;
+    try {
+      const layers = map.getStyle().layers || [];
+      layers.forEach(layer => {
+        if (layer.type !== 'symbol') return;
+        const id = (layer.id || '').toLowerCase();
+        if (id.includes('road') || id.includes('street') || id.includes('highway') || id.includes('label') || id.includes('place')) {
+          try {
+            map.setLayoutProperty(layer.id, 'visibility', 'visible');
+            if (layer.paint && 'text-opacity' in layer.paint) {
+              map.setPaintProperty(layer.id, 'text-opacity', 1);
+            }
+            if (layer.paint && 'text-halo-width' in layer.paint) {
+              map.setPaintProperty(layer.id, 'text-halo-width', 2);
+            }
+          } catch (_) {}
+        }
+      });
+    } catch (_) {}
+  }
+
+  function ensureStreetPill(containerId, mapId) {
+    let el = document.getElementById(containerId);
+    if (!el) {
+      el = document.createElement('div');
+      el.id = containerId;
+      el.className = 'hidden fixed bottom-[58vh] left-3 z-30 max-w-[72vw] px-3 py-1.5 rounded-full bg-white/95 text-gray-900 border border-gray-200 shadow text-[11px] font-extrabold truncate pointer-events-none';
+      const parent = document.getElementById(mapId)?.parentElement || document.body;
+      parent.appendChild(el);
+    }
+    return el;
+  }
+
+  async function refreshCurrentStreetLabel(lat, lng, pillId, mapId) {
+    const now = Date.now();
+    if (now - lastStreetLabelTs < 7000) return;
+    lastStreetLabelTs = now;
+    const pill = ensureStreetPill(pillId, mapId);
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=17&addressdetails=1`);
+      const data = await res.json();
+      const addr = data?.address || {};
+      const street = addr.road || addr.pedestrian || addr.neighbourhood || addr.suburb || (data?.display_name || '').split(',')[0];
+      if (street) {
+        pill.textContent = `📍 ${street}`;
+        pill.classList.remove('hidden');
+      }
+    } catch (_) {}
+  }
+
+  async function pushLiveTripCoordinates() {
+    if (typeof appState === 'undefined' || !appState.activeUserId || typeof isAuthFlowBusy !== 'undefined' && isAuthFlowBusy) return;
+    if (Date.now() - lastGpsPushTs < 4000) return;
+    const me = typeof getActiveUser === 'function' ? getActiveUser() : null;
+    if (!me || !navigator.geolocation) return;
+
+    const activeTrip = (appState.trips || []).find(t =>
+      ['accepted', 'en_route', 'arrived', 'in_progress'].includes(t.status) &&
+      (t.driverId === me.id || t.passengerId === me.id)
+    );
+    if (!activeTrip) return;
+
+    lastGpsPushTs = Date.now();
+    navigator.geolocation.getCurrentPosition(async pos => {
+      const lat = Number(pos.coords.latitude.toFixed(6));
+      const lng = Number(pos.coords.longitude.toFixed(6));
+      const heading = Number(pos.coords.heading || 0);
+      if (activeTrip.driverId === me.id) {
+        driverCoords = { lat, lng };
+        if (typeof myMarker !== 'undefined' && myMarker) myMarker.setLngLat([lng, lat]);
+        await cloudPatch('trips/' + activeTrip.id, { driverLat: lat, driverLng: lng, driverHeading: heading, driverGpsTs: Date.now() });
+        refreshCurrentStreetLabel(lat, lng, 'drv-street-pill', 'driver-map');
+      } else if (activeTrip.passengerId === me.id) {
+        if (typeof pasOriginSet !== 'undefined' && !pasOriginSet) {
+          originCoords = { lat, lng };
+          if (typeof pasOriginMarker !== 'undefined' && pasOriginMarker) pasOriginMarker.setLngLat([lng, lat]);
+        }
+        await cloudPatch('trips/' + activeTrip.id, { passengerLat: lat, passengerLng: lng, passengerGpsTs: Date.now() });
+        refreshCurrentStreetLabel(lat, lng, 'pas-street-pill', 'pas-map');
+      }
+    }, () => {}, { enableHighAccuracy: true, maximumAge: 3000, timeout: 6000 });
+  }
+
+  function syncPassengerLiveMarkers(activeTrip) {
+    if (typeof pasMap === 'undefined' || !pasMap || !pasMapReady) return;
+    enhanceMapStreetLabels(pasMap);
+    const pill = ensureStreetPill('pas-street-pill', 'pas-map');
+    if (!activeTrip || !activeTrip.driverLat || !activeTrip.driverLng || activeTrip.status === 'searching') {
+      if (pasDriverMarker) { pasDriverMarker.remove(); pasDriverMarker = null; }
+      if (!activeTrip) pill.classList.add('hidden');
+      return;
+    }
+    const lngLat = [Number(activeTrip.driverLng), Number(activeTrip.driverLat)];
+    if (!pasDriverMarker) {
+      pasDriverMarker = new maplibregl.Marker({ element: createLiveVehiclePin('🏍️', '#00b14f', activeTrip.driverName || 'Moto') })
+        .setLngLat(lngLat)
+        .addTo(pasMap);
+    } else {
+      pasDriverMarker.setLngLat(lngLat);
+    }
+    refreshCurrentStreetLabel(lngLat[1], lngLat[0], 'pas-street-pill', 'pas-map');
+  }
+
+  function syncDriverLiveMarkers(activeTrip) {
+    if (typeof driverMap === 'undefined' || !driverMap || !mapIsReady) return;
+    enhanceMapStreetLabels(driverMap);
+    const pill = ensureStreetPill('drv-street-pill', 'driver-map');
+    if (!activeTrip) {
+      if (drvPassengerMarker) { drvPassengerMarker.remove(); drvPassengerMarker = null; }
+      if (drvDestMarker) { drvDestMarker.remove(); drvDestMarker = null; }
+      pill.classList.add('hidden');
+      return;
+    }
+    const pLat = Number(activeTrip.passengerLat || activeTrip.originLat);
+    const pLng = Number(activeTrip.passengerLng || activeTrip.originLng);
+    if (Number.isFinite(pLat) && Number.isFinite(pLng)) {
+      if (!drvPassengerMarker) {
+        drvPassengerMarker = new maplibregl.Marker({ element: createLiveVehiclePin('🧍', '#2563eb', 'A · ' + (activeTrip.passengerName || 'Pasajero')) })
+          .setLngLat([pLng, pLat])
+          .addTo(driverMap);
+      } else {
+        drvPassengerMarker.setLngLat([pLng, pLat]);
+      }
+    }
+    const dLat = Number(activeTrip.destLat);
+    const dLng = Number(activeTrip.destLng);
+    if (Number.isFinite(dLat) && Number.isFinite(dLng)) {
+      if (!drvDestMarker) {
+        drvDestMarker = new maplibregl.Marker({ element: createLiveVehiclePin('🏁', '#d97706', 'B · Destino') })
+          .setLngLat([dLng, dLat])
+          .addTo(driverMap);
+      } else {
+        drvDestMarker.setLngLat([dLng, dLat]);
+      }
+    }
+    refreshCurrentStreetLabel(driverCoords.lat, driverCoords.lng, 'drv-street-pill', 'driver-map');
+  }
+
+  // Enganchar al ciclo existente sin romper funciones previas
+  const _origRenderPassengerScreen = typeof renderPassengerScreen === 'function' ? renderPassengerScreen : null;
+  if (_origRenderPassengerScreen) {
+    renderPassengerScreen = function() {
+      _origRenderPassengerScreen();
+      const activeTrip = typeof getMyActivePasTrip === 'function' ? getMyActivePasTrip() : null;
+      syncPassengerLiveMarkers(activeTrip);
+      pushLiveTripCoordinates();
+    };
+  }
+
+  const _origRenderDriverDashboard = typeof renderDriverDashboard === 'function' ? renderDriverDashboard : null;
+  if (_origRenderDriverDashboard) {
+    renderDriverDashboard = function() {
+      _origRenderDriverDashboard();
+      syncDriverLiveMarkers(currentActiveTripRef);
+      pushLiveTripCoordinates();
+    };
+  }
+</script>
 </body>
 </html>
