@@ -25,7 +25,7 @@
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     OneSignalDeferred.push(async function(OneSignal) {
       await OneSignal.init({
-        appId: "484494f7-6958-4c3f-9a24-26654f0b1c41",
+        appId: "TU_ONESIGNAL_APP_ID",
         allowLocalhostAsSecureOrigin: true
       });
       await OneSignal.Slidedown.promptPush();
@@ -2516,5 +2516,34 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
     };
   }
 </script>
+
+  <script>
+  // --- RESGUARDO DE SESIÓN, ROLES Y CONTRASTE (SIN RECORTAR TU CÓDIGO BASE) ---
+  (function initTaxiGoSessionHardening() {
+    if (typeof auth === 'undefined' || !auth || typeof auth.onAuthStateChanged !== 'function') return;
+    auth.onAuthStateChanged(async function(firebaseUser) {
+      if (typeof isAuthFlowBusy !== 'undefined' && isAuthFlowBusy) return;
+      if (!firebaseUser) return;
+      const uid = firebaseUser.uid;
+      if (typeof OWNER_UID !== 'undefined' && uid === OWNER_UID) {
+        if (typeof appState !== 'undefined' && appState.activeUserId !== OWNER_UID) {
+          appState.activeUserId = OWNER_UID;
+          appState.viewModeOverride = null;
+          if (typeof saveLocalOnly === 'function') saveLocalOnly();
+          if (typeof routeUserScreen === 'function') routeUserScreen();
+        }
+        return;
+      }
+      const localUser = (typeof appState !== 'undefined' && Array.isArray(appState.users))
+        ? appState.users.find(u => u.id === uid || (u.email && firebaseUser.email && u.email.toLowerCase() === firebaseUser.email.toLowerCase()))
+        : null;
+      if (localUser && (!appState.activeUserId || appState.activeUserId !== localUser.id)) {
+        appState.activeUserId = localUser.id;
+        if (typeof saveLocalOnly === 'function') saveLocalOnly();
+        if (typeof routeUserScreen === 'function') routeUserScreen();
+      }
+    });
+  })();
+  </script>
 </body>
 </html>
