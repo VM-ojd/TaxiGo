@@ -67,9 +67,9 @@
       box-shadow: 0 8px 22px rgba(15, 23, 42, 0.10);
     }
     .ref-dark-cta {
-      background: #14171f;
+      background: #00b14f;
       color: #ffffff;
-      box-shadow: 0 10px 24px rgba(20, 23, 31, 0.22);
+      box-shadow: 0 10px 24px rgba(0, 177, 79, 0.25);
     }
 
     #pas-bottom-sheet {
@@ -162,7 +162,7 @@
           const btn = document.getElementById(prefix + k);
           if (!btn) return;
           btn.className = k === selected
-            ? 'py-2.5 rounded-xl bg-[#14171f] text-white shadow-sm text-xs font-black transition'
+            ? 'py-2.5 rounded-xl bg-[#00b14f] text-white shadow-sm text-xs font-black transition'
             : 'py-2.5 rounded-xl bg-gray-100 text-gray-600 text-xs font-bold transition';
         });
       });
@@ -172,7 +172,7 @@
 </head>
 <body class="bg-[#f4f5f7] text-[#111827] select-none">
 
-  <div id="global-toast" class="hidden fixed top-16 left-4 right-4 mx-auto max-w-sm z-[9999] px-4 py-2.5 rounded-2xl bg-[#14171f] text-white text-xs font-extrabold shadow-2xl text-center leading-snug"></div>
+  <div id="global-toast" class="hidden fixed top-16 left-4 right-4 mx-auto max-w-sm z-[9999] px-4 py-2.5 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow-2xl text-center leading-snug"></div>
 
   <!-- VISTA 1: AUTH -->
   <section id="view-auth" class="tg-view active fixed inset-0 z-40 overflow-y-auto">
@@ -337,12 +337,12 @@
     </div>
 
     <div id="pas-top-mode-bar" class="fixed top-3 left-1/2 -translate-x-1/2 z-30 ref-pill-btn rounded-full px-1.5 py-1 flex items-center gap-1 text-xs font-black">
-      <button type="button" id="top-srv-moto" onclick="selectPasService('Moto')" class="px-3.5 py-1.5 rounded-full bg-[#14171f] text-white transition">Viaje</button>
+      <button type="button" id="top-srv-moto" onclick="selectPasService('Moto')" class="px-3.5 py-1.5 rounded-full bg-[#00b14f] text-white transition">Viaje</button>
       <button type="button" id="top-srv-envio" onclick="selectPasService('Envío')" class="px-3.5 py-1.5 rounded-full text-gray-700 transition">Envío</button>
       <span class="px-2.5 py-1 rounded-full bg-[#00b14f]/15 text-[#00b14f] text-[10px] font-black tracking-tight">TaxiGo</span>
     </div>
 
-    <div id="pas-active-trip-badge" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-30 bg-[#14171f] text-white rounded-full px-4 py-2 text-xs font-black shadow-lg">
+    <div id="pas-active-trip-badge" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-30 bg-[#00b14f] text-white rounded-full px-4 py-2 text-xs font-black shadow-lg">
       🏍️ Carrera en curso
     </div>
 
@@ -355,8 +355,8 @@
     </div>
 
     <div id="pas-center-crosshair" class="hidden fixed inset-0 z-20 pointer-events-none flex items-center justify-center">
-      <div class="w-7 h-7 rounded-full border-4 border-[#14171f] bg-white shadow-xl flex items-center justify-center">
-        <div class="w-2 h-2 rounded-full bg-[#14171f]"></div>
+      <div class="w-7 h-7 rounded-full border-4 border-[#00b14f] bg-white shadow-xl flex items-center justify-center">
+        <div class="w-2 h-2 rounded-full bg-[#00b14f]"></div>
       </div>
     </div>
 
@@ -364,7 +364,7 @@
       <div class="w-10 h-1 bg-gray-300 rounded-full mx-auto mb-2.5"></div>
       <div id="pas-request-view">
         <div class="flex items-center justify-between gap-1.5 mb-2.5">
-          <button type="button" onclick="goPasWizardStep(1)" id="step-pill-1" class="flex-1 py-1.5 rounded-full bg-[#14171f] text-white text-[10px] font-black text-center transition">1. Ruta</button>
+          <button type="button" onclick="goPasWizardStep(1)" id="step-pill-1" class="flex-1 py-1.5 rounded-full bg-[#00b14f] text-white text-[10px] font-black text-center transition">1. Ruta</button>
           <button type="button" onclick="goPasWizardStep(2)" id="step-pill-2" class="flex-1 py-1.5 rounded-full bg-gray-100 text-gray-500 text-[10px] font-black text-center transition">2. Servicio</button>
           <button type="button" onclick="goPasWizardStep(3)" id="step-pill-3" class="flex-1 py-1.5 rounded-full bg-gray-100 text-gray-500 text-[10px] font-black text-center transition">3. Pago</button>
         </div>
@@ -375,8 +375,8 @@
             <button type="button" onclick="togglePinPickerMode()" class="px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-[11px] font-extrabold">⇄ Pin</button>
           </div>
           <div class="relative">
-            <span class="absolute left-3.5 top-3 w-3 h-3 rounded-full border-2 border-gray-400"></span>
-            <input type="text" id="pas-dest-input" onfocus="setMapTapTarget('dest')" oninput="handleAddressTyping('dest')" placeholder="Escribir aquí tu destino" class="w-full pl-9 pr-10 py-2.5 rounded-2xl bg-[#f7f8fa] border border-gray-200 text-xs font-bold text-gray-900" />
+            <span class="absolute left-3.5 top-3 w-3 h-3 rounded-full border-2 border-[#00b14f]"></span>
+            <input type="text" id="pas-dest-input" onfocus="setMapTapTarget('dest')" oninput="handleAddressTyping('dest')" placeholder="Punto B: Escribe tu destino" class="w-full pl-9 pr-10 py-2.5 rounded-2xl bg-[#f7f8fa] border border-gray-200 text-xs font-bold text-gray-900" />
             <button type="button" onclick="setMapTapTarget('dest')" class="absolute right-3 top-2.5 text-amber-400 text-sm">☆</button>
           </div>
           <div class="relative">
@@ -392,8 +392,8 @@
             <span>🕒 <span id="pas-meta-min">3.3Min</span></span>
           </div>
 
-          <button type="button" onclick="goPasWizardStep(2)" class="ref-dark-cta w-full py-3.5 rounded-2xl text-xs font-black flex items-center justify-center gap-2 active:scale-95 transition">
-            <span>🗺️</span> <span id="pas-step1-cta-label">Buscar en el mapa / Seleccionar moto</span>
+          <button type="button" onclick="validateStep1AndContinue()" class="ref-dark-cta w-full py-3.5 rounded-2xl text-xs font-black flex items-center justify-center gap-2 active:scale-95 transition">
+            <span>✅</span> <span id="pas-step1-cta-label">Confirmar ruta y elegir servicio</span>
           </button>
         </div>
 
@@ -403,7 +403,7 @@
             <span class="text-[11px] font-extrabold text-gray-500">Distancia: <strong id="pas-step2-km" class="text-gray-900">1.5 km</strong></span>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="srv-moto" onclick="selectPasService('Moto')" class="p-3 rounded-2xl border-2 border-[#14171f] bg-gray-50 text-left">
+            <button type="button" id="srv-moto" onclick="selectPasService('Moto')" class="p-3 rounded-2xl border-2 border-[#00b14f] bg-emerald-50/40 text-left">
               <div class="flex items-center justify-between"><span>🏍️</span><span id="srv-moto-price" class="text-sm font-black text-[#00b14f]">$1.10</span></div>
               <p class="text-xs font-black text-gray-900 mt-1.5">Moto Rider</p>
             </button>
@@ -432,11 +432,23 @@
           </div>
           <div class="grid grid-cols-3 gap-2">
             <button type="button" onclick="goPasWizardStep(2)" class="py-3 rounded-2xl bg-gray-100 text-gray-700 text-xs font-black">← Atrás</button>
-            <button type="button" id="btn-request-ride" onclick="submitPassengerRideRequest()" class="col-span-2 py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-black shadow-lg">Pedir Moto Ahora</button>
+            <button type="button" id="btn-request-ride" onclick="submitPassengerRideRequest()" class="col-span-2 py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-black shadow-lg">Solicitar carrera</button>
           </div>
         </div>
       </div>
       <div id="pas-active-view" class="hidden space-y-2.5"></div>
+    </div>
+
+    <!-- Modal confirmación cancelar pasajero -->
+    <div id="pas-cancel-modal" class="hidden fixed inset-0 z-[85] bg-black/60 flex items-end sm:items-center justify-center p-4">
+      <div class="bg-white text-gray-900 rounded-[28px] p-5 max-w-sm w-full space-y-3.5 shadow-2xl">
+        <h3 class="text-base font-black text-gray-900">¿Cancelar solicitud?</h3>
+        <p class="text-xs text-gray-500">Si cancelas, el motorizado quedará libre de inmediato.</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="closePasCancelModal()" class="py-3 rounded-2xl bg-gray-100 text-gray-800 text-xs font-black">No, continuar</button>
+          <button type="button" onclick="confirmPassengerCancel()" class="py-3 rounded-2xl bg-red-600 text-white text-xs font-black">Sí, cancelar</button>
+        </div>
+      </div>
     </div>
 
     <div id="pas-pagomovil-modal" class="hidden fixed inset-0 z-[80] bg-black/75 flex items-end sm:items-center justify-center p-4">
@@ -493,7 +505,7 @@
       <div class="max-w-md mx-auto px-4 pt-4 space-y-4">
         <div class="ref-card p-5 flex flex-col items-center text-center space-y-2">
           <div class="relative">
-            <div id="pas-acc-initials" class="w-20 h-20 rounded-full bg-gradient-to-br from-sky-400 to-teal-500 text-white text-2xl font-black flex items-center justify-center shadow">TG</div>
+            <div id="pas-acc-initials" class="w-20 h-20 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-white text-2xl font-black flex items-center justify-center shadow">TG</div>
             <img id="pas-acc-avatar" src="icon-192.png" class="hidden w-20 h-20 rounded-full object-cover border-2 border-white shadow" />
             <label class="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-white text-gray-800 border border-gray-200 shadow flex items-center justify-center text-xs cursor-pointer">📷<input type="file" accept="image/*" onchange="updatePassengerAvatar(event)" class="hidden" /></label>
           </div>
@@ -515,7 +527,7 @@
           </button>
         </div>
 
-        <div class="rounded-2xl bg-gradient-to-r from-[#8b5a2b] to-[#c48b52] text-white p-4 shadow">
+        <div class="rounded-2xl bg-gradient-to-r from-[#00b14f] to-emerald-600 text-white p-4 shadow">
           <div class="flex items-center justify-between">
             <span class="px-3 py-1 rounded-full bg-white/20 text-[11px] font-black">🏅 Nivel Bronce</span>
             <div class="text-right"><p class="text-[10px] uppercase opacity-80">Beneficio</p><p class="text-lg font-black">0% / Promo</p></div>
@@ -550,7 +562,7 @@
         </div>
 
         <button type="button" id="driver-cta-btn" onclick="handleBecomeOrSwitchDriver()" class="ref-dark-cta w-full rounded-3xl p-4 flex items-center justify-between text-left">
-          <div><p id="driver-cta-title" class="text-sm font-black text-white">Conviértete en motorizado</p><p id="driver-cta-sub" class="text-xs text-gray-300">Maneja con TaxiGo y genera ingresos</p></div>
+          <div><p id="driver-cta-title" class="text-sm font-black text-white">Conviértete en motorizado</p><p id="driver-cta-sub" class="text-xs text-emerald-50">Maneja con TaxiGo y genera ingresos</p></div>
           <span class="text-white text-lg">›</span>
         </button>
 
@@ -609,15 +621,15 @@
 
     <div id="nav-banner" class="hidden fixed top-16 left-3 right-3 z-30 ref-dark-cta rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
-        <div id="nav-turn-icon" class="w-11 h-11 rounded-xl bg-[#00b14f] text-white flex items-center justify-center text-2xl font-black">↑</div>
+        <div id="nav-turn-icon" class="w-11 h-11 rounded-xl bg-white text-[#00b14f] flex items-center justify-center text-2xl font-black">↑</div>
         <div class="min-w-0">
           <p id="nav-distance-text" class="text-xl font-black text-white leading-none">-- m</p>
-          <p id="nav-street-text" class="text-xs font-bold text-[#27e838] truncate mt-1">Calculando ruta...</p>
+          <p id="nav-street-text" class="text-xs font-bold text-emerald-50 truncate mt-1">Calculando ruta...</p>
         </div>
       </div>
       <div class="flex flex-col items-end gap-1">
         <button type="button" id="nav-voice-btn" onclick="toggleNavVoice()" class="w-9 h-9 rounded-xl bg-white/15 text-base">🔊</button>
-        <span id="nav-eta-badge" class="text-[10px] font-black text-gray-300">-- min</span>
+        <span id="nav-eta-badge" class="text-[10px] font-black text-emerald-50">-- min</span>
       </div>
     </div>
 
@@ -655,9 +667,9 @@
           <h3 class="text-base font-black">Pago Móvil Reportado</h3>
           <button type="button" onclick="dismissPaymentProofModal()" class="w-8 h-8 rounded-full bg-gray-100 text-xs">✕</button>
         </div>
-        <div class="bg-[#14171f] text-white rounded-2xl p-3 flex justify-between text-xs">
-          <div><p class="text-gray-400">Pasajero</p><p id="proof-pas-name" class="font-black">Pasajero</p></div>
-          <div class="text-right"><p class="text-gray-400">Monto</p><p id="proof-amount" class="font-black text-[#27e838]">$0.00</p></div>
+        <div class="bg-[#00b14f] text-white rounded-2xl p-3 flex justify-between text-xs">
+          <div><p class="text-emerald-100">Pasajero</p><p id="proof-pas-name" class="font-black">Pasajero</p></div>
+          <div class="text-right"><p class="text-emerald-100">Monto</p><p id="proof-amount" class="font-black text-white">$0.00</p></div>
         </div>
         <img id="proof-capture-img" src="" alt="Capture" class="max-h-64 w-auto mx-auto rounded-xl object-contain" />
         <button type="button" onclick="confirmPaymentProofReceived()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black">✓ Aceptar Pago Recibido</button>
@@ -762,7 +774,7 @@
         </div>
 
         <button type="button" onclick="switchToPassengerMode()" class="ref-dark-cta w-full rounded-3xl p-4 flex items-center justify-between text-left">
-          <div><p class="text-sm font-black text-white">Cambiar a pasajero</p><p class="text-xs text-gray-300">Solicita viajes como pasajero</p></div>
+          <div><p class="text-sm font-black text-white">Cambiar a pasajero</p><p class="text-xs text-emerald-50">Solicita viajes como pasajero</p></div>
           <span class="text-white text-lg">›</span>
         </button>
 
@@ -781,7 +793,7 @@
           <div class="border-l border-gray-200 pl-3"><p class="text-[10px] text-gray-500">Total</p><p id="hist-total-all" class="text-2xl font-black">0</p></div>
         </div>
         <div class="flex gap-2">
-          <button type="button" id="hdate-today" onclick="setHistoryDateFilter('today')" class="px-4 py-2 rounded-xl bg-[#14171f] text-white text-xs font-black">Hoy</button>
+          <button type="button" id="hdate-today" onclick="setHistoryDateFilter('today')" class="px-4 py-2 rounded-xl bg-[#00b14f] text-white text-xs font-black">Hoy</button>
           <button type="button" id="hdate-7d" onclick="setHistoryDateFilter('7d')" class="px-4 py-2 rounded-xl bg-white border border-gray-200 text-xs font-extrabold">7 días</button>
           <button type="button" id="hdate-all" onclick="setHistoryDateFilter('all')" class="px-4 py-2 rounded-xl bg-white border border-gray-200 text-xs font-extrabold">Todos</button>
         </div>
@@ -801,7 +813,7 @@
           <button type="button" onclick="closeLocationZoneModal()" class="w-8 h-8 rounded-full bg-gray-100 text-xs font-black">✕</button>
         </div>
         <div class="grid grid-cols-3 gap-1.5 text-[11px] font-black">
-          <button type="button" id="loc-tab-estado" onclick="setLocationStep('estado')" class="py-2 rounded-xl bg-[#14171f] text-white">1. Estado</button>
+          <button type="button" id="loc-tab-estado" onclick="setLocationStep('estado')" class="py-2 rounded-xl bg-[#00b14f] text-white">1. Estado</button>
           <button type="button" id="loc-tab-municipio" onclick="setLocationStep('municipio')" class="py-2 rounded-xl bg-gray-100 text-gray-500">2. Municipio</button>
           <button type="button" id="loc-tab-ciudad" onclick="setLocationStep('ciudad')" class="py-2 rounded-xl bg-gray-100 text-gray-500">3. Ciudad</button>
         </div>
@@ -1013,21 +1025,21 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
         <div class="relative w-36 h-32 mx-auto flex items-center justify-center">
           <span class="tg-pulse-ring absolute w-24 h-24 rounded-full border-2 border-[#00b14f]/50"></span>
           <svg viewBox="0 0 160 140" class="tg-moto-float w-32 h-28 relative z-10" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Moto TaxiGo de frente">
-            <ellipse cx="80" cy="126" rx="44" ry="7" fill="#14171f" fill-opacity="0.14"/>
+            <ellipse cx="80" cy="126" rx="44" ry="7" fill="#00b14f" fill-opacity="0.16"/>
             <rect x="65" y="88" width="30" height="36" rx="12" fill="#14171f"/>
             <rect x="71" y="94" width="18" height="24" rx="6" fill="#2b3140"/>
             <path d="M58 92C58 81 102 81 102 92" stroke="#00b14f" stroke-width="7" stroke-linecap="round"/>
             <line x1="63" y1="54" x2="67" y2="94" stroke="#9ca3af" stroke-width="5" stroke-linecap="round"/>
             <line x1="97" y1="54" x2="93" y2="94" stroke="#9ca3af" stroke-width="5" stroke-linecap="round"/>
-            <path d="M24 44L56 50H104L136 44" stroke="#14171f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M24 44L56 50H104L136 44" stroke="#00b14f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
             <rect x="18" y="39" width="14" height="10" rx="4" fill="#00b14f"/>
             <rect x="128" y="39" width="14" height="10" rx="4" fill="#00b14f"/>
             <path d="M36 45L26 24M124 45L134 24" stroke="#14171f" stroke-width="3.5" stroke-linecap="round"/>
-            <ellipse cx="24" cy="21" rx="9" ry="6" fill="#14171f"/>
-            <ellipse cx="136" cy="21" rx="9" ry="6" fill="#14171f"/>
-            <path d="M54 44C54 27 106 27 106 44L100 78H60L54 44Z" fill="#14171f"/>
-            <circle cx="80" cy="60" r="16" fill="#00b14f"/>
-            <circle cx="80" cy="60" r="10" fill="#eafff2"/>
+            <ellipse cx="24" cy="21" rx="9" ry="6" fill="#00b14f"/>
+            <ellipse cx="136" cy="21" rx="9" ry="6" fill="#00b14f"/>
+            <path d="M54 44C54 27 106 27 106 44L100 78H60L54 44Z" fill="#00b14f"/>
+            <circle cx="80" cy="60" r="16" fill="#ffffff"/>
+            <circle cx="80" cy="60" r="10" fill="#00b14f"/>
             <rect x="44" y="64" width="11" height="7" rx="3" fill="#f59e0b"/>
             <rect x="105" y="64" width="11" height="7" rx="3" fill="#f59e0b"/>
           </svg>
@@ -1046,7 +1058,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
         <div class="relative w-20 h-20 mx-auto flex items-center justify-center">
           <svg class="w-20 h-20 -rotate-90" viewBox="0 0 64 64">
             <circle cx="32" cy="32" r="${r}" stroke="#e5e7eb" stroke-width="5" fill="none"/>
-            <circle cx="32" cy="32" r="${r}" stroke="#14171f" stroke-width="5" fill="none"
+            <circle cx="32" cy="32" r="${r}" stroke="#00b14f" stroke-width="5" fill="none"
               stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"/>
           </svg>
           <div class="absolute inset-0 flex flex-col items-center justify-center leading-none">
@@ -1245,7 +1257,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
     }
     function buildTripDetailCardHtml(t, perspective = 'passenger') {
       const status = t.status || 'in_progress';
-      const isActiveTrip = ['searching', 'accepted', 'arrived', 'in_progress'].includes(status);
+      const isActiveTrip = ['searching', 'accepted', 'en_route', 'arrived', 'in_progress'].includes(status);
       const statusBadge = status === 'cancelled'
         ? '<span class="px-2.5 py-0.5 rounded-full bg-red-100 text-red-600 text-[10px] font-black">CANCELADO</span>'
         : status === 'completed'
@@ -1294,8 +1306,15 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
   </script>
 
   <script>
-    let pasMap, pasOriginMarker, pasDestMarker, pasMapReady = false, originCoords = { lat: 9.9547, lng: -71.1389 }, destCoords = { lat: 9.9612, lng: -71.1315 }, mapTapTarget = 'dest', pinPickerActive = false, selectedService = 'Moto', estimatedKm = 1.5, estimatedUsd = 1.10, pasWizardStep = 1, pasOpenChatTripId = null, pasRatingTripId = null, pasSelectedStars = 5, addrSearchTimer = null, isSubmittingTrip = false, selectedProofDataUrl = '', lastRouteGeoJson = null, lastRouteSteps = [];
-    function goPasWizardStep(step) { pasWizardStep = step; [1, 2, 3].forEach(n => { document.getElementById('pas-step-' + n).classList.toggle('hidden', n !== step); document.getElementById('step-pill-' + n).className = n === step ? 'flex-1 py-1.5 rounded-full bg-[#14171f] text-white text-[10px] font-black text-center' : 'flex-1 py-1.5 rounded-full bg-gray-100 text-gray-500 text-[10px] font-black text-center'; }); }
+    let pasMap, pasOriginMarker, pasDestMarker, pasMapReady = false, pasOriginSet = false, pasDestSet = false, originCoords = { lat: 9.9547, lng: -71.1389 }, destCoords = { lat: 9.9612, lng: -71.1315 }, mapTapTarget = 'dest', pinPickerActive = false, selectedService = 'Moto', estimatedKm = 1.5, estimatedUsd = 1.10, pasWizardStep = 1, pasOpenChatTripId = null, pasRatingTripId = null, pasSelectedStars = 5, addrSearchTimer = null, isSubmittingTrip = false, selectedProofDataUrl = '', lastRouteGeoJson = null, lastRouteSteps = [];
+    function validateStep1AndContinue() {
+      const o = (document.getElementById('pas-origin-input')?.value || '').trim();
+      const d = (document.getElementById('pas-dest-input')?.value || '').trim();
+      if (!o) return showToast('Selecciona el Punto A (Recogida)');
+      if (!d) return showToast('Selecciona el Punto B (Destino)');
+      goPasWizardStep(2);
+    }
+    function goPasWizardStep(step) { pasWizardStep = step; [1, 2, 3].forEach(n => { document.getElementById('pas-step-' + n).classList.toggle('hidden', n !== step); document.getElementById('step-pill-' + n).className = n === step ? 'flex-1 py-1.5 rounded-full bg-[#00b14f] text-white text-[10px] font-black text-center' : 'flex-1 py-1.5 rounded-full bg-gray-100 text-gray-500 text-[10px] font-black text-center'; }); }
     function createPasPinElement(symbol, bgHex) { const el = document.createElement('div'); el.style.cssText = `background:${bgHex};color:#fff;font-weight:900;font-size:13px;width:32px;height:32px;border-radius:9999px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,0.35);`; el.textContent = symbol; return el; }
     function togglePinPickerMode() {
       pinPickerActive = !pinPickerActive;
@@ -1308,15 +1327,15 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
     function confirmPinPicker() {
       if (!pasMap) return cancelPinPicker();
       const c = pasMap.getCenter();
-      if (mapTapTarget === 'origin') { originCoords = { lat: c.lat, lng: c.lng }; pasOriginMarker?.setLngLat([c.lng, c.lat]); reverseFillAddress('origin', c.lat, c.lng); }
-      else { destCoords = { lat: c.lat, lng: c.lng }; pasDestMarker?.setLngLat([c.lng, c.lat]); reverseFillAddress('dest', c.lat, c.lng); }
+      if (mapTapTarget === 'origin') { originCoords = { lat: c.lat, lng: c.lng }; pasOriginSet = true; pasOriginMarker?.setLngLat([c.lng, c.lat]); reverseFillAddress('origin', c.lat, c.lng); }
+      else { destCoords = { lat: c.lat, lng: c.lng }; pasDestSet = true; if (pasDestMarker) pasDestMarker.getElement().style.display = 'flex'; pasDestMarker?.setLngLat([c.lng, c.lat]); reverseFillAddress('dest', c.lat, c.lng); }
       cancelPinPicker();
-      recalcPasQuoteAndRoute();
+      if (pasOriginSet && pasDestSet) recalcPasQuoteAndRoute();
     }
     function ensurePasRouteLayer() {
       if (!pasMap || !pasMapReady) return;
       if (!pasMap.getSource('pas-route-src')) pasMap.addSource('pas-route-src', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      if (!pasMap.getLayer('pas-route-line')) pasMap.addLayer({ id: 'pas-route-line', type: 'line', source: 'pas-route-src', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#14171f', 'line-width': 5 } });
+      if (!pasMap.getLayer('pas-route-line')) pasMap.addLayer({ id: 'pas-route-line', type: 'line', source: 'pas-route-src', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#00b14f', 'line-width': 5 } });
     }
     function renderPasRouteGeometry() {
       if (!pasMap || !pasMapReady) return;
@@ -1324,17 +1343,55 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       const src = pasMap.getSource('pas-route-src');
       if (!src) return;
       if (lastRouteGeoJson) src.setData(lastRouteGeoJson);
-      else src.setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[originCoords.lng, originCoords.lat], [destCoords.lng, destCoords.lat]] } });
+      else src.setData({ type: 'FeatureCollection', features: [] });
     }
     function initPasMap() {
       if (typeof maplibregl === 'undefined') return;
       pasMap = new maplibregl.Map({ container: 'pas-map', style: getPasMapStyle(document.documentElement.classList.contains('light-theme')), center: [originCoords.lng, originCoords.lat], zoom: 15, pitch: 0, bearing: 0, attributionControl: false });
-      pasMap.on('load', () => { pasMapReady = true; pasMap.resize(); ensurePasRouteLayer(); recalcPasQuoteAndRoute(); centerPasGps(); });
+      pasMap.on('load', () => {
+        pasMapReady = true;
+        pasMap.resize();
+        ensurePasRouteLayer();
+        const src = pasMap.getSource('pas-route-src');
+        if (src) src.setData({ type: 'FeatureCollection', features: [] });
+        centerPasGps();
+      });
       pasOriginMarker = new maplibregl.Marker({ element: createPasPinElement('A', '#00b14f'), draggable: true }).setLngLat([originCoords.lng, originCoords.lat]).addTo(pasMap);
-      pasDestMarker = new maplibregl.Marker({ element: createPasPinElement('B', '#14171f'), draggable: true }).setLngLat([destCoords.lng, destCoords.lat]).addTo(pasMap);
-      pasOriginMarker.on('dragend', () => { const ll = pasOriginMarker.getLngLat(); originCoords = { lat: ll.lat, lng: ll.lng }; reverseFillAddress('origin', ll.lat, ll.lng); recalcPasQuoteAndRoute(); });
-      pasDestMarker.on('dragend', () => { const ll = pasDestMarker.getLngLat(); destCoords = { lat: ll.lat, lng: ll.lng }; reverseFillAddress('dest', ll.lat, ll.lng); recalcPasQuoteAndRoute(); });
-      pasMap.on('click', e => { if (getMyActivePasTrip() || pinPickerActive) return; const { lat, lng } = e.lngLat; if (mapTapTarget === 'origin') { originCoords = { lat, lng }; pasOriginMarker.setLngLat([lng, lat]); reverseFillAddress('origin', lat, lng); setMapTapTarget('dest'); } else { destCoords = { lat, lng }; pasDestMarker.setLngLat([lng, lat]); reverseFillAddress('dest', lat, lng); } recalcPasQuoteAndRoute(); });
+      pasDestMarker = new maplibregl.Marker({ element: createPasPinElement('B', '#00b14f'), draggable: true }).setLngLat([destCoords.lng, destCoords.lat]).addTo(pasMap);
+      pasDestMarker.getElement().style.display = 'none';
+      pasOriginMarker.on('dragend', () => {
+        const ll = pasOriginMarker.getLngLat();
+        originCoords = { lat: ll.lat, lng: ll.lng };
+        pasOriginSet = true;
+        reverseFillAddress('origin', ll.lat, ll.lng);
+        if (pasOriginSet && pasDestSet) recalcPasQuoteAndRoute();
+      });
+      pasDestMarker.on('dragend', () => {
+        const ll = pasDestMarker.getLngLat();
+        destCoords = { lat: ll.lat, lng: ll.lng };
+        pasDestSet = true;
+        pasDestMarker.getElement().style.display = 'flex';
+        reverseFillAddress('dest', ll.lat, ll.lng);
+        if (pasOriginSet && pasDestSet) recalcPasQuoteAndRoute();
+      });
+      pasMap.on('click', e => {
+        if (getMyActivePasTrip() || pinPickerActive) return;
+        const { lat, lng } = e.lngLat;
+        if (mapTapTarget === 'origin') {
+          originCoords = { lat, lng };
+          pasOriginSet = true;
+          pasOriginMarker.setLngLat([lng, lat]);
+          reverseFillAddress('origin', lat, lng);
+          setMapTapTarget('dest');
+        } else {
+          destCoords = { lat, lng };
+          pasDestSet = true;
+          pasDestMarker.getElement().style.display = 'flex';
+          pasDestMarker.setLngLat([lng, lat]);
+          reverseFillAddress('dest', lat, lng);
+        }
+        if (pasOriginSet && pasDestSet) recalcPasQuoteAndRoute();
+      });
     }
     function setMapTapTarget(t) { mapTapTarget = t; }
     async function reverseFillAddress(field, lat, lng) { try { const d = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`)).json(); document.getElementById(field === 'origin' ? 'pas-origin-input' : 'pas-dest-input').value = d?.display_name?.split(',').slice(0, 2).join(', ') || `${lat.toFixed(4)}, ${lng.toFixed(4)}`; } catch (_) {} }
@@ -1343,18 +1400,32 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       if (val.length < 3) return box.classList.add('hidden');
       addrSearchTimer = setTimeout(async () => { try { const list = await (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=4&countrycodes=ve&q=${encodeURIComponent(val)}`)).json(); if (!list?.length) return box.classList.add('hidden'); box.innerHTML = list.map(i => `<button type="button" onclick="pickSuggestedAddress('${field}',${i.lat},${i.lon},'${i.display_name.split(',')[0].replace(/'/g, '')}')" class="w-full px-3 py-2 text-left font-bold truncate text-gray-900">📍 ${i.display_name.split(',').slice(0, 2).join(', ')}</button>`).join(''); box.classList.remove('hidden'); } catch (_) {} }, 450);
     }
-    function pickSuggestedAddress(field, lat, lng, label) { document.getElementById('pas-address-suggestions').classList.add('hidden'); if (field === 'origin') { originCoords = { lat: +lat, lng: +lng }; document.getElementById('pas-origin-input').value = label; pasOriginMarker?.setLngLat([lng, lat]); } else { destCoords = { lat: +lat, lng: +lng }; document.getElementById('pas-dest-input').value = label; pasDestMarker?.setLngLat([lng, lat]); } pasMap?.easeTo({ center: [+lng, +lat], zoom: 15, bearing: 0, pitch: 0 }); recalcPasQuoteAndRoute(); }
-    function useCurrentGpsAsOrigin() { navigator.geolocation?.getCurrentPosition(p => { originCoords = { lat: p.coords.latitude, lng: p.coords.longitude }; pasOriginMarker?.setLngLat([originCoords.lng, originCoords.lat]); reverseFillAddress('origin', originCoords.lat, originCoords.lng); recalcPasQuoteAndRoute(); }); }
+    function pickSuggestedAddress(field, lat, lng, label) {
+      document.getElementById('pas-address-suggestions').classList.add('hidden');
+      if (field === 'origin') { originCoords = { lat: +lat, lng: +lng }; pasOriginSet = true; document.getElementById('pas-origin-input').value = label; pasOriginMarker?.setLngLat([lng, lat]); }
+      else { destCoords = { lat: +lat, lng: +lng }; pasDestSet = true; if (pasDestMarker) pasDestMarker.getElement().style.display = 'flex'; document.getElementById('pas-dest-input').value = label; pasDestMarker?.setLngLat([lng, lat]); }
+      pasMap?.easeTo({ center: [+lng, +lat], zoom: 15, bearing: 0, pitch: 0 });
+      if (pasOriginSet && pasDestSet) recalcPasQuoteAndRoute();
+    }
+    function useCurrentGpsAsOrigin() {
+      navigator.geolocation?.getCurrentPosition(p => {
+        originCoords = { lat: p.coords.latitude, lng: p.coords.longitude };
+        pasOriginSet = true;
+        pasOriginMarker?.setLngLat([originCoords.lng, originCoords.lat]);
+        reverseFillAddress('origin', originCoords.lat, originCoords.lng);
+        if (pasOriginSet && pasDestSet) recalcPasQuoteAndRoute();
+      });
+    }
     function centerPasGps() { navigator.geolocation?.getCurrentPosition(p => { pasMap?.easeTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 15, pitch: 0, bearing: 0 }); }); }
     function selectPasService(srv) {
       selectedService = srv;
       document.getElementById('pas-step3-srv').textContent = srv === 'Envío' ? '📦 Envío Moto' : '🏍️ Moto Rider';
       const bMoto = document.getElementById('top-srv-moto'), bEnv = document.getElementById('top-srv-envio');
       if (bMoto && bEnv) {
-        bMoto.className = srv === 'Moto' ? 'px-3.5 py-1.5 rounded-full bg-[#14171f] text-white transition' : 'px-3.5 py-1.5 rounded-full text-gray-700 transition';
-        bEnv.className = srv === 'Envío' ? 'px-3.5 py-1.5 rounded-full bg-[#14171f] text-white transition' : 'px-3.5 py-1.5 rounded-full text-gray-700 transition';
+        bMoto.className = srv === 'Moto' ? 'px-3.5 py-1.5 rounded-full bg-[#00b14f] text-white transition' : 'px-3.5 py-1.5 rounded-full text-gray-700 transition';
+        bEnv.className = srv === 'Envío' ? 'px-3.5 py-1.5 rounded-full bg-[#00b14f] text-white transition' : 'px-3.5 py-1.5 rounded-full text-gray-700 transition';
       }
-      recalcPasQuoteAndRoute();
+      if (pasOriginSet && pasDestSet) recalcPasQuoteAndRoute();
     }
     function haversineKm(a, b) { const R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180, s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2; return Math.max(0.5, Number((2 * R * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s))).toFixed(2))); }
     async function fetchOsrmRoute(a, b) {
@@ -1409,7 +1480,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       document.getElementById('pas-est-usd').textContent = '$' + Number(estimatedUsd).toFixed(2);
       document.getElementById('pas-est-bs').textContent = typeof formatUsdToBs === 'function' ? formatUsdToBs(estimatedUsd) : (estimatedUsd * Number(appState.bcvRate || 45)).toFixed(2);
     }
-    function getMyActivePasTrip() { const me = getActiveUser(); return me ? (appState.trips || []).find(t => t.passengerId === me.id && ['searching', 'accepted', 'arrived', 'in_progress'].includes(t.status)) : null; }
+    function getMyActivePasTrip() { const me = getActiveUser(); return me ? (appState.trips || []).find(t => t.passengerId === me.id && ['searching', 'accepted', 'en_route', 'arrived', 'in_progress'].includes(t.status)) : null; }
     async function submitPassengerRideRequest() {
       if (isSubmittingTrip) return; const me = getActiveUser(); if (!me) return;
       const originText = document.getElementById('pas-origin-input').value.trim(), destText = document.getElementById('pas-dest-input').value.trim();
@@ -1424,9 +1495,9 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       const bundleText = `Pago Móvil TaxiGo\nMonto: $${usd.toFixed(2)} (Bs. ${bs})\nBanco: ${bank}\nTeléfono: ${phone || 'Por chat'}\nIdentificación: ${ci || 'Por chat'}`;
       const encodedBundle = encodeURIComponent(bundleText);
       document.getElementById('pas-pm-details-box').innerHTML = `
-        <div class="bg-[#14171f] text-white rounded-3xl p-4 flex items-center justify-between">
-          <div><p class="text-[10px] uppercase text-gray-400">Monto a pagar</p><p class="text-2xl font-black">$${usd.toFixed(2)}</p></div>
-          <div class="text-right"><p class="text-[10px] text-gray-400">Equivalente</p><p class="text-sm font-black text-[#27e838]">Bs. ${bs}</p></div>
+        <div class="bg-[#00b14f] text-white rounded-3xl p-4 flex items-center justify-between">
+          <div><p class="text-[10px] uppercase text-emerald-100">Monto a pagar</p><p class="text-2xl font-black">$${usd.toFixed(2)}</p></div>
+          <div class="text-right"><p class="text-[10px] text-emerald-100">Equivalente</p><p class="text-sm font-black text-white">Bs. ${bs}</p></div>
         </div>
         <button type="button" onclick="copySingleValue(decodeURIComponent('${encodedBundle}'),'Todos los datos')" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-black shadow active:scale-95 transition">
           📋 Copiar todos los datos
@@ -1461,7 +1532,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       originCoords = { lat: Number(activeTrip.originLat || originCoords.lat), lng: Number(activeTrip.originLng || originCoords.lng) };
       destCoords = { lat: Number(activeTrip.destLat || destCoords.lat), lng: Number(activeTrip.destLng || destCoords.lng) };
       pasOriginMarker?.setLngLat([originCoords.lng, originCoords.lat]);
-      pasDestMarker?.setLngLat([destCoords.lng, destCoords.lat]);
+      if (pasDestMarker) { pasDestMarker.getElement().style.display = 'flex'; pasDestMarker.setLngLat([destCoords.lng, destCoords.lat]); }
       recalcPasQuoteAndRoute();
       if (activeTrip.status === 'searching') {
         actView.innerHTML = `
@@ -1511,8 +1582,20 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       `;
       if (pasOpenChatTripId === activeTrip.id) renderPasChatMessages(activeTrip.id);
     }
-    async function cancelPassengerTrip(id) {
-      await cloudPatch('trips/' + id, { status: 'cancelled', cancelReason: 'Cancelado por el pasajero' });
+    let pendingCancelTripId = null;
+    function cancelPassengerTrip(id) {
+      pendingCancelTripId = id;
+      document.getElementById('pas-cancel-modal')?.classList.remove('hidden');
+    }
+    function closePasCancelModal() {
+      pendingCancelTripId = null;
+      document.getElementById('pas-cancel-modal')?.classList.add('hidden');
+    }
+    async function confirmPassengerCancel() {
+      const id = pendingCancelTripId;
+      closePasCancelModal();
+      if (!id) return;
+      await cloudPatch('trips/' + id, { status: 'cancelled', cancelReason: 'Cancelado por el pasajero', cancelledAt: Date.now() });
       const t = (appState.trips || []).find(x => x.id === id);
       if (t) t.status = 'cancelled';
       closePasChat();
@@ -1528,7 +1611,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       const msgs = Object.values(trip.chat || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0));
       box.innerHTML = msgs.map(m => {
         const mine = m.from === 'passenger';
-        return `<div class="flex ${mine ? 'justify-end' : 'justify-start'}"><div class="max-w-[80%] px-3.5 py-2 rounded-2xl text-xs font-bold ${mine ? 'bg-[#14171f] text-white' : 'bg-white text-gray-900 border border-gray-200'}">${m.text || ''}</div></div>`;
+        return `<div class="flex ${mine ? 'justify-end' : 'justify-start'}"><div class="max-w-[80%] px-3.5 py-2 rounded-2xl text-xs font-bold ${mine ? 'bg-[#00b14f] text-white' : 'bg-white text-gray-900 border border-gray-200'}">${m.text || ''}</div></div>`;
       }).join('') || '<p class="text-center text-xs text-gray-500 py-6">Aún no hay mensajes.</p>';
       box.scrollTop = box.scrollHeight;
     }
@@ -1600,7 +1683,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
     function openPasReferralsModal() {
       const me = getActiveUser() || {}, code = me.referralCode || 'TAXIGO', meta = appState.appMeta || {}, appUrl = getCanonicalAppUrl(), msg = formatReferralText(meta.referralMessage, code, appUrl);
       document.getElementById('pas-submodal-title').textContent = '🎁 Referidos y Descuentos';
-      document.getElementById('pas-submodal-body').innerHTML = `<div class="space-y-3"><div class="bg-[#14171f] text-white rounded-2xl p-4 text-center space-y-1"><p class="text-[11px] text-gray-400">Tu código</p><p id="pas-ref-code" class="text-2xl font-black tracking-widest text-[#27e838] font-mono select-all">${code}</p></div><input id="pas-ref-link" type="text" readonly value="${appUrl}" class="w-full px-3 py-2 rounded-xl bg-gray-100 border border-gray-200 text-xs select-all" /><textarea id="pas-ref-msg" rows="3" class="w-full p-2.5 rounded-xl bg-gray-100 border border-gray-200 text-xs">${msg}</textarea><div class="grid grid-cols-2 gap-2"><button type="button" onclick="copyTextBundle('pas-ref-code','pas-ref-link','pas-ref-msg')" class="py-3 rounded-2xl bg-[#00b14f] text-white font-black">📋 Copiar</button><button type="button" onclick="shareTextBundleWhatsapp('pas-ref-code','pas-ref-link','pas-ref-msg')" class="py-3 rounded-2xl bg-emerald-600 text-white font-black">📲 WhatsApp</button></div></div>`;
+      document.getElementById('pas-submodal-body').innerHTML = `<div class="space-y-3"><div class="bg-[#00b14f] text-white rounded-2xl p-4 text-center space-y-1"><p class="text-[11px] text-emerald-100">Tu código</p><p id="pas-ref-code" class="text-2xl font-black tracking-widest text-white font-mono select-all">${code}</p></div><input id="pas-ref-link" type="text" readonly value="${appUrl}" class="w-full px-3 py-2 rounded-xl bg-gray-100 border border-gray-200 text-xs select-all" /><textarea id="pas-ref-msg" rows="3" class="w-full p-2.5 rounded-xl bg-gray-100 border border-gray-200 text-xs">${msg}</textarea><div class="grid grid-cols-2 gap-2"><button type="button" onclick="copyTextBundle('pas-ref-code','pas-ref-link','pas-ref-msg')" class="py-3 rounded-2xl bg-[#00b14f] text-white font-black">📋 Copiar</button><button type="button" onclick="shareTextBundleWhatsapp('pas-ref-code','pas-ref-link','pas-ref-msg')" class="py-3 rounded-2xl bg-emerald-600 text-white font-black">📲 WhatsApp</button></div></div>`;
       document.getElementById('pas-account-submodal').classList.remove('hidden');
     }
     function openPasSettingsModal() { const me = getActiveUser() || {}; document.getElementById('pas-submodal-title').textContent = '⚙️ Ajustes de Cuenta'; document.getElementById('pas-submodal-body').innerHTML = `<div class="space-y-2.5"><label class="block text-[11px] text-gray-500 font-bold">Nombre</label><input id="pas-set-name" type="text" value="${me.name || ''}" class="w-full px-3 py-2.5 rounded-xl bg-gray-100 border border-gray-200 text-xs" /><label class="block text-[11px] text-gray-500 font-bold">Teléfono</label><input id="pas-set-phone" type="tel" value="${me.phone || ''}" class="w-full px-3 py-2.5 rounded-xl bg-gray-100 border border-gray-200 text-xs" /><button type="button" onclick="savePasSettings()" class="ref-dark-cta w-full py-3 rounded-2xl font-black">Guardar Cambios</button></div>`; document.getElementById('pas-account-submodal').classList.remove('hidden'); }
@@ -1624,7 +1707,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
     function ensureDriverRouteLayer() {
       if (!driverMap || !mapIsReady) return;
       if (!driverMap.getSource('driver-route-src')) driverMap.addSource('driver-route-src', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      if (!driverMap.getLayer('driver-route-line')) driverMap.addLayer({ id: 'driver-route-line', type: 'line', source: 'driver-route-src', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#14171f', 'line-width': 5 } });
+      if (!driverMap.getLayer('driver-route-line')) driverMap.addLayer({ id: 'driver-route-line', type: 'line', source: 'driver-route-src', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#00b14f', 'line-width': 5 } });
     }
     function renderDriverRouteGeometry(geoJson, steps, durationMin) {
       if (geoJson !== undefined) driverRouteGeoJson = geoJson;
@@ -1698,7 +1781,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
         driverCoords = { lat: p.coords.latitude, lng: p.coords.longitude };
         myMarker?.setLngLat([driverCoords.lng, driverCoords.lat]);
         driverMap?.easeTo({ center: [driverCoords.lng, driverCoords.lat], zoom: 15, pitch: 0, bearing: 0 });
-        if (currentActiveTripRef && currentActiveTripRef.status === 'accepted') recalcDriverActiveRoute(currentActiveTripRef);
+        if (currentActiveTripRef && (currentActiveTripRef.status === 'accepted' || currentActiveTripRef.status === 'en_route')) recalcDriverActiveRoute(currentActiveTripRef);
       });
     }
     function toggleNavVoice() { navVoiceEnabled = !navVoiceEnabled; const btn = document.getElementById('nav-voice-btn'); if (btn) btn.textContent = navVoiceEnabled ? '🔊' : '🔇'; if (!navVoiceEnabled && typeof window.speechSynthesis !== 'undefined') window.speechSynthesis.cancel(); showToast(navVoiceEnabled ? 'Guía de voz activada' : 'Guía de voz silenciada'); }
@@ -1786,7 +1869,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       if (document.getElementById('acc-vehicle-sub')) document.getElementById('acc-vehicle-sub').textContent = vehicles.length ? `${vehicles.length} vehículo(s) · ${me.plate || vehicles[0].plate || 'Sin placa'}` : 'Agregar vehículo';
       if (document.getElementById('drv-vehicle-badge')) document.getElementById('drv-vehicle-badge').textContent = `${me.vehicleModel || 'Moto registrada'} ${me.plate ? '· ' + me.plate : ''}`;
       if (document.getElementById('acc-pm-sub')) document.getElementById('acc-pm-sub').textContent = me.pagoMovilPhone ? `${me.pagoMovilBank || ''} · ${me.pagoMovilPhone}` : 'Configurar';
-      const activeTrip = myTrips.find(t => ['accepted', 'arrived', 'in_progress'].includes(t.status)); currentActiveTripRef = activeTrip || null;
+      const activeTrip = myTrips.find(t => ['accepted', 'en_route', 'arrived', 'in_progress'].includes(t.status)); currentActiveTripRef = activeTrip || null;
       const actView = document.getElementById('sheet-active-trip-view'), idleView = document.getElementById('sheet-idle-view');
       if (activeTrip) {
         idleView.classList.add('hidden'); actView.classList.remove('hidden');
@@ -1804,18 +1887,22 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
 
         let stageBtnHtml = '';
         if (activeTrip.status === 'accepted') {
-          stageBtnHtml = `<button type="button" onclick="updateTripStatus('${activeTrip.id}','arrived')" class="w-full py-3.5 rounded-2xl bg-[#14171f] text-white text-sm font-black shadow-lg">🏍️ Voy en camino · He llegado</button>`;
+          stageBtnHtml = `<button type="button" onclick="updateTripStatus('${activeTrip.id}','en_route')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg">🏍️ Voy en camino al pasajero</button>`;
+        } else if (activeTrip.status === 'en_route') {
+          stageBtnHtml = `<button type="button" onclick="updateTripStatus('${activeTrip.id}','arrived')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg">📍 He llegado</button>`;
         } else if (activeTrip.status === 'arrived') {
-          stageBtnHtml = `<button type="button" onclick="updateTripStatus('${activeTrip.id}','in_progress')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg">▶ Comenzar viaje</button>`;
+          stageBtnHtml = `<button type="button" onclick="updateTripStatus('${activeTrip.id}','in_progress')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg">▶ Se subió · Comenzar viaje</button>`;
         } else {
-          stageBtnHtml = `<button type="button" onclick="openRatePassengerModal('${activeTrip.id}', 'complete')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg">Terminar viaje</button>`;
+          stageBtnHtml = `<button type="button" onclick="openRatePassengerModal('${activeTrip.id}', 'complete')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg">🏁 Finalizar viaje</button>`;
         }
 
         const stageBadge = activeTrip.status === 'accepted'
-          ? 'En camino a recoger'
-          : activeTrip.status === 'arrived'
-            ? 'En punto de recogida'
-            : 'Viaje en curso';
+          ? 'Carrera aceptada'
+          : activeTrip.status === 'en_route'
+            ? 'En camino a recoger'
+            : activeTrip.status === 'arrived'
+              ? 'En punto de recogida'
+              : 'Viaje en curso';
 
         actView.innerHTML = `
           <div class="space-y-3">
@@ -1866,6 +1953,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       lastDriverRouteTripKey = '';
       await cloudPatch('trips/' + id, { status });
       await syncFromCloud(renderDriverDashboard);
+      if (status === 'en_route') showToast('En camino hacia el pasajero ✓');
       if (status === 'arrived') showToast('Marcado como en punto de recogida ✓');
       if (status === 'in_progress') showToast('Viaje comenzado · Ruta al destino ✓');
     }
@@ -1937,7 +2025,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       const msgs = Object.values(trip.chat || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0));
       box.innerHTML = msgs.map(m => {
         const mine = m.from === 'driver';
-        return `<div class="flex ${mine ? 'justify-end' : 'justify-start'}"><div class="max-w-[80%] px-3.5 py-2 rounded-2xl text-xs font-bold ${mine ? 'bg-[#14171f] text-white' : 'bg-white text-gray-900 border border-gray-200'}">${m.text || ''}</div></div>`;
+        return `<div class="flex ${mine ? 'justify-end' : 'justify-start'}"><div class="max-w-[80%] px-3.5 py-2 rounded-2xl text-xs font-bold ${mine ? 'bg-[#00b14f] text-white' : 'bg-white text-gray-900 border border-gray-200'}">${m.text || ''}</div></div>`;
       }).join('') || '<p class="text-center text-xs text-gray-500 py-6">Aún no hay mensajes.</p>';
       box.scrollTop = box.scrollHeight;
     }
@@ -2005,7 +2093,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
     }
     function openLocationZoneModal() { const me = getActiveUser() || {}; locSel = { estado: me.estado || 'Zulia', municipio: me.municipio || '', ciudad: me.ciudad || '' }; setLocationStep('estado'); document.getElementById('location-zone-modal').classList.remove('hidden'); }
     function closeLocationZoneModal() { document.getElementById('location-zone-modal').classList.add('hidden'); }
-    function setLocationStep(step) { locStep = step; document.getElementById('loc-modal-title').textContent = step === 'estado' ? '1. Estado' : step === 'municipio' ? '2. Municipio' : '3. Ciudad'; ['estado', 'municipio', 'ciudad'].forEach(k => { const b = document.getElementById('loc-tab-' + k); if (b) b.className = k === step ? 'py-2 rounded-xl bg-[#14171f] text-white' : 'py-2 rounded-xl bg-gray-100 text-gray-500'; }); renderLocationOptions(); }
+    function setLocationStep(step) { locStep = step; document.getElementById('loc-modal-title').textContent = step === 'estado' ? '1. Estado' : step === 'municipio' ? '2. Municipio' : '3. Ciudad'; ['estado', 'municipio', 'ciudad'].forEach(k => { const b = document.getElementById('loc-tab-' + k); if (b) b.className = k === step ? 'py-2 rounded-xl bg-[#00b14f] text-white' : 'py-2 rounded-xl bg-gray-100 text-gray-500'; }); renderLocationOptions(); }
     function renderLocationOptions() { const q = (document.getElementById('loc-search-input').value || '').toLowerCase(); let opts = locStep === 'estado' ? Object.keys(VZLA_ZONES) : locStep === 'municipio' ? Object.keys(VZLA_ZONES[locSel.estado] || {}) : (VZLA_ZONES[locSel.estado] || {})[locSel.municipio] || []; opts = opts.filter(o => o.toLowerCase().includes(q)); document.getElementById('loc-options-list').innerHTML = opts.map(o => `<button type="button" onclick="pickLocationOpt('${o}')" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-200 text-left text-xs font-bold">${o}</button>`).join('') || '<p class="text-xs text-gray-500 text-center py-4">Sin resultados.</p>'; document.getElementById('loc-save-btn').disabled = !(locSel.estado && locSel.municipio && locSel.ciudad); }
     function pickLocationOpt(val) { if (locStep === 'estado') { locSel.estado = val; locSel.municipio = ''; locSel.ciudad = ''; setLocationStep('municipio'); } else if (locStep === 'municipio') { locSel.municipio = val; locSel.ciudad = ''; setLocationStep('ciudad'); } else { locSel.ciudad = val; renderLocationOptions(); } }
     async function saveDriverLocationZone() { const me = getActiveUser(); if (!me) return; me.estado = locSel.estado; me.municipio = locSel.municipio; me.ciudad = locSel.ciudad; await cloudPatch('users/' + me.id, { estado: locSel.estado, municipio: locSel.municipio, ciudad: locSel.ciudad }); saveLocalOnly(); closeLocationZoneModal(); renderDriverDashboard(); showToast('Zona guardada ✓'); }
@@ -2013,7 +2101,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
     function openDriverReferralsModal() {
       const me = (typeof getActiveUser === 'function' ? getActiveUser() : null) || {}, code = me.referralCode || 'TAXIGO', freeTrips = Number(me.freeCommissionTrips ?? me.viajesInicialesRestantes ?? 30), referralsCount = Number(me.referralsCount ?? 0), meta = (typeof appState !== 'undefined' && appState.appMeta) ? appState.appMeta : {}, appUrl = getCanonicalAppUrl(), shareMsg = formatReferralText(meta.referralMessage, code, appUrl);
       document.getElementById('submodal-title').textContent = '🎁 Referidos 0% Comisión';
-      document.getElementById('submodal-body').innerHTML = `<div class="space-y-3"><div class="bg-[#14171f] text-white rounded-2xl p-4 text-center space-y-1"><p class="text-[11px] text-gray-400">Tu código de referido</p><p id="ref-modal-code" class="text-2xl font-black tracking-widest text-[#27e838] font-mono select-all">${code}</p><div class="flex justify-center gap-4 pt-1 text-[11px] text-gray-300"><span>0% comisión: <strong class="text-white">${freeTrips}</strong></span><span>Referidos: <strong class="text-white">${referralsCount}</strong></span></div></div><input id="ref-modal-link" type="text" readonly value="${appUrl}" class="w-full px-3 py-2 rounded-xl bg-white border border-gray-200 text-xs select-all" /><textarea id="ref-modal-msg" rows="3" class="w-full p-2.5 rounded-xl bg-white border border-gray-200 text-xs">${shareMsg}</textarea><div class="grid grid-cols-2 gap-2"><button type="button" onclick="copyTextBundle('ref-modal-code','ref-modal-link','ref-modal-msg')" class="py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-black">📋 Copiar todo</button><button type="button" onclick="shareTextBundleWhatsapp('ref-modal-code','ref-modal-link','ref-modal-msg')" class="py-3 rounded-2xl bg-emerald-600 text-white text-xs font-black">📲 WhatsApp</button></div></div>`;
+      document.getElementById('submodal-body').innerHTML = `<div class="space-y-3"><div class="bg-[#00b14f] text-white rounded-2xl p-4 text-center space-y-1"><p class="text-[11px] text-emerald-100">Tu código de referido</p><p id="ref-modal-code" class="text-2xl font-black tracking-widest text-white font-mono select-all">${code}</p><div class="flex justify-center gap-4 pt-1 text-[11px] text-emerald-50"><span>0% comisión: <strong class="text-white">${freeTrips}</strong></span><span>Referidos: <strong class="text-white">${referralsCount}</strong></span></div></div><input id="ref-modal-link" type="text" readonly value="${appUrl}" class="w-full px-3 py-2 rounded-xl bg-white border border-gray-200 text-xs select-all" /><textarea id="ref-modal-msg" rows="3" class="w-full p-2.5 rounded-xl bg-white border border-gray-200 text-xs">${shareMsg}</textarea><div class="grid grid-cols-2 gap-2"><button type="button" onclick="copyTextBundle('ref-modal-code','ref-modal-link','ref-modal-msg')" class="py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-black">📋 Copiar todo</button><button type="button" onclick="shareTextBundleWhatsapp('ref-modal-code','ref-modal-link','ref-modal-msg')" class="py-3 rounded-2xl bg-emerald-600 text-white text-xs font-black">📲 WhatsApp</button></div></div>`;
       document.getElementById('driver-submodal').classList.remove('hidden');
     }
     function openVehiclesModal() {
@@ -2036,7 +2124,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
                   <p class="text-[11px] text-gray-500 mt-1">${v.type || 'Moto'} · ${v.color || 'Negro'} · <strong>${v.plate || 'SIN PLACA'}</strong></p>
                 </div>
                 <div class="flex gap-1.5 shrink-0">
-                  <button type="button" onclick="selectActiveDriverVehicle(${idx})" class="w-8 h-8 rounded-full bg-[#14171f] text-white font-black">✓</button>
+                  <button type="button" onclick="selectActiveDriverVehicle(${idx})" class="w-8 h-8 rounded-full bg-[#00b14f] text-white font-black">✓</button>
                   ${vehicles.length > 1 ? `<button type="button" onclick="removeDriverVehicle(${idx})" class="w-8 h-8 rounded-full bg-red-50 text-red-500 font-black">✕</button>` : ''}
                 </div>
               </div>
@@ -2075,9 +2163,9 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       document.getElementById('submodal-title').textContent = 'Centro de Pagos';
       document.getElementById('submodal-body').innerHTML = `
         <div class="space-y-3">
-          <div class="bg-[#14171f] text-white rounded-3xl p-4 flex items-center justify-between">
-            <div><p class="text-[10px] uppercase text-gray-400">Saldo / Comisión</p><p class="text-2xl font-black">$${debt.toFixed(2)}</p></div>
-            <div class="text-right"><p class="text-[10px] text-gray-400">Equivalente</p><p class="text-sm font-black text-[#27e838]">Bs. ${(debt * rate).toFixed(2)}</p></div>
+          <div class="bg-[#00b14f] text-white rounded-3xl p-4 flex items-center justify-between">
+            <div><p class="text-[10px] uppercase text-emerald-100">Saldo / Comisión</p><p class="text-2xl font-black">$${debt.toFixed(2)}</p></div>
+            <div class="text-right"><p class="text-[10px] text-emerald-100">Equivalente</p><p class="text-sm font-black text-white">Bs. ${(debt * rate).toFixed(2)}</p></div>
           </div>
           <div class="ref-card divide-y divide-gray-100 overflow-hidden">
             <button type="button" onclick="copySingleValue('${op.bank || ''}','Banco')" class="w-full px-4 py-3 flex items-center justify-between text-left"><div><p class="text-[10px] text-gray-400 font-bold">BANCO</p><p class="font-black">${op.bank || 'No configurado'}</p></div><span class="text-[#00b14f] font-black">Copiar</span></button>
@@ -2135,7 +2223,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       document.getElementById('ou-modal-body').innerHTML = buildTripDetailCardHtml(t, 'driver');
       document.getElementById('owner-user-modal').classList.remove('hidden');
     }
-    function renderOwnerTrips() { const all = appState.trips || [], prog = all.filter(t => ['searching', 'accepted', 'arrived', 'in_progress'].includes(t.status)), comp = all.filter(t => t.status === 'completed'), canc = all.filter(t => t.status === 'cancelled'); document.getElementById('count-trips-progress').textContent = String(prog.length); document.getElementById('count-trips-completed').textContent = String(comp.length); document.getElementById('count-trips-cancelled').textContent = String(canc.length); const list = currentTripCategory === 'in_progress' ? prog : currentTripCategory === 'completed' ? comp : canc; document.getElementById('owner-trips-list').innerHTML = list.map(t => `<div class="bg-[#161b26] border border-white/10 rounded-2xl p-3 text-xs flex justify-between items-center gap-2"><div class="min-w-0"><p class="font-black truncate">${t.originText || ''} → ${t.destText || ''}</p><p class="text-gray-400">${t.passengerName || 'Pasajero'} · ${t.driverName || 'Sin moto'} · ${t.status}</p></div><div class="flex items-center gap-1.5 shrink-0"><span class="text-[#27e838] font-black">${t.status === 'cancelled' ? 'Sin cargo' : '$' + Number(t.priceUsd || 0).toFixed(2)}</span><button type="button" onclick="openOwnerTripDetailModal('${t.id}')" class="px-2 py-1 rounded-lg bg-[#00b14f]/20 text-[#27e838] font-black">Ver</button><button type="button" onclick="requestProtectedDeleteSingleTrip('${t.id}')" class="px-2 py-1 rounded-lg bg-red-500/20 text-red-400 font-black">🗑️</button></div></div>`).join('') || '<p class="text-xs text-gray-400">Sin viajes.</p>'; }
+    function renderOwnerTrips() { const all = appState.trips || [], prog = all.filter(t => ['searching', 'accepted', 'en_route', 'arrived', 'in_progress'].includes(t.status)), comp = all.filter(t => t.status === 'completed'), canc = all.filter(t => t.status === 'cancelled'); document.getElementById('count-trips-progress').textContent = String(prog.length); document.getElementById('count-trips-completed').textContent = String(comp.length); document.getElementById('count-trips-cancelled').textContent = String(canc.length); const list = currentTripCategory === 'in_progress' ? prog : currentTripCategory === 'completed' ? comp : canc; document.getElementById('owner-trips-list').innerHTML = list.map(t => `<div class="bg-[#161b26] border border-white/10 rounded-2xl p-3 text-xs flex justify-between items-center gap-2"><div class="min-w-0"><p class="font-black truncate">${t.originText || ''} → ${t.destText || ''}</p><p class="text-gray-400">${t.passengerName || 'Pasajero'} · ${t.driverName || 'Sin moto'} · ${t.status}</p></div><div class="flex items-center gap-1.5 shrink-0"><span class="text-[#27e838] font-black">${t.status === 'cancelled' ? 'Sin cargo' : '$' + Number(t.priceUsd || 0).toFixed(2)}</span><button type="button" onclick="openOwnerTripDetailModal('${t.id}')" class="px-2 py-1 rounded-lg bg-[#00b14f]/20 text-[#27e838] font-black">Ver</button><button type="button" onclick="requestProtectedDeleteSingleTrip('${t.id}')" class="px-2 py-1 rounded-lg bg-red-500/20 text-red-400 font-black">🗑️</button></div></div>`).join('') || '<p class="text-xs text-gray-400">Sin viajes.</p>'; }
     function renderOwnerUsers() { const q = (document.getElementById('owner-user-search')?.value || '').toLowerCase(); let users = (appState.users || []).filter(u => u.role !== 'owner'); const activeDrivers = users.filter(u => u.role === 'driver' && u.online !== false && u.approved); document.getElementById('count-active-drivers').textContent = String(activeDrivers.length); if (currentUserFilter === 'active_drivers') users = activeDrivers; else if (currentUserFilter === 'driver') users = users.filter(u => u.role === 'driver'); else if (currentUserFilter === 'passenger') users = users.filter(u => u.role === 'passenger'); if (q) users = users.filter(u => JSON.stringify(u).toLowerCase().includes(q)); document.getElementById('owner-users-list').innerHTML = users.map(u => `<div class="bg-[#161b26] border border-white/10 rounded-2xl p-3 text-xs flex justify-between items-center gap-2"><div class="min-w-0"><p class="font-black truncate">${u.name || 'Usuario'} <span class="text-[10px] ${u.blocked ? 'text-red-400' : u.approved ? 'text-[#27e838]' : 'text-amber-400'}">· ${u.blocked ? 'Bloqueado' : u.approved ? 'Aprobado' : 'Pendiente'}</span></p><p class="text-gray-400">${u.role === 'driver' ? 'Conductor' : 'Pasajero'} · ${u.phone || 'Sin teléfono'}</p></div><button type="button" onclick="openOwnerUserDetail('${u.id}')" class="px-3 py-1.5 rounded-xl bg-[#00b14f] text-white font-black shrink-0">Ver</button></div>`).join('') || '<p class="text-xs text-gray-400">Sin usuarios.</p>'; }
     function openOwnerUserDetail(id) {
       const u = (appState.users || []).find(x => x.id === id); if (!u) return;
@@ -2211,39 +2299,41 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
         callLink.href = phoneClean ? 'tel:' + phoneClean : '#';
         callLink.onclick = phoneClean ? null : (e) => { e.preventDefault(); showToast('Sin teléfono registrado'); };
       }
-      document.getElementById('wa-messages-container').innerHTML = Object.values(th.messages || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0)).map(m => `<div class="px-3 py-2 rounded-2xl bg-[#202c33] text-white text-xs">${m.text}</div>`).join('');
+      document.getElementById('wa-messages-container').innerHTML = Object.values(th.messages || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0)).map(m => `<div class="p-2.5 rounded-xl text-xs max-w-[85%] ${m.fromRole === 'owner' ? 'bg-[#005c4b] ml-auto' : 'bg-[#202c33]'}">${m.text}</div>`).join('');
       document.getElementById('wa-support-modal').classList.remove('hidden');
     }
     function closeWaSupportChat() { activeWaThreadId = null; document.getElementById('wa-support-modal').classList.add('hidden'); }
-    async function sendWaSupportReply(e) { e.preventDefault(); const inp = document.getElementById('wa-reply-input'); if (!inp.value.trim() || !activeWaThreadId) return; const id = 'sup-' + Date.now(); await cloudPut('supportThreads/' + activeWaThreadId + '/messages/' + id, { id, fromRole: 'owner', text: inp.value.trim(), ts: Date.now() }); await cloudPatch('supportThreads/' + activeWaThreadId, { lastMessage: inp.value.trim(), unreadForOwner: false }); inp.value = ''; await syncFromCloud(renderOwnerDashboard); openWaSupportChat(activeWaThreadId); }
-    async function saveManualBcvAndComm() { const bcv = Number(document.getElementById('cfg-bcv-rate').value) || 45, comm = Number(document.getElementById('cfg-commission-pct').value) || 0, delCode = (document.getElementById('cfg-delete-code').value || DEFAULT_DELETE_CODE).trim(); appState.bcvRate = bcv; appState.commissionPct = comm; await cloudPatch('config', { bcvRate: bcv, commissionPct: comm }); await cloudPatch('config/appMeta', { deleteValidationCode: delCode }); renderOwnerDashboard(); showToast('Guardado ✓'); }
-    async function saveLegalTexts() { await cloudPatch('config/appMeta', { mission: document.getElementById('cfg-mission-text').value, vision: document.getElementById('cfg-vision-text').value, terms: document.getElementById('cfg-terms-text').value }); showToast('Guardado ✓'); }
-    async function saveAppShareConfig() { await cloudPatch('config/appMeta', { appUrl: document.getElementById('cfg-app-url').value, referralMessage: document.getElementById('cfg-ref-message').value }); showToast('Guardado ✓'); }
-    async function saveOwnerPaymentData() { await cloudPatch('config/ownerPayment', { bank: document.getElementById('cfg-owner-bank').value, phone: document.getElementById('cfg-owner-phone').value, ci: document.getElementById('cfg-owner-ci').value }); showToast('Guardado ✓'); }
-    function renderOwnerDashboard() { const rate = Number(appState.bcvRate || 45), completed = (appState.trips || []).filter(t => t.status === 'completed'), total = completed.reduce((s, t) => s + Number(t.priceUsd || 0), 0); document.getElementById('header-bcv-status').textContent = `BCV: Bs. ${rate.toFixed(2)}`; document.getElementById('kpi-total-usd').textContent = '$' + total.toFixed(2); document.getElementById('kpi-total-bs').textContent = 'Bs. ' + (total * rate).toFixed(2); renderOwnerTrips(); renderOwnerUsers(); renderOwnerSupportList(); }
-  </script>
+    async function sendWaSupportReply(e) { e.preventDefault(); const inp = document.getElementById('wa-reply-input'); if (!activeWaThreadId || !inp.value.trim()) return; const text = inp.value.trim(), msgId = 'sup-' + Date.now(); await cloudPut('supportThreads/' + activeWaThreadId + '/messages/' + msgId, { id: msgId, fromRole: 'owner', text, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), ts: Date.now() }); inp.value = ''; await syncFromCloud(() => openWaSupportChat(activeWaThreadId)); }
+    async function saveManualBcvAndComm() { const rate = Number(document.getElementById('cfg-bcv-rate').value || 45), comm = Number(document.getElementById('cfg-commission-pct').value || 0), code = (document.getElementById('cfg-delete-code').value || DEFAULT_DELETE_CODE).trim(); appState.bcvRate = rate; appState.commissionPct = comm; appState.appMeta = appState.appMeta || {}; appState.appMeta.deleteValidationCode = code; saveLocalOnly(); await cloudPatch('config', { bcvRate: rate, commissionPct: comm }); await cloudPatch('config/appMeta', { deleteValidationCode: code }); renderOwnerDashboard(); showToast('Guardado ✓'); }
+    async function saveAppShareConfig() { const url = document.getElementById('cfg-app-url').value.trim(), msg = document.getElementById('cfg-ref-message').value.trim(); appState.appMeta = appState.appMeta || {}; appState.appMeta.appUrl = url; appState.appMeta.referralMessage = msg; saveLocalOnly(); await cloudPatch('config/appMeta', { appUrl: url, referralMessage: msg }); showToast('Link y mensaje guardados ✓'); }
+    async function saveOwnerPaymentData() { const op = { bank: document.getElementById('cfg-owner-bank').value.trim(), phone: document.getElementById('cfg-owner-phone').value.trim(), ci: document.getElementById('cfg-owner-ci').value.trim() }; appState.ownerPayment = op; saveLocalOnly(); await cloudPut('config/ownerPayment', op); showToast('Pago Móvil guardado ✓'); }
+    async function saveLegalTexts() { const m = document.getElementById('cfg-mission-text').value.trim(), v = document.getElementById('cfg-vision-text').value.trim(), t = document.getElementById('cfg-terms-text').value.trim(); appState.appMeta = appState.appMeta || {}; appState.appMeta.mission = m; appState.appMeta.vision = v; appState.appMeta.terms = t; saveLocalOnly(); await cloudPatch('config/appMeta', { mission: m, vision: v, terms: t }); showToast('Textos legales guardados ✓'); }
+    function renderOwnerDashboard() {
+      const rate = Number(appState.bcvRate || 45), comm = Number(appState.commissionPct || 0), trips = appState.trips || [], users = (appState.users || []).filter(u => u.role !== 'owner');
+      const totalUsd = trips.filter(t => t.status === 'completed').reduce((s, t) => s + Number(t.priceUsd || 0), 0);
+      const activeDrivers = users.filter(u => u.role === 'driver' && u.approved && u.online !== false).length, totalDrivers = users.filter(u => u.role === 'driver').length;
+      document.getElementById('header-bcv-status').textContent = `BCV: Bs. ${rate.toFixed(2)}`;
+      document.getElementById('kpi-total-usd').textContent = '$' + totalUsd.toFixed(2);
+      document.getElementById('kpi-total-bs').textContent = 'Bs. ' + (totalUsd * rate).toFixed(2);
+      document.getElementById('kpi-comm-pct').textContent = String(comm);
+      document.getElementById('kpi-comm-usd').textContent = '$' + ((totalUsd * comm) / 100).toFixed(2);
+      document.getElementById('kpi-drivers-count').textContent = `🟢 ${activeDrivers} activos / ${totalDrivers}`;
+      document.getElementById('kpi-active-trips').textContent = String(trips.filter(t => ['searching', 'accepted', 'en_route', 'arrived', 'in_progress'].includes(t.status)).length);
+      renderOwnerTrips(); renderOwnerUsers(); renderOwnerSupportList();
+    }
+    if (typeof bootstrapFirebaseApp === 'function') bootstrapFirebaseApp(() => { routeUserScreen(); if (currentUnifiedView === 'owner') renderOwnerDashboard(); else if (currentUnifiedView === 'driver') renderDriverDashboard(); else if (currentUnifiedView === 'passenger') renderPassengerScreen(); });
+    else routeUserScreen();
 
-  <script>
-    if (typeof loadLocalSession === 'function') loadLocalSession();
-    routeUserScreen();
-    if (typeof auth !== 'undefined') {
-      auth.onAuthStateChanged(async user => {
-        if (typeof isAuthFlowBusy !== 'undefined' && isAuthFlowBusy) return;
-        if (!user) { appState.activeUserId = null; appState.viewModeOverride = null; saveLocalOnly(); routeUserScreen(); return; }
-        if (user.uid === OWNER_UID) { appState.activeUserId = OWNER_UID; saveLocalOnly(); showUnifiedView('owner'); syncFromCloud(() => { if (currentUnifiedView === 'owner') renderOwnerDashboard(); }); return; }
-        const remote = await cloudGet('users/' + user.uid);
-        if (remote?.id) { const idx = appState.users.findIndex(u => u.id === user.uid); if (idx >= 0) appState.users[idx] = remote; else appState.users.push(remote); }
-        appState.activeUserId = user.uid; saveLocalOnly(); routeUserScreen();
-        syncFromCloud(() => { if (currentUnifiedView === 'passenger') renderPassengerScreen(); else if (currentUnifiedView === 'driver') renderDriverDashboard(); });
-      });
-    }
-    if (typeof startRealtimeSync === 'function') {
-      startRealtimeSync(() => {
-        if (currentUnifiedView === 'passenger') renderPassengerScreen();
-        else if (currentUnifiedView === 'driver') renderDriverDashboard();
-        else if (currentUnifiedView === 'owner') renderOwnerDashboard();
-      });
-    }
+    // Sincronización automática en tiempo real cada 2.5s
+    setInterval(() => {
+      if (typeof syncFromCloud !== 'function') return;
+      if (currentUnifiedView === 'passenger' || currentUnifiedView === 'driver') {
+        syncFromCloud(() => {
+          if (currentUnifiedView === 'passenger') renderPassengerScreen();
+          if (currentUnifiedView === 'driver') renderDriverDashboard();
+        });
+      }
+    }, 2500);
   </script>
 </body>
 </html>
