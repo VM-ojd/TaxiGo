@@ -554,7 +554,59 @@
       <div class="flex flex-col items-end gap-1">
         <button type="button" id="nav-voice-btn" onclick="toggleNavVoice()" class="w-9 h-9 rounded-xl bg-white/10 text-base">🔊</button>
         <span id="nav-eta-badge" class="text-[10px] font-black text-gray-300">-- min</span>
-      </div>
+         function openDriverReferralsModal() {
+      const me = (typeof getActiveUser === 'function' ? getActiveUser() : null) || {};
+      const code = me.referralCode || 'TAXIGO';
+      const freeTrips = Number(me.freeCommissionTrips ?? 30);
+      const referralsCount = Number(me.referralsCount ?? 0);
+      const meta = (typeof appState !== 'undefined' && appState.appMeta) ? appState.appMeta : {};
+      const appUrl = meta.appUrl || (window.location.origin + window.location.pathname);
+      const baseMsg = meta.referralMessage || 'Únete a TaxiGo con mi código {code} y obtén beneficios en tus primeros viajes.';
+      const shareMsg = baseMsg.replace(/\{code\}/gi, code).replace(/\{url\}/gi, appUrl);
+
+      const modal = document.getElementById('driver-submodal');
+      modal.style.zIndex = '9999';
+      document.getElementById('submodal-title').textContent = '🎁 Referidos 0% Comisión';
+      document.getElementById('submodal-body').innerHTML = `
+        <div class="space-y-3">
+          <div class="bg-[#0d1117] border border-[#00b14f]/40 rounded-2xl p-3.5 text-center space-y-1">
+            <p class="text-[11px] text-gray-400">Tu código de referido</p>
+            <p id="ref-modal-code" class="text-2xl font-black tracking-widest text-[#27e838] font-mono select-all">${code}</p>
+            <div class="flex justify-center gap-4 pt-1 text-[11px] text-gray-300">
+              <span>0% comisión: <strong class="text-white">${freeTrips}</strong></span>
+              <span>Referidos: <strong class="text-white">${referralsCount}</strong></span>
+            </div>
+          </div>
+          <div class="space-y-1">
+            <label class="text-[11px] font-bold text-gray-400">Enlace de la app</label>
+            <input id="ref-modal-link" type="text" readonly value="${appUrl}" class="w-full px-3 py-2 rounded-xl bg-[#0d1117] border border-white/15 text-xs text-white select-all" />
+          </div>
+          <div class="space-y-1">
+            <label class="text-[11px] font-bold text-gray-400">Mensaje para compartir</label>
+            <textarea id="ref-modal-msg" rows="3" class="w-full p-2.5 rounded-xl bg-[#0d1117] border border-white/15 text-xs text-white">${shareMsg}</textarea>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="copyDriverReferralBundle()" class="py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-black">📋 Copiar todo</button>
+            <button type="button" onclick="shareDriverReferralWhatsapp()" class="py-3 rounded-2xl bg-emerald-600 text-white text-xs font-black">📲 WhatsApp</button>
+          </div>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+    function copyDriverReferralBundle() {
+      const code = document.getElementById('ref-modal-code')?.textContent?.trim() || '';
+      const link = document.getElementById('ref-modal-link')?.value?.trim() || '';
+      const msg = document.getElementById('ref-modal-msg')?.value?.trim() || '';
+      const payload = `${msg}\nCódigo: ${code}\nLink: ${link}`.trim();
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(payload).then(() => showToast('Copiado ✓')).catch(() => showToast('Código: ' + code));
+      else showToast('Código: ' + code);
+    }
+    function shareDriverReferralWhatsapp() {
+      const code = document.getElementById('ref-modal-code')?.textContent?.trim() || '';
+      const link = document.getElementById('ref-modal-link')?.value?.trim() || '';
+      const msg = document.getElementById('ref-modal-msg')?.value?.trim() || '';
+      window.open(`https://wa.me/?text=${encodeURIComponent(`${msg}\nCódigo: ${code}\nLink: ${link}`.trim())}`, '_blank');
+    }
     </div>
 
     <button type="button" id="btn-nav-center" onclick="centerDriverGps()" class="hidden fixed bottom-[46vh] left-3 z-25 px-3.5 py-2.5 rounded-2xl bg-[#11161f] border border-white/20 text-xs font-black text-white">▲ Centrar</button>
