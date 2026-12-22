@@ -94,6 +94,17 @@
       background-size: 18px 18px;
     }
 
+    @keyframes taxigoMotoFloat {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-6px) scale(1.02); }
+    }
+    @keyframes taxigoPulseRing {
+      0% { transform: scale(0.85); opacity: 0.65; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+    .tg-moto-float { animation: taxigoMotoFloat 2.2s ease-in-out infinite; }
+    .tg-pulse-ring { animation: taxigoPulseRing 1.8s ease-out infinite; }
+
     html.dark-theme #pas-bottom-sheet,
     html.dark-theme #driver-bottom-sheet {
       background-color: #11161f !important;
@@ -621,6 +632,10 @@
           <span id="inc-payment" class="text-sm font-extrabold">Pago móvil</span>
           <p id="inc-price-usd" class="text-3xl font-black">$1,10</p>
           <p id="inc-price-bs" class="text-[11px] font-bold text-gray-500">Bs. 49.50</p>
+          <div class="pt-1 text-center space-y-1">
+            <p class="text-[11px] font-bold text-gray-500">Tiempo para aceptar</p>
+            <div id="inc-countdown-wrap"></div>
+          </div>
         </div>
         <div class="ref-card px-4 py-3 space-y-2 text-xs">
           <p>🟢 <strong>Desde:</strong> <span id="inc-origin">...</span></p>
@@ -961,6 +976,55 @@
   <script src="tarifas-rutas.js"></script>
 
   <script>
+    function renderTaxiGoFrontMotoSvg() {
+      return `
+        <div class="relative w-36 h-32 mx-auto flex items-center justify-center">
+          <span class="tg-pulse-ring absolute w-24 h-24 rounded-full border-2 border-[#00b14f]/50"></span>
+          <svg viewBox="0 0 160 140" class="tg-moto-float w-32 h-28 relative z-10" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Moto TaxiGo de frente">
+            <ellipse cx="80" cy="126" rx="44" ry="7" fill="#14171f" fill-opacity="0.14"/>
+            <rect x="65" y="88" width="30" height="36" rx="12" fill="#14171f"/>
+            <rect x="71" y="94" width="18" height="24" rx="6" fill="#2b3140"/>
+            <path d="M58 92C58 81 102 81 102 92" stroke="#00b14f" stroke-width="7" stroke-linecap="round"/>
+            <line x1="63" y1="54" x2="67" y2="94" stroke="#9ca3af" stroke-width="5" stroke-linecap="round"/>
+            <line x1="97" y1="54" x2="93" y2="94" stroke="#9ca3af" stroke-width="5" stroke-linecap="round"/>
+            <path d="M24 44L56 50H104L136 44" stroke="#14171f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="18" y="39" width="14" height="10" rx="4" fill="#00b14f"/>
+            <rect x="128" y="39" width="14" height="10" rx="4" fill="#00b14f"/>
+            <path d="M36 45L26 24M124 45L134 24" stroke="#14171f" stroke-width="3.5" stroke-linecap="round"/>
+            <ellipse cx="24" cy="21" rx="9" ry="6" fill="#14171f"/>
+            <ellipse cx="136" cy="21" rx="9" ry="6" fill="#14171f"/>
+            <path d="M54 44C54 27 106 27 106 44L100 78H60L54 44Z" fill="#14171f"/>
+            <circle cx="80" cy="60" r="16" fill="#00b14f"/>
+            <circle cx="80" cy="60" r="10" fill="#eafff2"/>
+            <rect x="44" y="64" width="11" height="7" rx="3" fill="#f59e0b"/>
+            <rect x="105" y="64" width="11" height="7" rx="3" fill="#f59e0b"/>
+          </svg>
+        </div>
+      `;
+    }
+
+    function renderIncomingCountdownRing(secondsLeft, totalSeconds = 7) {
+      const safeTotal = Math.max(1, totalSeconds);
+      const safeLeft = Math.max(0, Math.min(safeTotal, secondsLeft));
+      const pct = safeLeft / safeTotal;
+      const r = 26;
+      const circ = 2 * Math.PI * r;
+      const offset = circ * (1 - pct);
+      return `
+        <div class="relative w-20 h-20 mx-auto flex items-center justify-center">
+          <svg class="w-20 h-20 -rotate-90" viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="${r}" stroke="#e5e7eb" stroke-width="5" fill="none"/>
+            <circle cx="32" cy="32" r="${r}" stroke="#14171f" stroke-width="5" fill="none"
+              stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"/>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center leading-none">
+            <span id="inc-countdown-num" class="text-lg font-black text-gray-900">${safeLeft}</span>
+            <span class="text-[10px] font-bold text-gray-500">seg</span>
+          </div>
+        </div>
+      `;
+    }
+
     let currentUnifiedView = 'auth', pasMapInitialized = false, driverMapInitialized = false;
     function showUnifiedView(viewName) {
       currentUnifiedView = viewName;
@@ -1248,7 +1312,34 @@
       pasOriginMarker?.setLngLat([originCoords.lng, originCoords.lat]);
       pasDestMarker?.setLngLat([destCoords.lng, destCoords.lat]);
       recalcPasQuoteAndRoute();
-      actView.innerHTML = `<div class="space-y-2"><p class="text-xs font-black">Estado: ${activeTrip.status} · $${Number(activeTrip.priceUsd).toFixed(2)}</p><div class="flex gap-2"><button type="button" onclick="openPasPagoMovilModal()" class="flex-1 py-2.5 rounded-xl bg-[#00b14f] text-white text-xs font-black">📲 Pago Móvil</button><button type="button" onclick="openPasChat('${activeTrip.id}')" class="ref-dark-cta px-4 py-2.5 rounded-xl text-xs font-black">💬 Chat</button></div><button type="button" onclick="cancelPassengerTrip('${activeTrip.id}')" class="w-full text-center text-xs text-red-500 font-bold">Cancelar</button></div>`;
+      if (activeTrip.status === 'searching') {
+        actView.innerHTML = `
+          <div class="py-2 text-center space-y-3">
+            <h3 class="text-lg font-black text-gray-900">Buscando conductores</h3>
+            ${renderTaxiGoFrontMotoSvg()}
+            <p class="text-xs text-gray-500 font-bold">
+              ${activeTrip.serviceType || 'Moto'} · $${Number(activeTrip.priceUsd || 0).toFixed(2)} · ${activeTrip.paymentMethod || 'Pago Móvil'}
+            </p>
+            <button type="button" onclick="cancelPassengerTrip('${activeTrip.id}')" class="ref-dark-cta w-full py-3.5 rounded-2xl text-sm font-black">
+              Cancelar solicitud
+            </button>
+          </div>
+        `;
+        return;
+      }
+      actView.innerHTML = `
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-black text-gray-900">Motorizado: ${activeTrip.driverName || 'Asignado'}</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-[#00b14f]/15 text-[#00b14f] font-black">$${Number(activeTrip.priceUsd || 0).toFixed(2)}</span>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="openPasPagoMovilModal()" class="flex-1 py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-black">📲 Pago Móvil</button>
+            <button type="button" onclick="openPasChat('${activeTrip.id}')" class="ref-dark-cta px-4 py-3 rounded-2xl text-xs font-black">💬 Chat</button>
+          </div>
+          <button type="button" onclick="cancelPassengerTrip('${activeTrip.id}')" class="w-full text-center text-xs text-red-500 font-bold pt-1">Cancelar viaje</button>
+        </div>
+      `;
     }
     async function cancelPassengerTrip(id) { await cloudPatch('trips/' + id, { status: 'cancelled' }); await syncFromCloud(renderPassengerScreen); }
     function openPasChat(id) { pasOpenChatTripId = id; document.getElementById('pas-chat-modal').classList.remove('hidden'); }
@@ -1335,7 +1426,44 @@
     function focusMapRouteOrDriver() { window.open(`https://www.google.com/maps/search/?api=1&query=${driverCoords.lat},${driverCoords.lng}`, '_blank'); }
     function centerDriverGps() { navigator.geolocation?.getCurrentPosition(p => { driverCoords = { lat: p.coords.latitude, lng: p.coords.longitude }; myMarker?.setLngLat([driverCoords.lng, driverCoords.lat]); driverMap?.easeTo({ center: [driverCoords.lng, driverCoords.lat], zoom: 15, pitch: 0, bearing: 0 }); }); }
     function toggleNavVoice() { navVoiceEnabled = !navVoiceEnabled; const btn = document.getElementById('nav-voice-btn'); if (btn) btn.textContent = navVoiceEnabled ? '🔊' : '🔇'; if (!navVoiceEnabled && typeof window.speechSynthesis !== 'undefined') window.speechSynthesis.cancel(); showToast(navVoiceEnabled ? 'Guía de voz activada' : 'Guía de voz silenciada'); }
-    function dismissIncomingRide() { clearInterval(incomingTimer); if (incomingRide) ignoredRideIds.add(incomingRide.id); incomingRide = null; document.getElementById('incoming-ride-sheet').classList.add('hidden'); }
+    function showIncomingRide(trip, totalSeconds = 7) {
+      if (!trip || (incomingRide && incomingRide.id === trip.id)) return;
+      incomingRide = trip;
+      let secondsLeft = totalSeconds;
+
+      const nameEl = document.getElementById('inc-passenger-name');
+      const priceUsdEl = document.getElementById('inc-price-usd');
+      const priceBsEl = document.getElementById('inc-price-bs');
+      const payEl = document.getElementById('inc-payment');
+      const srvEl = document.getElementById('inc-service-tag');
+      const originEl = document.getElementById('inc-origin');
+      const destEl = document.getElementById('inc-dest');
+
+      if (nameEl) nameEl.textContent = trip.passengerName || 'Pasajero';
+      const usd = Number(trip.priceUsd || 0);
+      const rate = Number(appState.bcvRate || 45);
+      if (priceUsdEl) priceUsdEl.textContent = '$' + usd.toFixed(2);
+      if (priceBsEl) priceBsEl.textContent = 'Bs. ' + (usd * rate).toFixed(2);
+      if (payEl) payEl.textContent = trip.paymentMethod || 'Pago móvil';
+      if (srvEl) srvEl.textContent = trip.serviceType === 'Envío' ? '📦 Envío Moto' : '🏍️ Moto Rider';
+      if (originEl) originEl.textContent = trip.originText || '';
+      if (destEl) destEl.textContent = trip.destText || '';
+
+      const wrap = document.getElementById('inc-countdown-wrap');
+      if (wrap) wrap.innerHTML = renderIncomingCountdownRing(secondsLeft, totalSeconds);
+
+      document.getElementById('incoming-ride-sheet')?.classList.remove('hidden');
+
+      clearInterval(incomingTimer);
+      incomingTimer = setInterval(() => {
+        secondsLeft--;
+        if (wrap) wrap.innerHTML = renderIncomingCountdownRing(secondsLeft, totalSeconds);
+        if (secondsLeft <= 0) {
+          dismissIncomingRide();
+        }
+      }, 1000);
+    }
+    function dismissIncomingRide() { clearInterval(incomingTimer); incomingTimer = null; if (incomingRide) ignoredRideIds.add(incomingRide.id); incomingRide = null; document.getElementById('incoming-ride-sheet').classList.add('hidden'); }
     async function acceptIncomingRideNow() { if (!incomingRide) return; const id = incomingRide.id; dismissIncomingRide(); await acceptDriverTrip(id); }
     function dismissPaymentProofModal() { document.getElementById('payment-proof-modal').classList.add('hidden'); }
     async function confirmPaymentProofReceived() { if (!currentActiveTripRef) return; await cloudPatch('trips/' + currentActiveTripRef.id, { paymentConfirmedByDriver: true }); dismissPaymentProofModal(); await syncFromCloud(renderDriverDashboard); }
@@ -1369,6 +1497,10 @@
         document.getElementById('nav-banner')?.classList.add('hidden');
         const pending = (appState.trips || []).filter(t => t.status === 'searching');
         document.getElementById('expanded-pending-list').innerHTML = pending.map(t => `<div class="ref-card p-3 flex justify-between items-center text-xs"><span class="truncate">${t.originText} → ${t.destText}</span><button type="button" onclick="acceptDriverTrip('${t.id}')" class="px-3 py-1.5 rounded-xl bg-[#00b14f] text-white font-black">Tomar</button></div>`).join('') || '';
+        if (isOnline && !incomingRide) {
+          const nextUnseen = pending.find(t => !ignoredRideIds.has(t.id));
+          if (nextUnseen) showIncomingRide(nextUnseen, 7);
+        }
       }
     }
     async function toggleDriverOnline() { const me = getActiveUser(); if (!me) return; me.online = me.online === false; await cloudPatch('users/' + me.id, { online: me.online }); renderDriverDashboard(); }
@@ -1510,10 +1642,76 @@
     async function toggleApproveUser(id, approved) { await cloudPatch('users/' + id, { approved }); document.getElementById('owner-user-modal').classList.add('hidden'); await syncFromCloud(renderOwnerDashboard); }
     async function toggleBlockUser(id, blocked) { await cloudPatch('users/' + id, { blocked }); document.getElementById('owner-user-modal').classList.add('hidden'); await syncFromCloud(renderOwnerDashboard); }
     function requestDeleteUser(id) { openSecurityDeleteModal('¿Eliminar este usuario definitivamente?', async () => { await cloudDelete('users/' + id); document.getElementById('owner-user-modal').classList.add('hidden'); await syncFromCloud(renderOwnerDashboard); }); }
+
+    function renderHourlySurchargesEditor() {
+      const listEl = document.getElementById('hourly-surcharges-list');
+      if (!listEl) return;
+      if (!hourlySurchargesState.length) {
+        listEl.innerHTML = '<p class="text-xs text-gray-400 text-center py-3">Sin franjas. Toca "+ Agregar Franja".</p>';
+        return;
+      }
+      listEl.innerHTML = hourlySurchargesState.map((h, i) => `
+        <div class="bg-black/30 border border-white/10 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center gap-2">
+            <input type="text" value="${(h.label || '').replace(/"/g, '&quot;')}" onchange="updateHourlySurcharge(${i},'label',this.value)" placeholder="Nombre de la franja" class="flex-1 px-2.5 py-2 rounded-xl bg-white/10 border border-white/15 text-xs text-white font-bold" />
+            <button type="button" onclick="removeHourlySurchargeRow(${i})" class="px-2.5 py-2 rounded-xl bg-red-500/20 text-red-400 text-xs font-black">🗑️</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="text-[10px] text-gray-400">Inicio (h)
+              <input type="number" min="0" max="23" value="${h.startHour ?? 0}" onchange="updateHourlySurcharge(${i},'startHour',Number(this.value))" class="mt-1 w-full px-2 py-1.5 rounded-lg bg-white/10 border border-white/15 text-xs text-white" />
+            </label>
+            <label class="text-[10px] text-gray-400">Fin (h)
+              <input type="number" min="0" max="23" value="${h.endHour ?? 0}" onchange="updateHourlySurcharge(${i},'endHour',Number(this.value))" class="mt-1 w-full px-2 py-1.5 rounded-lg bg-white/10 border border-white/15 text-xs text-white" />
+            </label>
+            <label class="text-[10px] text-gray-400">Recargo (%)
+              <input type="number" min="0" max="200" step="1" value="${h.percent ?? 0}" onchange="updateHourlySurcharge(${i},'percent',Number(this.value))" class="mt-1 w-full px-2 py-1.5 rounded-lg bg-white/10 border border-white/15 text-xs text-[#27e838] font-black" />
+            </label>
+          </div>
+        </div>
+      `).join('');
+    }
+    function updateHourlySurcharge(idx, field, val) {
+      if (!hourlySurchargesState[idx]) return;
+      hourlySurchargesState[idx][field] = val;
+    }
+    function addHourlySurchargeRow() {
+      hourlySurchargesState.push({ label: 'Nueva Franja', startHour: 18, endHour: 21, percent: 20 });
+      renderHourlySurchargesEditor();
+    }
+    function removeHourlySurchargeRow(idx) {
+      hourlySurchargesState.splice(idx, 1);
+      renderHourlySurchargesEditor();
+    }
+    async function saveHourlySurcharges() {
+      const clean = hourlySurchargesState.map(h => ({
+        label: (h.label || 'Franja').trim(),
+        startHour: Math.max(0, Math.min(23, Number(h.startHour) || 0)),
+        endHour: Math.max(0, Math.min(23, Number(h.endHour) || 0)),
+        percent: Math.max(0, Number(h.percent) || 0)
+      }));
+      hourlySurchargesState = clean;
+      appState.appMeta = appState.appMeta || {};
+      appState.appMeta.hourlySurcharges = clean;
+      saveLocalOnly();
+      await cloudPatch('config/appMeta', { hourlySurcharges: clean });
+      renderHourlySurchargesEditor();
+      showToast('Recargos guardados ✓');
+    }
+
     function openOwnerSettingModal(type) {
       const m = appState.appMeta || {}, op = appState.ownerPayment || {}, title = document.getElementById('os-modal-title'), body = document.getElementById('os-modal-body');
       if (type === 'bcv') { title.textContent = '💵 Tasa BCV, Comisión y Código'; body.innerHTML = `<div class="space-y-3"><button type="button" onclick="fetchAutomaticBcvRate(true)" class="w-full py-2.5 rounded-xl bg-[#00b14f] text-white font-black">🔄 Sincronizar BCV Hoy</button><div><label class="block text-[11px] font-bold text-gray-400 mb-1">Tasa BCV (Bs. por USD)</label><input type="number" step="0.01" id="cfg-bcv-rate" value="${appState.bcvRate || 45}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /></div><div><label class="block text-[11px] font-bold text-gray-400 mb-1">Porcentaje de comisión (%)</label><input type="number" step="0.5" id="cfg-commission-pct" value="${appState.commissionPct || 0}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /></div><div><label class="block text-[11px] font-bold text-amber-400 mb-1">Clave de seguridad para borrar</label><input type="text" id="cfg-delete-code" value="${m.deleteValidationCode || DEFAULT_DELETE_CODE}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-amber-500/40" /></div><button type="button" onclick="saveManualBcvAndComm()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar</button></div>`; }
-      else if (type === 'surcharges') { hourlySurchargesState = Array.isArray(m.hourlySurcharges) ? [...m.hourlySurcharges] : []; title.textContent = '⏰ Recargos por Hora'; body.innerHTML = `<div class="space-y-2.5"><button type="button" onclick="addHourlySurchargeRow()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 font-black">+ Agregar Franja</button><div id="hourly-surcharges-list" class="space-y-2">${hourlySurchargesState.map(h => `<div class="bg-black/20 p-2 rounded-xl">${h.label} (${h.startHour}h-${h.endHour}h): +${h.percent}%</div>`).join('')}</div><button type="button" onclick="saveHourlySurcharges()" class="w-full py-3 rounded-xl bg-amber-500 text-black font-black">Guardar Recargos</button></div>`; }
+      else if (type === 'surcharges') {
+        hourlySurchargesState = Array.isArray(m.hourlySurcharges) ? m.hourlySurcharges.map(h => ({ ...h })) : [];
+        title.textContent = '⏰ Recargos por Hora';
+        body.innerHTML = `
+          <div class="space-y-3">
+            <button type="button" onclick="addHourlySurchargeRow()" class="w-full py-2.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 font-black">+ Agregar Franja</button>
+            <div id="hourly-surcharges-list" class="space-y-2"></div>
+            <button type="button" onclick="saveHourlySurcharges()" class="w-full py-3 rounded-xl bg-amber-500 text-black font-black">Guardar Recargos</button>
+          </div>`;
+        renderHourlySurchargesEditor();
+      }
       else if (type === 'referrals') { title.textContent = '🔗 Link de la App y Referidos'; body.innerHTML = `<div class="space-y-2.5"><label class="block text-[11px] font-bold text-gray-400">URL de la aplicación</label><input type="url" id="cfg-app-url" value="${getCanonicalAppUrl()}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><label class="block text-[11px] font-bold text-gray-400">Mensaje de referido ({CODIGO} y {LINK})</label><textarea id="cfg-ref-message" rows="3" class="w-full p-3 rounded-xl bg-black/20 border border-white/15">${m.referralMessage || '¡Descarga TaxiGo! Usa mi código {CODIGO} al registrarte para obtener beneficios en tus primeros viajes: {LINK}'}</textarea><button type="button" onclick="saveAppShareConfig()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar</button></div>`; }
       else if (type === 'pagomovil') { title.textContent = '📲 Pago Móvil Oficial TaxiGo'; body.innerHTML = `<div class="space-y-2.5"><input type="text" id="cfg-owner-bank" value="${op.bank || ''}" placeholder="Banco" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><input type="tel" id="cfg-owner-phone" value="${op.phone || ''}" placeholder="Teléfono" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><input type="text" id="cfg-owner-ci" value="${op.ci || ''}" placeholder="Cédula/RIF" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><button type="button" onclick="saveOwnerPaymentData()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar Pago Móvil</button></div>`; }
       else if (type === 'legal') { title.textContent = '📄 Términos, Misión y Visión'; body.innerHTML = `<div class="space-y-3"><div class="flex gap-2"><button type="button" onclick="openTermsPublicModal('mission')" class="flex-1 py-2 rounded-xl bg-[#00b14f]/20 text-[#27e838] font-black">Ver Misión y Visión</button><button type="button" onclick="openTermsPublicModal('terms')" class="flex-1 py-2 rounded-xl bg-white/10 font-black">Ver Términos</button></div><div><label class="block text-[11px] font-bold text-[#27e838] mb-1">Misión</label><textarea id="cfg-mission-text" rows="5" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.mission || ''}</textarea></div><div><label class="block text-[11px] font-bold text-amber-400 mb-1">Visión</label><textarea id="cfg-vision-text" rows="5" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.vision || ''}</textarea></div><div><label class="block text-[11px] font-bold text-gray-300 mb-1">Términos y Condiciones</label><textarea id="cfg-terms-text" rows="8" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.terms || ''}</textarea></div><button type="button" onclick="saveLegalTexts()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar Textos</button></div>`; }
@@ -1523,8 +1721,6 @@
     function openWaSupportChat(uid) { activeWaThreadId = uid; const th = (appState.supportThreads || {})[uid]; if (!th) return; document.getElementById('wa-peer-name').textContent = th.userInfo?.name || 'Usuario'; document.getElementById('wa-messages-container').innerHTML = Object.values(th.messages || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0)).map(m => `<div class="px-3 py-2 rounded-2xl bg-[#202c33] text-white text-xs">${m.text}</div>`).join(''); document.getElementById('wa-support-modal').classList.remove('hidden'); }
     function closeWaSupportChat() { activeWaThreadId = null; document.getElementById('wa-support-modal').classList.add('hidden'); }
     async function sendWaSupportReply(e) { e.preventDefault(); const inp = document.getElementById('wa-reply-input'); if (!inp.value.trim() || !activeWaThreadId) return; const id = 'sup-' + Date.now(); await cloudPut('supportThreads/' + activeWaThreadId + '/messages/' + id, { id, fromRole: 'owner', text: inp.value.trim(), ts: Date.now() }); await cloudPatch('supportThreads/' + activeWaThreadId, { lastMessage: inp.value.trim(), unreadForOwner: false }); inp.value = ''; await syncFromCloud(renderOwnerDashboard); openWaSupportChat(activeWaThreadId); }
-    function addHourlySurchargeRow() { hourlySurchargesState.push({ label: 'Recargo Nocturno', startHour: 20, endHour: 5, percent: 20 }); document.getElementById('hourly-surcharges-list').innerHTML = hourlySurchargesState.map(h => `<div class="bg-black/20 p-2 rounded-xl">${h.label} (${h.startHour}h-${h.endHour}h): +${h.percent}%</div>`).join(''); }
-    async function saveHourlySurcharges() { await cloudPatch('config/appMeta', { hourlySurcharges: hourlySurchargesState }); showToast('Guardado ✓'); }
     async function saveManualBcvAndComm() { const bcv = Number(document.getElementById('cfg-bcv-rate').value) || 45, comm = Number(document.getElementById('cfg-commission-pct').value) || 0, delCode = (document.getElementById('cfg-delete-code').value || DEFAULT_DELETE_CODE).trim(); appState.bcvRate = bcv; appState.commissionPct = comm; await cloudPatch('config', { bcvRate: bcv, commissionPct: comm }); await cloudPatch('config/appMeta', { deleteValidationCode: delCode }); renderOwnerDashboard(); showToast('Guardado ✓'); }
     async function saveLegalTexts() { await cloudPatch('config/appMeta', { mission: document.getElementById('cfg-mission-text').value, vision: document.getElementById('cfg-vision-text').value, terms: document.getElementById('cfg-terms-text').value }); showToast('Guardado ✓'); }
     async function saveAppShareConfig() { await cloudPatch('config/appMeta', { appUrl: document.getElementById('cfg-app-url').value, referralMessage: document.getElementById('cfg-ref-message').value }); showToast('Guardado ✓'); }
