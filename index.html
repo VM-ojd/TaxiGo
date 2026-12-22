@@ -84,6 +84,17 @@
       background-color: #f4f5f7 !important;
       color: #111827 !important;
     }
+    html.light-theme #driver-bottom-sheet #sheet-idle-view .bg-\[\#171e2b\],
+    html.light-theme #driver-bottom-sheet #sheet-active-trip-view .bg-\[\#171e2b\] {
+      background-color: #ffffff !important;
+      color: #111827 !important;
+      border: 1px solid #e5e7eb !important;
+    }
+    html.light-theme #driver-bottom-sheet .text-gray-400,
+    html.light-theme #driver-bottom-sheet .text-gray-300,
+    html.light-theme #drv-sheet-state-hint {
+      color: #4b5563 !important;
+    }
     html.light-theme #account-drawer .sticky,
     html.light-theme #account-drawer .bg-\[\#161b26\],
     html.light-theme #pas-account-drawer .bg-\[\#161a2b\],
@@ -116,6 +127,25 @@
     html.light-theme #driver-cta-btn .text-gray-300 {
       color: #ffffff !important;
     }
+    html.light-theme #driver-submodal .bg-\[\#0d1117\],
+    html.light-theme #pas-account-submodal .bg-black\/20,
+    html.light-theme #owner-user-modal .bg-black\/20,
+    html.light-theme #owner-settings-modal .bg-black\/20 {
+      background-color: #f3f4f6 !important;
+      color: #111827 !important;
+      border-color: #d1d5db !important;
+    }
+    html.light-theme #driver-submodal input,
+    html.light-theme #driver-submodal textarea,
+    html.light-theme #owner-settings-modal input,
+    html.light-theme #owner-settings-modal textarea {
+      color: #111827 !important;
+    }
+    html.light-theme #account-drawer [id^="theme-btn-"],
+    html.light-theme #pas-account-drawer [id^="pas-theme-btn-"] {
+      background-color: #e5e7eb !important;
+      color: #111827 !important;
+    }
   </style>
 
   <script>
@@ -141,6 +171,7 @@
         pasMap.setStyle(getPasMapStyle(useLight));
         pasMap.once('styledata', () => {
           ensurePasRouteLayer();
+          if (typeof renderPasRouteGeometry === 'function') renderPasRouteGeometry();
         });
       }
       if (typeof switchDriverMapTheme === 'function') switchDriverMapTheme(useLight);
@@ -471,7 +502,8 @@
         <div class="bg-[#161a2b] rounded-3xl divide-y divide-white/5 overflow-hidden">
           <button type="button" onclick="openPasSettingsModal()" class="w-full px-4 py-4 flex justify-between text-left"><span class="text-sm font-black">Ajustes</span><span>›</span></button>
           <button type="button" onclick="openPasSupportModal()" class="w-full px-4 py-4 flex justify-between text-left"><span class="text-sm font-black">Soporte técnico</span><span>›</span></button>
-          <button type="button" onclick="openPasTermsModal()" class="w-full px-4 py-4 flex justify-between text-left"><span class="text-sm font-black">Términos y condiciones</span><span>›</span></button>
+          <button type="button" onclick="openTermsPublicModal('terms')" class="w-full px-4 py-4 flex justify-between text-left"><span class="text-sm font-black">Términos y condiciones</span><span>›</span></button>
+          <button type="button" onclick="openTermsPublicModal('mission')" class="w-full px-4 py-4 flex justify-between text-left"><span class="text-sm font-black">Misión y visión</span><span>›</span></button>
         </div>
         <div class="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-black/20 border border-white/10">
           <button type="button" id="pas-theme-btn-light" onclick="applyTaxiGoTheme('light')" class="py-2.5 rounded-xl text-xs font-bold">Claro</button>
@@ -665,7 +697,7 @@
           <button type="button" onclick="openLocationZoneModal()" class="w-full px-4 py-3.5 text-left"><p class="font-black">📍 Zona de Trabajo</p><p id="acc-location-sub" class="text-[11px] text-[#27e838]">Elegir estado y ciudad</p></button>
           <button type="button" onclick="openProfileSettingsModal()" class="w-full px-4 py-3.5 text-left"><p class="font-black">📲 Mi Pago Móvil</p><p id="acc-pm-sub" class="text-[11px] text-[#27e838]">Configurar</p></button>
           <button type="button" onclick="openDriverReferralsModal()" class="w-full px-4 py-3.5 text-left"><p class="font-black">🎁 Referidos 0% Comisión</p><p id="acc-ref-sub" class="text-[11px] text-[#27e838]">30 viajes iniciales</p></button>
-          <button type="button" onclick="openVehiclesModal()" class="w-full px-4 py-3.5 text-left"><p class="font-black">🏍️ Mi Moto</p><p id="acc-vehicle-sub" class="text-[11px] text-gray-400">Placa y modelo</p></button>
+          <button type="button" onclick="openVehiclesModal()" class="w-full px-4 py-3.5 text-left"><p class="font-black">🏍️ Mis Vehículos</p><p id="acc-vehicle-sub" class="text-[11px] text-gray-400">Placa y modelo</p></button>
           <button type="button" onclick="openPaymentsModal()" class="w-full px-4 py-3.5 text-left"><p class="font-black">💳 Liquidación</p><p id="acc-debt-sub" class="text-[11px] text-gray-400">$0.00</p></button>
           <button type="button" onclick="openHistoryScreen()" class="w-full px-4 py-3.5 text-left"><p class="font-black">📋 Historial</p><p id="acc-history-sub" class="text-[11px] text-gray-400">0 carreras</p></button>
           <button type="button" onclick="openDriverSupportModal()" class="w-full px-4 py-3.5 text-left"><p class="font-black">🎧 Soporte</p></button>
@@ -911,10 +943,23 @@
         </div>
       </div>
     </div>
+
+    <!-- VISTA COMPLETA LEGAL / MISIÓN / VISIÓN -->
+    <div id="legal-full-screen" class="hidden fixed inset-0 z-[95] bg-[#0d1117] text-white flex flex-col">
+      <div class="sticky top-0 bg-[#11161f] border-b border-white/10 px-4 py-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="closeLegalFullScreen()" class="w-9 h-9 rounded-xl bg-white/10 font-black">←</button>
+          <h2 id="legal-full-title" class="text-sm font-black">Documento</h2>
+        </div>
+        <span id="legal-full-badge" class="px-2.5 py-1 rounded-full bg-[#00b14f]/20 text-[#27e838] text-[10px] font-black">TaxiGo</span>
+      </div>
+      <div id="legal-full-body" class="flex-1 overflow-y-auto p-5 max-w-2xl w-full mx-auto text-sm leading-relaxed whitespace-pre-line"></div>
+    </div>
   </section>
 
   <script src="firebase-core.js"></script>
   <script src="tarifas-rutas.js"></script>
+
   <script>
     let currentUnifiedView = 'auth', pasMapInitialized = false, driverMapInitialized = false;
     function showUnifiedView(viewName) {
@@ -1003,7 +1048,9 @@
         const [cedulaImg, selfieImg] = await Promise.all([fileToCompressedDataUrl(cedulaFile, 440, 0.6), fileToCompressedDataUrl(selfieFile, 360, 0.6)]);
         const cred = await auth.createUserWithEmailAndPassword(email, pass), uid = cred.user.uid;
         const myRefCode = (name.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 4) || 'TG') + String(uid).slice(-4).toUpperCase();
-        const newUser = { id: uid, role, name, email, phone, cedula: cedulaNum, cedulaImg, selfieImg, approved: false, blocked: false, online: true, vehicleType: role === 'driver' ? 'Moto' : '', vehicleModel: document.getElementById('reg-vehicle-model').value.trim(), plate: document.getElementById('reg-plate').value.trim().toUpperCase(), referralCode: myRefCode, referredByCode: refCodeUsed, referralsCount: 0, discountTripsRemaining: (role === 'passenger' && refCodeUsed) ? 1 : 0, freeCommissionTrips: role === 'driver' ? 30 : 0, tripsCount: 0, earnedUsd: 0, debtUsd: 0, createdAt: new Date().toLocaleString() };
+        const vehModel = document.getElementById('reg-vehicle-model').value.trim(), vehPlate = document.getElementById('reg-plate').value.trim().toUpperCase();
+        const vehicles = role === 'driver' && (vehModel || vehPlate) ? [{ id: 'veh-' + Date.now(), type: 'Moto', model: vehModel || 'Moto', plate: vehPlate || 'SIN PLACA' }] : [];
+        const newUser = { id: uid, role, name, email, phone, cedula: cedulaNum, cedulaImg, selfieImg, approved: false, blocked: false, online: true, vehicleType: role === 'driver' ? 'Moto' : '', vehicleModel: vehModel, plate: vehPlate, vehicles, referralCode: myRefCode, referredByCode: refCodeUsed, referralsCount: 0, discountTripsRemaining: (role === 'passenger' && refCodeUsed) ? 1 : 0, freeCommissionTrips: role === 'driver' ? 30 : 0, tripsCount: 0, earnedUsd: 0, debtUsd: 0, createdAt: new Date().toLocaleString() };
         await cloudPut('users/' + uid, newUser); appState.users.push(newUser); appState.activeUserId = uid; saveLocalOnly(); routeUserScreen();
       } catch (err) { showToast(err.message || 'Error al registrar'); } finally { isAuthFlowBusy = false; btn.disabled = false; }
     }
@@ -1022,18 +1069,63 @@
       document.getElementById('public-support-modal').classList.add('hidden'); showToast('✅ Mensaje enviado al Dueño');
     }
     function openTermsPublicModal(mode) {
-      const meta = appState.appMeta || {}, txt = mode === 'mission' ? (meta.mission || meta.vision || '') : (meta.terms || '');
-      document.getElementById('pas-submodal-title').textContent = mode === 'mission' ? 'Misión y Visión' : 'Términos y Condiciones';
-      document.getElementById('pas-submodal-body').innerHTML = `<p class="whitespace-pre-line">${txt || 'Sin texto configurado.'}</p>`;
-      document.getElementById('pas-account-submodal').classList.remove('hidden');
+      const meta = appState.appMeta || {};
+      const title = document.getElementById('legal-full-title');
+      const badge = document.getElementById('legal-full-badge');
+      const body = document.getElementById('legal-full-body');
+      if (mode === 'mission') {
+        title.textContent = 'Misión y Visión';
+        badge.textContent = 'Institucional';
+        const parts = [];
+        if (meta.mission) parts.push('MISIÓN\n' + meta.mission);
+        if (meta.vision) parts.push('VISIÓN\n' + meta.vision);
+        body.textContent = parts.join('\n\n') || 'Sin misión ni visión configuradas.';
+      } else {
+        title.textContent = 'Términos y Condiciones';
+        badge.textContent = 'Legal';
+        body.textContent = meta.terms || 'Sin términos configurados.';
+      }
+      document.getElementById('legal-full-screen').classList.remove('hidden');
+    }
+    function closeLegalFullScreen() {
+      document.getElementById('legal-full-screen').classList.add('hidden');
+    }
+    function formatReferralText(template, code, appUrl) {
+      const fallback = '¡Descarga TaxiGo! Usa mi código {CODIGO} al registrarte para obtener beneficios en tus primeros viajes: {LINK}';
+      return (template || fallback)
+        .replace(/\{codigo\}/gi, code)
+        .replace(/\{code\}/gi, code)
+        .replace(/\{link\}/gi, appUrl)
+        .replace(/\{url\}/gi, appUrl);
+    }
+    function getCanonicalAppUrl() {
+      const metaUrl = (appState?.appMeta?.appUrl || '').trim();
+      if (metaUrl && !metaUrl.includes('play.google.com/store/apps/details?id=io.gith')) return metaUrl;
+      return window.location.origin + window.location.pathname;
     }
   </script>
 
   <script>
-    let pasMap, pasOriginMarker, pasDestMarker, pasMapReady = false, originCoords = { lat: 9.9547, lng: -71.1389 }, destCoords = { lat: 9.9612, lng: -71.1315 }, mapTapTarget = 'dest', selectedService = 'Moto', estimatedKm = 1.5, estimatedUsd = 1.10, pasWizardStep = 1, pasOpenChatTripId = null, pasRatingTripId = null, pasSelectedStars = 5, addrSearchTimer = null, isSubmittingTrip = false, selectedProofDataUrl = '';
+    let pasMap, pasOriginMarker, pasDestMarker, pasMapReady = false, originCoords = { lat: 9.9547, lng: -71.1389 }, destCoords = { lat: 9.9612, lng: -71.1315 }, mapTapTarget = 'dest', selectedService = 'Moto', estimatedKm = 1.5, estimatedUsd = 1.10, pasWizardStep = 1, pasOpenChatTripId = null, pasRatingTripId = null, pasSelectedStars = 5, addrSearchTimer = null, isSubmittingTrip = false, selectedProofDataUrl = '', lastRouteGeoJson = null, lastRouteSteps = [];
     function goPasWizardStep(step) { pasWizardStep = step; [1, 2, 3].forEach(n => { document.getElementById('pas-step-' + n).classList.toggle('hidden', n !== step); document.getElementById('step-pill-' + n).className = n === step ? 'flex-1 py-1 rounded-xl bg-[#00b14f] text-white text-[10px] font-black text-center' : 'flex-1 py-1 rounded-xl bg-gray-100 text-gray-500 text-[10px] font-black text-center'; }); }
     function createPasPinElement(symbol, bgHex) { const el = document.createElement('div'); el.style.cssText = `background:${bgHex};color:#fff;font-weight:900;font-size:13px;width:32px;height:32px;border-radius:9999px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,0.6);`; el.textContent = symbol; return el; }
-    function ensurePasRouteLayer() { if (!pasMap || !pasMapReady || pasMap.getSource('pas-route-src')) return; pasMap.addSource('pas-route-src', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }); pasMap.addLayer({ id: 'pas-route-line', type: 'line', source: 'pas-route-src', paint: { 'line-color': '#00b14f', 'line-width': 6 } }); }
+    function ensurePasRouteLayer() {
+      if (!pasMap || !pasMapReady) return;
+      if (!pasMap.getSource('pas-route-src')) {
+        pasMap.addSource('pas-route-src', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      }
+      if (!pasMap.getLayer('pas-route-line')) {
+        pasMap.addLayer({ id: 'pas-route-line', type: 'line', source: 'pas-route-src', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#00b14f', 'line-width': 6 } });
+      }
+    }
+    function renderPasRouteGeometry() {
+      if (!pasMap || !pasMapReady) return;
+      ensurePasRouteLayer();
+      const src = pasMap.getSource('pas-route-src');
+      if (!src) return;
+      if (lastRouteGeoJson) src.setData(lastRouteGeoJson);
+      else src.setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[originCoords.lng, originCoords.lat], [destCoords.lng, destCoords.lat]] } });
+    }
     function initPasMap() {
       if (typeof maplibregl === 'undefined') return;
       pasMap = new maplibregl.Map({ container: 'pas-map', style: getPasMapStyle(document.documentElement.classList.contains('light-theme')), center: [originCoords.lng, originCoords.lat], zoom: 15, pitch: 0, bearing: 0, attributionControl: false });
@@ -1057,7 +1149,36 @@
     function selectPasService(srv) { selectedService = srv; document.getElementById('pas-step3-srv').textContent = srv === 'Envío' ? '📦 Envío Moto' : '🏍️ Moto Rider'; recalcPasQuoteAndRoute(); }
     function haversineKm(a, b) { const R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180, s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2; return Math.max(0.5, Number((2 * R * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s))).toFixed(2))); }
     async function recalcPasQuoteAndRoute() {
-      estimatedKm = haversineKm(originCoords, destCoords); const kmText = estimatedKm.toFixed(1) + ' km';
+      let km = haversineKm(originCoords, destCoords);
+      let durationMin = Math.max(3, Math.round(km * 3));
+      lastRouteGeoJson = { type: 'Feature', geometry: { type: 'LineString', coordinates: [[originCoords.lng, originCoords.lat], [destCoords.lng, destCoords.lat]] } };
+      lastRouteSteps = [];
+      try {
+        const url = `https://router.project-osrm.org/route/v1/driving/${originCoords.lng},${originCoords.lat};${destCoords.lng},${destCoords.lat}?overview=full&geometries=geojson&steps=true`;
+        const resp = await fetch(url);
+        if (resp.ok) {
+          const data = await resp.json();
+          const route = data?.routes?.[0];
+          if (route?.geometry) {
+            lastRouteGeoJson = { type: 'Feature', geometry: route.geometry };
+            km = Math.max(0.5, Number((route.distance / 1000).toFixed(2)));
+            durationMin = Math.max(1, Math.round(route.duration / 60));
+            lastRouteSteps = (route.legs?.[0]?.steps || []).map(st => ({
+              distance: Math.round(st.distance || 0),
+              street: st.name || 'Ruta principal',
+              type: st.maneuver?.type || 'turn',
+              modifier: st.maneuver?.modifier || 'straight',
+              instruction: `${st.maneuver?.type === 'arrive' ? 'Llegando a destino' : 'Sigue por ' + (st.name || 'la vía')}`
+            }));
+          }
+        }
+      } catch (_) {}
+      estimatedKm = km;
+      if (typeof window !== 'undefined') window.__taxiGoRouteMeta = { km, durationMin, steps: lastRouteSteps, geoJson: lastRouteGeoJson };
+      renderPasRouteGeometry();
+      if (typeof renderDriverRouteGeometry === 'function') renderDriverRouteGeometry(lastRouteGeoJson, lastRouteSteps, durationMin);
+
+      const kmText = estimatedKm.toFixed(1) + ' km';
       if (document.getElementById('pas-step2-km')) document.getElementById('pas-step2-km').textContent = kmText;
       if (document.getElementById('pas-est-km')) document.getElementById('pas-est-km').textContent = kmText;
       const motoUsd = typeof calculateRideFareUsd === 'function' ? calculateRideFareUsd(estimatedKm, 'Moto') : 1.10, envioUsd = typeof calculateRideFareUsd === 'function' ? calculateRideFareUsd(estimatedKm, 'Envío') : 1.20;
@@ -1083,6 +1204,11 @@
       if (document.getElementById('pas-acc-trips-count')) document.getElementById('pas-acc-trips-count').textContent = `${myTrips.length} viajes`;
       const activeTrip = getMyActivePasTrip(); document.getElementById('pas-request-view').classList.toggle('hidden', !!activeTrip);
       const actView = document.getElementById('pas-active-view'); actView.classList.toggle('hidden', !activeTrip); if (!activeTrip) return;
+      originCoords = { lat: Number(activeTrip.originLat || originCoords.lat), lng: Number(activeTrip.originLng || originCoords.lng) };
+      destCoords = { lat: Number(activeTrip.destLat || destCoords.lat), lng: Number(activeTrip.destLng || destCoords.lng) };
+      pasOriginMarker?.setLngLat([originCoords.lng, originCoords.lat]);
+      pasDestMarker?.setLngLat([destCoords.lng, destCoords.lat]);
+      recalcPasQuoteAndRoute();
       actView.innerHTML = `<div class="space-y-2"><p class="text-xs font-black">Estado: ${activeTrip.status} · $${Number(activeTrip.priceUsd).toFixed(2)}</p><div class="flex gap-2"><button type="button" onclick="openPasPagoMovilModal()" class="flex-1 py-2.5 rounded-xl bg-[#00b14f] text-white text-xs font-black">📲 Pago Móvil</button><button type="button" onclick="openPasChat('${activeTrip.id}')" class="px-4 py-2.5 rounded-xl bg-gray-900 text-white text-xs font-black">💬 Chat</button></div><button type="button" onclick="cancelPassengerTrip('${activeTrip.id}')" class="w-full text-center text-xs text-red-500 font-bold">Cancelar</button></div>`;
     }
     async function cancelPassengerTrip(id) { await cloudPatch('trips/' + id, { status: 'cancelled' }); await syncFromCloud(renderPassengerScreen); }
@@ -1095,7 +1221,13 @@
     async function updatePassengerAvatar(e) { const f = e.target.files?.[0], me = getActiveUser(); if (!f || !me) return; const d = await fileToCompressedDataUrl(f, 320, 0.72); me.selfieImg = d; await cloudPatch('users/' + me.id, { selfieImg: d }); showToast('Foto actualizada ✓'); }
     function openPasHistoryScreen() { const me = getActiveUser(), trips = (appState.trips || []).filter(t => me && t.passengerId === me.id).sort((a, b) => (b.createdTs || 0) - (a.createdTs || 0)); document.getElementById('pas-history-list').innerHTML = trips.map(t => `<div class="bg-[#161a2b] border border-white/10 rounded-2xl p-3 space-y-1"><div class="flex justify-between font-black"><span>${t.serviceType || 'Moto'}</span><span class="text-[#27e838]">$${Number(t.priceUsd || 0).toFixed(2)}</span></div><p class="text-gray-300">🟢 ${t.originText || ''}</p><p class="text-gray-300">🟠 ${t.destText || ''}</p><p class="text-[11px] text-gray-400">${t.status} · ${t.createdAt || ''}</p></div>`).join('') || '<p class="text-center text-gray-400 py-8">Aún no tienes viajes registrados.</p>'; document.getElementById('pas-history-screen').classList.remove('hidden'); }
     function closePasHistoryScreen() { document.getElementById('pas-history-screen').classList.add('hidden'); }
-    function openPasReferralsModal() { const me = getActiveUser() || {}, code = me.referralCode || 'TAXIGO', meta = appState.appMeta || {}, appUrl = meta.appUrl || (window.location.origin + window.location.pathname), msg = (meta.referralMessage || 'Únete a TaxiGo con mi código {code} y obtén descuento en tu primer viaje.').replace(/\{code\}/gi, code).replace(/\{url\}/gi, appUrl); document.getElementById('pas-submodal-title').textContent = '🎁 Referidos y Descuentos'; document.getElementById('pas-submodal-body').innerHTML = `<div class="space-y-3"><div class="bg-black/20 border border-[#00b14f]/40 rounded-2xl p-3.5 text-center"><p class="text-[11px] text-gray-400">Tu código</p><p id="pas-ref-code" class="text-2xl font-black tracking-widest text-[#27e838] font-mono select-all">${code}</p></div><input id="pas-ref-link" type="text" readonly value="${appUrl}" class="w-full px-3 py-2 rounded-xl bg-black/20 border border-white/15 text-xs select-all" /><textarea id="pas-ref-msg" rows="3" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15 text-xs">${msg}</textarea><div class="grid grid-cols-2 gap-2"><button type="button" onclick="copyTextBundle('pas-ref-code','pas-ref-link','pas-ref-msg')" class="py-3 rounded-2xl bg-[#00b14f] text-white font-black">📋 Copiar</button><button type="button" onclick="shareTextBundleWhatsapp('pas-ref-code','pas-ref-link','pas-ref-msg')" class="py-3 rounded-2xl bg-emerald-600 text-white font-black">📲 WhatsApp</button></div></div>`; document.getElementById('pas-account-submodal').classList.remove('hidden'); }
+    function openPasReferralsModal() {
+      const me = getActiveUser() || {}, code = me.referralCode || 'TAXIGO', meta = appState.appMeta || {}, appUrl = getCanonicalAppUrl();
+      const msg = formatReferralText(meta.referralMessage, code, appUrl);
+      document.getElementById('pas-submodal-title').textContent = '🎁 Referidos y Descuentos';
+      document.getElementById('pas-submodal-body').innerHTML = `<div class="space-y-3"><div class="bg-black/20 border border-[#00b14f]/40 rounded-2xl p-3.5 text-center"><p class="text-[11px] text-gray-400">Tu código</p><p id="pas-ref-code" class="text-2xl font-black tracking-widest text-[#27e838] font-mono select-all">${code}</p></div><input id="pas-ref-link" type="text" readonly value="${appUrl}" class="w-full px-3 py-2 rounded-xl bg-black/20 border border-white/15 text-xs select-all" /><textarea id="pas-ref-msg" rows="3" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15 text-xs">${msg}</textarea><div class="grid grid-cols-2 gap-2"><button type="button" onclick="copyTextBundle('pas-ref-code','pas-ref-link','pas-ref-msg')" class="py-3 rounded-2xl bg-[#00b14f] text-white font-black">📋 Copiar</button><button type="button" onclick="shareTextBundleWhatsapp('pas-ref-code','pas-ref-link','pas-ref-msg')" class="py-3 rounded-2xl bg-emerald-600 text-white font-black">📲 WhatsApp</button></div></div>`;
+      document.getElementById('pas-account-submodal').classList.remove('hidden');
+    }
     function openPasSettingsModal() { const me = getActiveUser() || {}; document.getElementById('pas-submodal-title').textContent = '⚙️ Ajustes de Cuenta'; document.getElementById('pas-submodal-body').innerHTML = `<div class="space-y-2.5"><label class="block text-[11px] text-gray-400">Nombre</label><input id="pas-set-name" type="text" value="${me.name || ''}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15 text-xs" /><label class="block text-[11px] text-gray-400">Teléfono</label><input id="pas-set-phone" type="tel" value="${me.phone || ''}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15 text-xs" /><button type="button" onclick="savePasSettings()" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white font-black">Guardar Cambios</button></div>`; document.getElementById('pas-account-submodal').classList.remove('hidden'); }
     async function savePasSettings() { const me = getActiveUser(); if (!me) return; const name = document.getElementById('pas-set-name').value.trim(), phone = document.getElementById('pas-set-phone').value.trim(); me.name = name; me.phone = phone; await cloudPatch('users/' + me.id, { name, phone }); saveLocalOnly(); document.getElementById('pas-acc-name').textContent = name; document.getElementById('pas-acc-phone').textContent = phone; document.getElementById('pas-account-submodal').classList.add('hidden'); showToast('Ajustes guardados ✓'); }
     function openPasSupportModal() { openInternalSupportChat('pas'); }
@@ -1111,20 +1243,81 @@
   </script>
 
   <script>
-    let driverMap, myMarker, mapIsReady = false, driverCoords = { lat: 9.9547, lng: -71.1389 }, currentActiveTripRef = null, sheetExpanded = false, incomingRide = null, incomingTimer = null, ignoredRideIds = new Set(), histDateFilter = 'today', histStatusFilter = 'all', ratingTripId = null, selectedStarValue = 5, openChatTripId = null;
+    let driverMap, myMarker, mapIsReady = false, driverCoords = { lat: 9.9547, lng: -71.1389 }, currentActiveTripRef = null, sheetExpanded = false, incomingRide = null, incomingTimer = null, ignoredRideIds = new Set(), histDateFilter = 'today', histStatusFilter = 'all', ratingTripId = null, selectedStarValue = 5, openChatTripId = null, navVoiceEnabled = true, lastSpokenStepKey = '', driverRouteGeoJson = null;
     const VZLA_ZONES = { 'Zulia': { 'Lagunillas': ['Ciudad Ojeda', 'El Danto', 'Tamare', 'Paraute', 'Venezuela'], 'Cabimas': ['Cabimas', 'La Rosa', 'Punta Gorda', 'Germán Ríos Linares'], 'Valmore Rodríguez': ['Bachaquero', 'La Victoria', 'Raúl Cuenca'], 'Simón Bolívar': ['Tía Juana', 'El Guanábano'], 'Maracaibo': ['Maracaibo', 'San Francisco'] }, 'Falcón': { 'Miranda': ['Coro'], 'Carirubana': ['Punto Fijo'] }, 'Lara': { 'Iribarren': ['Barquisimeto'] }, 'Carabobo': { 'Valencia': ['Valencia'] } };
     let locStep = 'estado', locSel = { estado: '', municipio: '', ciudad: '' };
 
-    function switchDriverMapTheme(isLight) { if (driverMap && mapIsReady) driverMap.setStyle(getPasMapStyle(isLight)); }
-    function initDriverMap() { if (typeof maplibregl === 'undefined') return; driverMap = new maplibregl.Map({ container: 'driver-map', style: getPasMapStyle(document.documentElement.classList.contains('light-theme')), center: [driverCoords.lng, driverCoords.lat], zoom: 15, pitch: 0, bearing: 0, attributionControl: false }); driverMap.on('load', () => { mapIsReady = true; driverMap.resize(); centerDriverGps(); }); myMarker = new maplibregl.Marker({ element: createPasPinElement('▲', '#00b14f') }).setLngLat([driverCoords.lng, driverCoords.lat]).addTo(driverMap); }
+    function ensureDriverRouteLayer() {
+      if (!driverMap || !mapIsReady) return;
+      if (!driverMap.getSource('driver-route-src')) {
+        driverMap.addSource('driver-route-src', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      }
+      if (!driverMap.getLayer('driver-route-line')) {
+        driverMap.addLayer({ id: 'driver-route-line', type: 'line', source: 'driver-route-src', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#00b14f', 'line-width': 6 } });
+      }
+    }
+    function renderDriverRouteGeometry(geoJson, steps, durationMin) {
+      if (geoJson) driverRouteGeoJson = geoJson;
+      if (driverMap && mapIsReady) {
+        ensureDriverRouteLayer();
+        const src = driverMap.getSource('driver-route-src');
+        if (src) src.setData(driverRouteGeoJson || { type: 'FeatureCollection', features: [] });
+      }
+      const banner = document.getElementById('nav-banner');
+      if (!banner) return;
+      if (!currentActiveTripRef || !Array.isArray(steps) || !steps.length) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const first = steps[0];
+      const iconMap = { left: '↰', right: '↱', 'slight left': '↖', 'slight right': '↗', arrive: '🏁' };
+      document.getElementById('nav-turn-icon').textContent = iconMap[first.modifier] || (first.type === 'arrive' ? '🏁' : '↑');
+      document.getElementById('nav-distance-text').textContent = first.distance >= 1000 ? `${(first.distance / 1000).toFixed(1)} km` : `${first.distance || 120} m`;
+      document.getElementById('nav-street-text').textContent = first.instruction || first.street || 'Sigue la ruta';
+      document.getElementById('nav-eta-badge').textContent = `${durationMin || 5} min`;
+      banner.classList.remove('hidden');
+      const stepKey = `${currentActiveTripRef.id}-${first.type}-${first.modifier}-${first.street}`;
+      if (navVoiceEnabled && stepKey !== lastSpokenStepKey && typeof window.speechSynthesis !== 'undefined') {
+        lastSpokenStepKey = stepKey;
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(`En ${first.distance || 150} metros, ${first.instruction || first.street}`);
+          utter.lang = 'es-VE';
+          window.speechSynthesis.speak(utter);
+        } catch (_) {}
+      }
+    }
+    function switchDriverMapTheme(isLight) {
+      if (driverMap && mapIsReady) {
+        driverMap.setStyle(getPasMapStyle(isLight));
+        driverMap.once('styledata', () => renderDriverRouteGeometry());
+      }
+    }
+    function initDriverMap() {
+      if (typeof maplibregl === 'undefined') return;
+      driverMap = new maplibregl.Map({ container: 'driver-map', style: getPasMapStyle(document.documentElement.classList.contains('light-theme')), center: [driverCoords.lng, driverCoords.lat], zoom: 15, pitch: 0, bearing: 0, attributionControl: false });
+      driverMap.on('load', () => { mapIsReady = true; driverMap.resize(); ensureDriverRouteLayer(); renderDriverRouteGeometry(); centerDriverGps(); });
+      myMarker = new maplibregl.Marker({ element: createPasPinElement('▲', '#00b14f') }).setLngLat([driverCoords.lng, driverCoords.lat]).addTo(driverMap);
+    }
     function toggleDriverSheetTop() { sheetExpanded = !sheetExpanded; document.getElementById('driver-bottom-sheet').className = (sheetExpanded ? 'sheet-full' : 'sheet-compact') + ' fixed bottom-0 inset-x-0 z-30 bg-[#11161f] rounded-t-3xl border-t border-white/15 px-5 pt-2.5 pb-5 max-w-lg mx-auto overflow-y-auto'; }
     function focusMapRouteOrDriver() { window.open(`https://www.google.com/maps/search/?api=1&query=${driverCoords.lat},${driverCoords.lng}`, '_blank'); }
     function centerDriverGps() { navigator.geolocation?.getCurrentPosition(p => { driverCoords = { lat: p.coords.latitude, lng: p.coords.longitude }; myMarker?.setLngLat([driverCoords.lng, driverCoords.lat]); driverMap?.easeTo({ center: [driverCoords.lng, driverCoords.lat], zoom: 15, pitch: 0, bearing: 0 }); }); }
-    function toggleNavVoice() {}
+    function toggleNavVoice() {
+      navVoiceEnabled = !navVoiceEnabled;
+      const btn = document.getElementById('nav-voice-btn');
+      if (btn) btn.textContent = navVoiceEnabled ? '🔊' : '🔇';
+      if (!navVoiceEnabled && typeof window.speechSynthesis !== 'undefined') window.speechSynthesis.cancel();
+      showToast(navVoiceEnabled ? 'Guía de voz activada' : 'Guía de voz silenciada');
+    }
     function dismissIncomingRide() { clearInterval(incomingTimer); if (incomingRide) ignoredRideIds.add(incomingRide.id); incomingRide = null; document.getElementById('incoming-ride-sheet').classList.add('hidden'); }
     async function acceptIncomingRideNow() { if (!incomingRide) return; const id = incomingRide.id; dismissIncomingRide(); await acceptDriverTrip(id); }
     function dismissPaymentProofModal() { document.getElementById('payment-proof-modal').classList.add('hidden'); }
     async function confirmPaymentProofReceived() { if (!currentActiveTripRef) return; await cloudPatch('trips/' + currentActiveTripRef.id, { paymentConfirmedByDriver: true }); dismissPaymentProofModal(); await syncFromCloud(renderDriverDashboard); }
+    function getDriverVehiclesList(me) {
+      if (Array.isArray(me.vehicles) && me.vehicles.length) return me.vehicles;
+      if (me.vehicleModel || me.plate) return [{ id: 'veh-default', type: 'Moto', model: me.vehicleModel || 'Moto', plate: me.plate || 'SIN PLACA' }];
+      return [];
+    }
     function renderDriverDashboard() {
       const me = getActiveUser(); if (!me) return;
       const myTrips = (appState.trips || []).filter(t => t.driverId === me.id), completed = myTrips.filter(t => t.status === 'completed'), earned = completed.reduce((s, t) => s + Number(t.priceUsd || 0), 0);
@@ -1132,12 +1325,26 @@
       if (document.getElementById('stat-trips-today')) document.getElementById('stat-trips-today').textContent = String(completed.length);
       if (document.getElementById('acc-history-sub')) document.getElementById('acc-history-sub').textContent = `${myTrips.length} carreras`;
       if (document.getElementById('acc-location-sub')) document.getElementById('acc-location-sub').textContent = me.ciudad ? `${me.estado || ''} · ${me.municipio || ''} · ${me.ciudad}` : 'Elegir estado y ciudad';
-      if (document.getElementById('acc-vehicle-sub')) document.getElementById('acc-vehicle-sub').textContent = `${me.vehicleModel || 'Moto'} · ${me.plate || 'Sin placa'}`;
+      const vehicles = getDriverVehiclesList(me);
+      if (document.getElementById('acc-vehicle-sub')) document.getElementById('acc-vehicle-sub').textContent = vehicles.length ? `${vehicles.length} vehículo(s) · ${me.plate || vehicles[0].plate || 'Sin placa'}` : 'Agregar vehículo';
+      if (document.getElementById('drv-vehicle-badge')) document.getElementById('drv-vehicle-badge').textContent = `${me.vehicleModel || 'Moto registrada'} ${me.plate ? '· ' + me.plate : ''}`;
       if (document.getElementById('acc-pm-sub')) document.getElementById('acc-pm-sub').textContent = me.pagoMovilPhone ? `${me.pagoMovilBank || ''} · ${me.pagoMovilPhone}` : 'Configurar';
       const activeTrip = myTrips.find(t => ['accepted', 'arrived', 'in_progress'].includes(t.status)); currentActiveTripRef = activeTrip || null;
       const actView = document.getElementById('sheet-active-trip-view'), idleView = document.getElementById('sheet-idle-view');
-      if (activeTrip) { idleView.classList.add('hidden'); actView.classList.remove('hidden'); actView.innerHTML = `<div class="space-y-2"><p class="text-sm font-black">${activeTrip.passengerName} · $${Number(activeTrip.priceUsd).toFixed(2)}</p><div class="grid grid-cols-2 gap-2"><button type="button" onclick="updateTripStatus('${activeTrip.id}','arrived')" class="py-3 rounded-xl bg-amber-500 text-black text-xs font-black">Llegué</button><button type="button" onclick="finishDriverTrip('${activeTrip.id}')" class="py-3 rounded-xl bg-[#00b14f] text-white text-xs font-black">Finalizar</button></div><button type="button" onclick="openTripChat('${activeTrip.id}')" class="w-full py-2.5 rounded-xl bg-white/10 text-xs font-black">💬 Chat con Pasajero</button></div>`; }
-      else { actView.classList.add('hidden'); idleView.classList.remove('hidden'); const pending = (appState.trips || []).filter(t => t.status === 'searching'); document.getElementById('expanded-pending-list').innerHTML = pending.map(t => `<div class="bg-[#171e2b] rounded-2xl p-3 flex justify-between items-center text-xs"><span class="truncate">${t.originText} → ${t.destText}</span><button type="button" onclick="acceptDriverTrip('${t.id}')" class="px-3 py-1.5 rounded-xl bg-[#00b14f] text-white font-black">Tomar</button></div>`).join('') || '<p class="text-xs text-gray-500 text-center">Sin solicitudes.</p>'; }
+      if (activeTrip) {
+        idleView.classList.add('hidden'); actView.classList.remove('hidden');
+        actView.innerHTML = `<div class="space-y-2"><p class="text-sm font-black">${activeTrip.passengerName} · $${Number(activeTrip.priceUsd).toFixed(2)}</p><div class="grid grid-cols-2 gap-2"><button type="button" onclick="updateTripStatus('${activeTrip.id}','arrived')" class="py-3 rounded-xl bg-amber-500 text-black text-xs font-black">Llegué</button><button type="button" onclick="finishDriverTrip('${activeTrip.id}')" class="py-3 rounded-xl bg-[#00b14f] text-white text-xs font-black">Finalizar</button></div><button type="button" onclick="openTripChat('${activeTrip.id}')" class="w-full py-2.5 rounded-xl bg-white/10 text-xs font-black">💬 Chat con Pasajero</button></div>`;
+        if (activeTrip.originLat && activeTrip.destLat) {
+          originCoords = { lat: Number(activeTrip.originLat), lng: Number(activeTrip.originLng) };
+          destCoords = { lat: Number(activeTrip.destLat), lng: Number(activeTrip.destLng) };
+          recalcPasQuoteAndRoute();
+        }
+      } else {
+        actView.classList.add('hidden'); idleView.classList.remove('hidden');
+        document.getElementById('nav-banner')?.classList.add('hidden');
+        const pending = (appState.trips || []).filter(t => t.status === 'searching');
+        document.getElementById('expanded-pending-list').innerHTML = pending.map(t => `<div class="bg-[#171e2b] rounded-2xl p-3 flex justify-between items-center text-xs"><span class="truncate">${t.originText} → ${t.destText}</span><button type="button" onclick="acceptDriverTrip('${t.id}')" class="px-3 py-1.5 rounded-xl bg-[#00b14f] text-white font-black">Tomar</button></div>`).join('') || '<p class="text-xs text-gray-500 text-center">Sin solicitudes.</p>';
+      }
     }
     async function toggleDriverOnline() { const me = getActiveUser(); if (!me) return; me.online = me.online === false; await cloudPatch('users/' + me.id, { online: me.online }); renderDriverDashboard(); }
     async function acceptDriverTrip(id) { const me = getActiveUser(); await cloudPatch('trips/' + id, { status: 'accepted', driverId: me.id, driverName: me.name, driverPhone: me.phone || '', driverPagoMovilBank: me.pagoMovilBank || '', driverPagoMovilPhone: me.pagoMovilPhone || '', driverPagoMovilCi: me.pagoMovilCi || '' }); await syncFromCloud(renderDriverDashboard); }
@@ -1163,13 +1370,73 @@
     async function saveDriverLocationZone() { const me = getActiveUser(); if (!me) return; me.estado = locSel.estado; me.municipio = locSel.municipio; me.ciudad = locSel.ciudad; await cloudPatch('users/' + me.id, { estado: locSel.estado, municipio: locSel.municipio, ciudad: locSel.ciudad }); saveLocalOnly(); closeLocationZoneModal(); renderDriverDashboard(); showToast('Zona guardada ✓'); }
     async function updateDriverAvatar(e) { const f = e.target.files?.[0], me = getActiveUser(); if (!f || !me) return; const d = await fileToCompressedDataUrl(f, 320, 0.7); me.selfieImg = d; await cloudPatch('users/' + me.id, { selfieImg: d }); showToast('Foto actualizada ✓'); }
     function openDriverReferralsModal() {
-      const me = (typeof getActiveUser === 'function' ? getActiveUser() : null) || {}, code = me.referralCode || 'TAXIGO', freeTrips = Number(me.freeCommissionTrips ?? 30), referralsCount = Number(me.referralsCount ?? 0), meta = (typeof appState !== 'undefined' && appState.appMeta) ? appState.appMeta : {}, appUrl = meta.appUrl || (window.location.origin + window.location.pathname), baseMsg = meta.referralMessage || 'Únete a TaxiGo con mi código {code} y obtén beneficios en tus primeros viajes.', shareMsg = baseMsg.replace(/\{code\}/gi, code).replace(/\{url\}/gi, appUrl);
+      const me = (typeof getActiveUser === 'function' ? getActiveUser() : null) || {}, code = me.referralCode || 'TAXIGO', freeTrips = Number(me.freeCommissionTrips ?? 30), referralsCount = Number(me.referralsCount ?? 0), meta = (typeof appState !== 'undefined' && appState.appMeta) ? appState.appMeta : {}, appUrl = getCanonicalAppUrl(), shareMsg = formatReferralText(meta.referralMessage, code, appUrl);
       document.getElementById('submodal-title').textContent = '🎁 Referidos 0% Comisión';
       document.getElementById('submodal-body').innerHTML = `<div class="space-y-3"><div class="bg-[#0d1117] border border-[#00b14f]/40 rounded-2xl p-3.5 text-center space-y-1"><p class="text-[11px] text-gray-400">Tu código de referido</p><p id="ref-modal-code" class="text-2xl font-black tracking-widest text-[#27e838] font-mono select-all">${code}</p><div class="flex justify-center gap-4 pt-1 text-[11px] text-gray-300"><span>0% comisión: <strong class="text-white">${freeTrips}</strong></span><span>Referidos: <strong class="text-white">${referralsCount}</strong></span></div></div><input id="ref-modal-link" type="text" readonly value="${appUrl}" class="w-full px-3 py-2 rounded-xl bg-[#0d1117] border border-white/15 text-xs text-white select-all" /><textarea id="ref-modal-msg" rows="3" class="w-full p-2.5 rounded-xl bg-[#0d1117] border border-white/15 text-xs text-white">${shareMsg}</textarea><div class="grid grid-cols-2 gap-2"><button type="button" onclick="copyTextBundle('ref-modal-code','ref-modal-link','ref-modal-msg')" class="py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-black">📋 Copiar todo</button><button type="button" onclick="shareTextBundleWhatsapp('ref-modal-code','ref-modal-link','ref-modal-msg')" class="py-3 rounded-2xl bg-emerald-600 text-white text-xs font-black">📲 WhatsApp</button></div></div>`;
       document.getElementById('driver-submodal').classList.remove('hidden');
     }
-    function openVehiclesModal() { const me = getActiveUser() || {}; document.getElementById('submodal-title').textContent = '🏍️ Mi Moto'; document.getElementById('submodal-body').innerHTML = `<div class="space-y-2.5"><label class="block text-[11px] text-gray-400">Marca / Modelo / Color</label><input id="drv-veh-model" type="text" value="${me.vehicleModel || ''}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15 text-xs" /><label class="block text-[11px] text-gray-400">Placa</label><input id="drv-veh-plate" type="text" value="${me.plate || ''}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15 text-xs uppercase" /><button type="button" onclick="saveDriverVehicle()" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white font-black">Guardar Moto</button></div>`; document.getElementById('driver-submodal').classList.remove('hidden'); }
-    async function saveDriverVehicle() { const me = getActiveUser(); if (!me) return; me.vehicleModel = document.getElementById('drv-veh-model').value.trim(); me.plate = document.getElementById('drv-veh-plate').value.trim().toUpperCase(); await cloudPatch('users/' + me.id, { vehicleModel: me.vehicleModel, plate: me.plate }); saveLocalOnly(); renderDriverDashboard(); document.getElementById('driver-submodal').classList.add('hidden'); showToast('Moto actualizada ✓'); }
+    function openVehiclesModal() {
+      const me = getActiveUser() || {};
+      const vehicles = getDriverVehiclesList(me);
+      const activePlate = me.plate || (vehicles[0]?.plate || '');
+      document.getElementById('submodal-title').textContent = '🏍️ Mis Vehículos';
+      document.getElementById('submodal-body').innerHTML = `
+        <div class="space-y-3">
+          <div class="space-y-2">
+            <p class="text-[11px] font-black text-[#27e838] uppercase">Vehículos registrados (${vehicles.length})</p>
+            ${vehicles.map((v, idx) => `
+              <div class="p-3 rounded-2xl bg-[#0d1117] border ${v.plate === activePlate ? 'border-[#00b14f]' : 'border-white/10'} flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="font-black truncate">${v.model || 'Moto'} ${v.plate === activePlate ? '<span class="text-[10px] text-[#27e838]">· ACTIVA</span>' : ''}</p>
+                  <p class="text-[11px] text-gray-400">Placa: ${v.plate || 'SIN PLACA'} · ${v.type || 'Moto'}</p>
+                </div>
+                <div class="flex gap-1.5 shrink-0">
+                  <button type="button" onclick="selectActiveDriverVehicle(${idx})" class="px-2.5 py-1.5 rounded-xl bg-[#00b14f]/20 text-[#27e838] font-black">Usar</button>
+                  ${vehicles.length > 1 ? `<button type="button" onclick="removeDriverVehicle(${idx})" class="px-2.5 py-1.5 rounded-xl bg-red-500/20 text-red-400 font-black">✕</button>` : ''}
+                </div>
+              </div>
+            `).join('') || '<p class="text-gray-400">Aún no tienes vehículos guardados.</p>'}
+          </div>
+          <div class="pt-2 border-t border-white/10 space-y-2">
+            <p class="text-[11px] font-black uppercase">Agregar otro vehículo</p>
+            <input id="new-veh-model" type="text" placeholder="Marca / Modelo / Color (Ej: Empire Horse azul)" class="w-full px-3 py-2.5 rounded-xl bg-[#0d1117] border border-white/15 text-xs" />
+            <input id="new-veh-plate" type="text" placeholder="Placa (Ej: AB123CD)" class="w-full px-3 py-2.5 rounded-xl bg-[#0d1117] border border-white/15 text-xs uppercase" />
+            <button type="button" onclick="addDriverVehicle()" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white font-black">+ Agregar Vehículo</button>
+          </div>
+        </div>`;
+      document.getElementById('driver-submodal').classList.remove('hidden');
+    }
+    async function addDriverVehicle() {
+      const me = getActiveUser(); if (!me) return;
+      const model = document.getElementById('new-veh-model').value.trim();
+      const plate = document.getElementById('new-veh-plate').value.trim().toUpperCase();
+      if (!model && !plate) return showToast('Ingresa modelo o placa');
+      const list = getDriverVehiclesList(me);
+      const item = { id: 'veh-' + Date.now(), type: 'Moto', model: model || 'Moto', plate: plate || 'SIN PLACA' };
+      list.push(item);
+      me.vehicles = list;
+      me.vehicleModel = item.model;
+      me.plate = item.plate;
+      await cloudPatch('users/' + me.id, { vehicles: list, vehicleModel: me.vehicleModel, plate: me.plate });
+      saveLocalOnly(); renderDriverDashboard(); openVehiclesModal(); showToast('Vehículo agregado ✓');
+    }
+    async function selectActiveDriverVehicle(idx) {
+      const me = getActiveUser(); if (!me) return;
+      const list = getDriverVehiclesList(me);
+      const item = list[idx]; if (!item) return;
+      me.vehicles = list; me.vehicleModel = item.model; me.plate = item.plate;
+      await cloudPatch('users/' + me.id, { vehicles: list, vehicleModel: me.vehicleModel, plate: me.plate });
+      saveLocalOnly(); renderDriverDashboard(); openVehiclesModal(); showToast('Vehículo activo actualizado ✓');
+    }
+    async function removeDriverVehicle(idx) {
+      const me = getActiveUser(); if (!me) return;
+      const list = getDriverVehiclesList(me);
+      if (list.length <= 1) return;
+      list.splice(idx, 1);
+      me.vehicles = list; me.vehicleModel = list[0].model; me.plate = list[0].plate;
+      await cloudPatch('users/' + me.id, { vehicles: list, vehicleModel: me.vehicleModel, plate: me.plate });
+      saveLocalOnly(); renderDriverDashboard(); openVehiclesModal(); showToast('Vehículo eliminado ✓');
+    }
     function openPaymentsModal() { const me = getActiveUser() || {}, op = appState.ownerPayment || {}; document.getElementById('submodal-title').textContent = '💳 Liquidación de Comisión'; document.getElementById('submodal-body').innerHTML = `<div class="space-y-2.5"><div class="p-3 rounded-2xl bg-black/20 border border-white/10"><p class="text-[11px] text-gray-400">Saldo pendiente</p><p class="text-xl font-black text-amber-400">$${Number(me.debtUsd || 0).toFixed(2)}</p></div><div class="p-3 rounded-2xl bg-black/20 border border-[#00b14f]/40 space-y-1"><p class="font-black text-[#27e838]">Pago Móvil Oficial TaxiGo</p><p>Banco: <strong>${op.bank || 'No configurado'}</strong></p><p>Teléfono: <strong>${op.phone || 'No configurado'}</strong></p><p>CI/RIF: <strong>${op.ci || 'No configurado'}</strong></p></div><button type="button" onclick="openDriverSupportModal()" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white font-black">Reportar Pago por Soporte</button></div>`; document.getElementById('driver-submodal').classList.remove('hidden'); }
     function openProfileSettingsModal() { const me = getActiveUser() || {}; document.getElementById('submodal-title').textContent = '📲 Mi Pago Móvil'; document.getElementById('submodal-body').innerHTML = `<div class="space-y-2.5"><input id="drv-pm-bank" type="text" placeholder="Banco (Ej: BDV)" value="${me.pagoMovilBank || ''}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15 text-xs" /><input id="drv-pm-phone" type="tel" placeholder="Teléfono" value="${me.pagoMovilPhone || ''}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15 text-xs" /><input id="drv-pm-ci" type="text" placeholder="Cédula/RIF" value="${me.pagoMovilCi || ''}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15 text-xs" /><button type="button" onclick="saveDriverPagoMovil()" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white font-black">Guardar Pago Móvil</button></div>`; document.getElementById('driver-submodal').classList.remove('hidden'); }
     async function saveDriverPagoMovil() { const me = getActiveUser(); if (!me) return; me.pagoMovilBank = document.getElementById('drv-pm-bank').value.trim(); me.pagoMovilPhone = document.getElementById('drv-pm-phone').value.trim(); me.pagoMovilCi = document.getElementById('drv-pm-ci').value.trim(); await cloudPatch('users/' + me.id, { pagoMovilBank: me.pagoMovilBank, pagoMovilPhone: me.pagoMovilPhone, pagoMovilCi: me.pagoMovilCi }); saveLocalOnly(); renderDriverDashboard(); document.getElementById('driver-submodal').classList.add('hidden'); showToast('Pago Móvil guardado ✓'); }
@@ -1196,17 +1463,77 @@
     function requestProtectedDeleteChat() { if (!activeWaThreadId) return; const id = activeWaThreadId; openSecurityDeleteModal('¿Eliminar chat?', async () => { await cloudDelete('supportThreads/' + id); closeWaSupportChat(); await syncFromCloud(renderOwnerDashboard); }); }
     function renderOwnerTrips() { const all = appState.trips || [], prog = all.filter(t => ['searching', 'accepted', 'arrived', 'in_progress'].includes(t.status)), comp = all.filter(t => t.status === 'completed'), canc = all.filter(t => t.status === 'cancelled'); document.getElementById('count-trips-progress').textContent = String(prog.length); document.getElementById('count-trips-completed').textContent = String(comp.length); document.getElementById('count-trips-cancelled').textContent = String(canc.length); const list = currentTripCategory === 'in_progress' ? prog : currentTripCategory === 'completed' ? comp : canc; document.getElementById('owner-trips-list').innerHTML = list.map(t => `<div class="bg-[#161b26] border border-white/10 rounded-2xl p-3 text-xs flex justify-between items-center gap-2"><div class="min-w-0"><p class="font-black truncate">${t.originText || ''} → ${t.destText || ''}</p><p class="text-gray-400">${t.passengerName || 'Pasajero'} · ${t.status}</p></div><div class="flex items-center gap-2 shrink-0"><span class="text-[#27e838] font-black">$${Number(t.priceUsd || 0).toFixed(2)}</span><button type="button" onclick="requestProtectedDeleteSingleTrip('${t.id}')" class="px-2 py-1 rounded-lg bg-red-500/20 text-red-400 font-black">🗑️</button></div></div>`).join('') || '<p class="text-xs text-gray-400">Sin viajes.</p>'; }
     function renderOwnerUsers() { const q = (document.getElementById('owner-user-search')?.value || '').toLowerCase(); let users = (appState.users || []).filter(u => u.role !== 'owner'); const activeDrivers = users.filter(u => u.role === 'driver' && u.online !== false && u.approved); document.getElementById('count-active-drivers').textContent = String(activeDrivers.length); if (currentUserFilter === 'active_drivers') users = activeDrivers; else if (currentUserFilter === 'driver') users = users.filter(u => u.role === 'driver'); else if (currentUserFilter === 'passenger') users = users.filter(u => u.role === 'passenger'); if (q) users = users.filter(u => JSON.stringify(u).toLowerCase().includes(q)); document.getElementById('owner-users-list').innerHTML = users.map(u => `<div class="bg-[#161b26] border border-white/10 rounded-2xl p-3 text-xs flex justify-between items-center gap-2"><div class="min-w-0"><p class="font-black truncate">${u.name || 'Usuario'} <span class="text-[10px] ${u.blocked ? 'text-red-400' : u.approved ? 'text-[#27e838]' : 'text-amber-400'}">· ${u.blocked ? 'Bloqueado' : u.approved ? 'Aprobado' : 'Pendiente'}</span></p><p class="text-gray-400">${u.role === 'driver' ? 'Conductor' : 'Pasajero'} · ${u.phone || 'Sin teléfono'}</p></div><button type="button" onclick="openOwnerUserDetail('${u.id}')" class="px-3 py-1.5 rounded-xl bg-[#00b14f] text-white font-black shrink-0">Ver</button></div>`).join('') || '<p class="text-xs text-gray-400">Sin usuarios.</p>'; }
-    function openOwnerUserDetail(id) { const u = (appState.users || []).find(x => x.id === id); if (!u) return; document.getElementById('ou-modal-title').textContent = `Expediente · ${u.role === 'driver' ? 'Conductor' : 'Pasajero'}`; document.getElementById('ou-modal-body').innerHTML = `<div class="space-y-3"><div class="grid grid-cols-2 gap-2">${u.selfieImg ? `<img src="${u.selfieImg}" class="w-full h-28 object-cover rounded-xl border border-white/10" />` : '<div class="h-28 rounded-xl bg-black/20 flex items-center justify-center text-gray-400">Sin selfie</div>'}${u.cedulaImg ? `<img src="${u.cedulaImg}" class="w-full h-28 object-cover rounded-xl border border-white/10" />` : '<div class="h-28 rounded-xl bg-black/20 flex items-center justify-center text-gray-400">Sin cédula</div>'}</div><div class="bg-black/20 rounded-2xl p-3 space-y-1"><p><strong>Nombre:</strong> ${u.name || ''}</p><p><strong>Teléfono:</strong> ${u.phone || ''}</p><p><strong>Correo:</strong> ${u.email || ''}</p><p><strong>Cédula:</strong> ${u.cedula || ''}</p><p><strong>Zona:</strong> ${u.estado || ''} ${u.municipio || ''} ${u.ciudad || ''}</p>${u.role === 'driver' ? `<p><strong>Moto:</strong> ${u.vehicleModel || ''} · <strong>Placa:</strong> ${u.plate || ''}</p>` : ''}</div><div class="grid grid-cols-3 gap-2"><button type="button" onclick="toggleApproveUser('${u.id}',${!u.approved})" class="py-2.5 rounded-xl bg-[#00b14f] text-white font-black">${u.approved ? 'Quitar Aprob.' : 'Aprobar'}</button><button type="button" onclick="toggleBlockUser('${u.id}',${!u.blocked})" class="py-2.5 rounded-xl bg-amber-500 text-black font-black">${u.blocked ? 'Desbloquear' : 'Bloquear'}</button><button type="button" onclick="requestDeleteUser('${u.id}')" class="py-2.5 rounded-xl bg-red-600 text-white font-black">Eliminar</button></div></div>`; document.getElementById('owner-user-modal').classList.remove('hidden'); }
+    function openOwnerUserDetail(id) {
+      const u = (appState.users || []).find(x => x.id === id); if (!u) return;
+      const zoneText = [u.estado, u.municipio, u.ciudad].filter(Boolean).join(' · ') || 'No registrada';
+      const tripsCount = (appState.trips || []).filter(t => u.role === 'driver' ? t.driverId === u.id : t.passengerId === u.id).length;
+      const docs = u.docs || {};
+      const docEntries = [
+        ['Placa', docs.placa || u.plateImg],
+        ['Cédula Doc', docs.ci || u.cedulaImg],
+        ['Título/Carnet', docs.carnet],
+        ['Licencia', docs.licencia],
+        ['Carta Médica', docs.medica],
+        ['RCV', docs.rcv]
+      ].filter(([, val]) => Boolean(val));
+      document.getElementById('ou-modal-title').textContent = `Perfil · ${u.role === 'driver' ? 'Motorizado' : 'Pasajero'}`;
+      document.getElementById('ou-modal-body').innerHTML = `
+        <div class="space-y-3">
+          <div class="p-3.5 rounded-2xl bg-[#0d1117] border border-white/10 flex items-center gap-3">
+            ${u.selfieImg ? `<img src="${u.selfieImg}" class="w-16 h-16 rounded-2xl object-cover border-2 border-[#00b14f] shrink-0" />` : '<div class="w-16 h-16 rounded-2xl bg-white/10 flex items-center justify-center text-lg font-black shrink-0">👤</div>'}
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-black truncate">${u.name || 'Usuario'}</p>
+              <p class="text-[11px] text-gray-400">${u.role === 'driver' ? '🏍️ Motorizado' : '🧍 Pasajero'} · ${u.blocked ? 'Bloqueado' : u.approved ? 'Aprobado' : 'Pendiente'}</p>
+              <p class="text-[11px] text-[#27e838] font-bold mt-0.5">${tripsCount} viajes · ★ ${Number(u.rating || 5).toFixed(1)}</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="rounded-2xl bg-black/20 p-2.5 border border-white/10">
+              <p class="text-[10px] text-gray-400 font-bold mb-1">Selfie en vivo</p>
+              ${u.selfieImg ? `<img src="${u.selfieImg}" class="w-full h-32 object-cover rounded-xl" />` : '<div class="h-32 rounded-xl bg-black/20 flex items-center justify-center text-gray-400">Sin selfie</div>'}
+            </div>
+            <div class="rounded-2xl bg-black/20 p-2.5 border border-white/10">
+              <p class="text-[10px] text-gray-400 font-bold mb-1">Foto de cédula</p>
+              ${u.cedulaImg ? `<img src="${u.cedulaImg}" class="w-full h-32 object-cover rounded-xl" />` : '<div class="h-32 rounded-xl bg-black/20 flex items-center justify-center text-gray-400">Sin cédula</div>'}
+            </div>
+          </div>
+          <div class="bg-black/20 rounded-2xl p-3 space-y-1.5 border border-white/10">
+            <p><strong>Teléfono:</strong> ${u.phone || 'No registrado'}</p>
+            <p><strong>Correo:</strong> ${u.email || 'No registrado'}</p>
+            <p><strong>Cédula:</strong> ${u.cedula || 'No registrada'}</p>
+            <p><strong>Zona:</strong> ${zoneText}</p>
+            ${u.role === 'driver' ? `<p><strong>Moto:</strong> ${u.vehicleModel || 'No registrada'} · <strong>Placa:</strong> ${u.plate || 'Sin placa'}</p>` : ''}
+            ${u.pagoMovilPhone ? `<p><strong>Pago Móvil:</strong> ${u.pagoMovilBank || ''} · ${u.pagoMovilPhone}</p>` : ''}
+          </div>
+          ${u.role === 'driver' ? `
+            <div class="bg-black/20 rounded-2xl p-3 border border-white/10 space-y-2">
+              <p class="font-black text-[#27e838]">Documentos del motorizado (${docEntries.length}/6)</p>
+              ${docEntries.length ? `<div class="grid grid-cols-2 gap-2">${docEntries.map(([label, src]) => `<div class="space-y-1"><p class="text-[10px] text-gray-400">${label}</p><img src="${src}" class="w-full h-24 object-cover rounded-xl border border-white/10" /></div>`).join('')}</div>` : '<p class="text-gray-400">Sin documentos adjuntos.</p>'}
+            </div>` : ''}
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <button type="button" onclick="toggleApproveUser('${u.id}',${!u.approved})" class="py-2.5 rounded-xl bg-[#00b14f] text-white font-black">${u.approved ? 'Quitar Aprob.' : 'Aprobar'}</button>
+            <button type="button" onclick="toggleBlockUser('${u.id}',${!u.blocked})" class="py-2.5 rounded-xl bg-amber-500 text-black font-black">${u.blocked ? 'Desbloquear' : 'Bloquear'}</button>
+            <button type="button" onclick="requestDeleteUser('${u.id}')" class="py-2.5 rounded-xl bg-red-600 text-white font-black">Eliminar</button>
+          </div>
+        </div>`;
+      document.getElementById('owner-user-modal').classList.remove('hidden');
+    }
     async function toggleApproveUser(id, approved) { await cloudPatch('users/' + id, { approved }); document.getElementById('owner-user-modal').classList.add('hidden'); await syncFromCloud(renderOwnerDashboard); }
     async function toggleBlockUser(id, blocked) { await cloudPatch('users/' + id, { blocked }); document.getElementById('owner-user-modal').classList.add('hidden'); await syncFromCloud(renderOwnerDashboard); }
     function requestDeleteUser(id) { openSecurityDeleteModal('¿Eliminar este usuario definitivamente?', async () => { await cloudDelete('users/' + id); document.getElementById('owner-user-modal').classList.add('hidden'); await syncFromCloud(renderOwnerDashboard); }); }
     function openOwnerSettingModal(type) {
       const m = appState.appMeta || {}, op = appState.ownerPayment || {}, title = document.getElementById('os-modal-title'), body = document.getElementById('os-modal-body');
-      if (type === 'bcv') { title.textContent = '💵 Tasa BCV, Comisión y Código'; body.innerHTML = `<div class="space-y-2.5"><button type="button" onclick="fetchAutomaticBcvRate(true)" class="w-full py-2.5 rounded-xl bg-[#00b14f] text-white font-black">🔄 Sincronizar BCV Hoy</button><input type="number" step="0.01" id="cfg-bcv-rate" value="${appState.bcvRate || 45}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><input type="number" step="0.5" id="cfg-commission-pct" value="${appState.commissionPct || 0}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><input type="text" id="cfg-delete-code" value="${m.deleteValidationCode || DEFAULT_DELETE_CODE}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-amber-500/40" /><button type="button" onclick="saveManualBcvAndComm()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar</button></div>`; }
+      if (type === 'bcv') {
+        title.textContent = '💵 Tasa BCV, Comisión y Código';
+        body.innerHTML = `<div class="space-y-3"><button type="button" onclick="fetchAutomaticBcvRate(true)" class="w-full py-2.5 rounded-xl bg-[#00b14f] text-white font-black">🔄 Sincronizar BCV Hoy</button><div><label class="block text-[11px] font-bold text-gray-400 mb-1">Tasa BCV (Bs. por USD)</label><input type="number" step="0.01" id="cfg-bcv-rate" value="${appState.bcvRate || 45}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /></div><div><label class="block text-[11px] font-bold text-gray-400 mb-1">Porcentaje de comisión (%)</label><input type="number" step="0.5" id="cfg-commission-pct" value="${appState.commissionPct || 0}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /></div><div><label class="block text-[11px] font-bold text-amber-400 mb-1">Clave de seguridad para borrar</label><input type="text" id="cfg-delete-code" value="${m.deleteValidationCode || DEFAULT_DELETE_CODE}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-amber-500/40" /></div><button type="button" onclick="saveManualBcvAndComm()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar</button></div>`;
+      }
       else if (type === 'surcharges') { hourlySurchargesState = Array.isArray(m.hourlySurcharges) ? [...m.hourlySurcharges] : []; title.textContent = '⏰ Recargos por Hora'; body.innerHTML = `<div class="space-y-2.5"><button type="button" onclick="addHourlySurchargeRow()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 font-black">+ Agregar Franja</button><div id="hourly-surcharges-list" class="space-y-2">${hourlySurchargesState.map(h => `<div class="bg-black/20 p-2 rounded-xl">${h.label} (${h.startHour}h-${h.endHour}h): +${h.percent}%</div>`).join('')}</div><button type="button" onclick="saveHourlySurcharges()" class="w-full py-3 rounded-xl bg-amber-500 text-black font-black">Guardar Recargos</button></div>`; }
-      else if (type === 'referrals') { title.textContent = '🔗 Link de la App y Referidos'; body.innerHTML = `<div class="space-y-2.5"><input type="url" id="cfg-app-url" value="${m.appUrl || ''}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><textarea id="cfg-ref-message" rows="3" class="w-full p-3 rounded-xl bg-black/20 border border-white/15">${m.referralMessage || ''}</textarea><button type="button" onclick="saveAppShareConfig()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar</button></div>`; }
+      else if (type === 'referrals') { title.textContent = '🔗 Link de la App y Referidos'; body.innerHTML = `<div class="space-y-2.5"><label class="block text-[11px] font-bold text-gray-400">URL de la aplicación</label><input type="url" id="cfg-app-url" value="${getCanonicalAppUrl()}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><label class="block text-[11px] font-bold text-gray-400">Mensaje de referido ({CODIGO} y {LINK})</label><textarea id="cfg-ref-message" rows="3" class="w-full p-3 rounded-xl bg-black/20 border border-white/15">${m.referralMessage || '¡Descarga TaxiGo! Usa mi código {CODIGO} al registrarte para obtener beneficios en tus primeros viajes: {LINK}'}</textarea><button type="button" onclick="saveAppShareConfig()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar</button></div>`; }
       else if (type === 'pagomovil') { title.textContent = '📲 Pago Móvil Oficial TaxiGo'; body.innerHTML = `<div class="space-y-2.5"><input type="text" id="cfg-owner-bank" value="${op.bank || ''}" placeholder="Banco" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><input type="tel" id="cfg-owner-phone" value="${op.phone || ''}" placeholder="Teléfono" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><input type="text" id="cfg-owner-ci" value="${op.ci || ''}" placeholder="Cédula/RIF" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><button type="button" onclick="saveOwnerPaymentData()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar Pago Móvil</button></div>`; }
-      else if (type === 'legal') { title.textContent = '📄 Términos, Misión y Visión'; body.innerHTML = `<div class="space-y-2.5"><textarea id="cfg-mission-text" rows="2" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.mission || ''}</textarea><textarea id="cfg-vision-text" rows="2" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.vision || ''}</textarea><textarea id="cfg-terms-text" rows="4" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.terms || ''}</textarea><button type="button" onclick="saveLegalTexts()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar Textos</button></div>`; }
+      else if (type === 'legal') {
+        title.textContent = '📄 Términos, Misión y Visión';
+        body.innerHTML = `<div class="space-y-3"><div class="flex gap-2"><button type="button" onclick="openTermsPublicModal('mission')" class="flex-1 py-2 rounded-xl bg-[#00b14f]/20 text-[#27e838] font-black">Ver Misión y Visión</button><button type="button" onclick="openTermsPublicModal('terms')" class="flex-1 py-2 rounded-xl bg-white/10 font-black">Ver Términos</button></div><div><label class="block text-[11px] font-bold text-[#27e838] mb-1">Misión</label><textarea id="cfg-mission-text" rows="5" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.mission || ''}</textarea></div><div><label class="block text-[11px] font-bold text-amber-400 mb-1">Visión</label><textarea id="cfg-vision-text" rows="5" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.vision || ''}</textarea></div><div><label class="block text-[11px] font-bold text-gray-300 mb-1">Términos y Condiciones</label><textarea id="cfg-terms-text" rows="8" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.terms || ''}</textarea></div><button type="button" onclick="saveLegalTexts()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar Textos</button></div>`;
+      }
       document.getElementById('owner-settings-modal').classList.remove('hidden');
     }
     function renderOwnerSupportList() { const threads = Object.values(appState.supportThreads || {}); document.getElementById('owner-support-threads').innerHTML = threads.map(th => `<div onclick="openWaSupportChat('${th.userId}')" class="px-4 py-3 cursor-pointer hover:bg-white/5"><p class="text-sm font-black">${th.userInfo?.name || 'Usuario'}</p><p class="text-xs text-gray-400 truncate">${th.lastMessage || ''}</p></div>`).join('') || '<div class="p-6 text-xs text-gray-400">Sin chats.</div>'; }
