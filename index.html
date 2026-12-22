@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>TaxiGo · Motos y Envíos</title>
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#11131a" />
+  <meta name="theme-color" content="#f4f5f7" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -49,102 +49,72 @@
       width: 100vw;
       height: 100vh;
       z-index: 1;
-      background-color: #16222c;
+      background-color: #eef1f4;
     }
     .maplibregl-canvas { outline: none; }
     .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { display: none !important; }
 
+    .ref-card {
+      background: #ffffff;
+      border: 1px solid #eceef2;
+      border-radius: 22px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+    }
+    .ref-pill-btn {
+      background: #ffffff;
+      color: #111827;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.10);
+    }
+    .ref-dark-cta {
+      background: #14171f;
+      color: #ffffff;
+      box-shadow: 0 10px 24px rgba(20, 23, 31, 0.22);
+    }
+
     #pas-bottom-sheet {
       background-color: #ffffff !important;
+      color: #111827 !important;
       opacity: 1 !important;
-      max-height: 44vh !important;
+      max-height: 52vh !important;
       height: auto !important;
     }
     #driver-bottom-sheet {
-      background-color: #11161f !important;
+      background-color: #ffffff !important;
+      color: #111827 !important;
       opacity: 1 !important;
       transition: max-height 0.22s ease, height 0.22s ease !important;
     }
-    .sheet-compact { max-height: 44vh !important; height: auto !important; }
-    .sheet-full { max-height: 94vh !important; height: 94vh !important; }
+    .sheet-compact { max-height: 46vh !important; height: auto !important; }
+    .sheet-full { max-height: 92vh !important; height: 92vh !important; }
 
     .wa-chat-bg {
-      background-color: #0b141a;
-      background-image: radial-gradient(rgba(255,255,255,0.04) 1px, transparent 0);
+      background-color: #efeae2;
+      background-image: radial-gradient(rgba(17,24,39,0.06) 1px, transparent 0);
       background-size: 18px 18px;
     }
 
-    html.light-theme #pas-account-drawer,
-    html.light-theme #pas-history-screen,
-    html.light-theme #pas-chat-modal,
-    html.light-theme #driver-bottom-sheet,
-    html.light-theme #account-drawer,
-    html.light-theme #history-screen,
-    html.light-theme #trip-chat-modal {
-      background-color: #f4f5f7 !important;
-      color: #111827 !important;
+    html.dark-theme #pas-bottom-sheet,
+    html.dark-theme #driver-bottom-sheet {
+      background-color: #11161f !important;
+      color: #f9fafb !important;
     }
-    html.light-theme #driver-bottom-sheet #sheet-idle-view .bg-\[\#171e2b\],
-    html.light-theme #driver-bottom-sheet #sheet-active-trip-view .bg-\[\#171e2b\] {
-      background-color: #ffffff !important;
-      color: #111827 !important;
-      border: 1px solid #e5e7eb !important;
+    html.dark-theme .ref-card {
+      background: #161b26;
+      border-color: rgba(255,255,255,0.10);
+      color: #f9fafb;
     }
-    html.light-theme #driver-bottom-sheet .text-gray-400,
-    html.light-theme #driver-bottom-sheet .text-gray-300,
-    html.light-theme #drv-sheet-state-hint {
-      color: #4b5563 !important;
+    html.dark-theme .ref-pill-btn {
+      background: #161b26;
+      color: #f9fafb;
+      border-color: rgba(255,255,255,0.14);
     }
-    html.light-theme #account-drawer .sticky,
-    html.light-theme #account-drawer .bg-\[\#161b26\],
-    html.light-theme #pas-account-drawer .bg-\[\#161a2b\],
-    html.light-theme #pas-account-submodal > div,
-    html.light-theme #pas-rate-modal > div,
-    html.light-theme #driver-submodal > div,
-    html.light-theme #location-zone-modal > div,
-    html.light-theme #rate-passenger-modal > div,
-    html.light-theme #payment-proof-modal > div,
-    html.light-theme #owner-user-modal > div,
-    html.light-theme #owner-settings-modal > div,
-    html.light-theme #security-delete-modal > div {
-      background-color: #ffffff !important;
-      color: #111827 !important;
-      border-color: #e5e7eb !important;
-    }
-    html.light-theme #account-drawer .divide-white\/10 > :not([hidden]) ~ :not([hidden]) {
-      border-color: #e5e7eb !important;
-    }
-    html.light-theme #account-drawer .text-gray-400,
-    html.light-theme #pas-account-drawer .text-gray-400 {
-      color: #4b5563 !important;
-    }
-    html.light-theme #account-drawer button,
-    html.light-theme #pas-account-drawer button {
-      color: #111827;
-    }
-    html.light-theme #driver-cta-btn,
-    html.light-theme #driver-cta-btn .text-white,
-    html.light-theme #driver-cta-btn .text-gray-300 {
-      color: #ffffff !important;
-    }
-    html.light-theme #driver-submodal .bg-\[\#0d1117\],
-    html.light-theme #pas-account-submodal .bg-black\/20,
-    html.light-theme #owner-user-modal .bg-black\/20,
-    html.light-theme #owner-settings-modal .bg-black\/20 {
-      background-color: #f3f4f6 !important;
-      color: #111827 !important;
-      border-color: #d1d5db !important;
-    }
-    html.light-theme #driver-submodal input,
-    html.light-theme #driver-submodal textarea,
-    html.light-theme #owner-settings-modal input,
-    html.light-theme #owner-settings-modal textarea {
-      color: #111827 !important;
-    }
-    html.light-theme #account-drawer [id^="theme-btn-"],
-    html.light-theme #pas-account-drawer [id^="pas-theme-btn-"] {
-      background-color: #e5e7eb !important;
-      color: #111827 !important;
+    html.dark-theme #pas-account-drawer,
+    html.dark-theme #account-drawer,
+    html.dark-theme #pas-history-screen,
+    html.dark-theme #history-screen {
+      background-color: #0d1117 !important;
+      color: #f9fafb !important;
     }
   </style>
 
@@ -156,7 +126,7 @@
     }
 
     function applyTaxiGoTheme(mode) {
-      const selected = mode || localStorage.getItem('taxigo_theme') || 'system';
+      const selected = mode || localStorage.getItem('taxigo_theme') || 'light';
       localStorage.setItem('taxigo_theme', selected);
       const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
       const useLight = selected === 'light' || (selected === 'system' && !prefersDark);
@@ -175,22 +145,23 @@
         });
       }
       if (typeof switchDriverMapTheme === 'function') switchDriverMapTheme(useLight);
+
       ['pas-theme-btn-', 'theme-btn-'].forEach(prefix => {
         ['light', 'dark', 'system'].forEach(k => {
           const btn = document.getElementById(prefix + k);
           if (!btn) return;
           btn.className = k === selected
-            ? 'py-2.5 rounded-xl bg-[#00b14f] text-white shadow-sm text-xs font-black transition'
-            : 'py-2.5 rounded-xl bg-white/10 text-gray-300 hover:text-white text-xs font-bold transition';
+            ? 'py-2.5 rounded-xl bg-[#14171f] text-white shadow-sm text-xs font-black transition'
+            : 'py-2.5 rounded-xl bg-gray-100 text-gray-600 text-xs font-bold transition';
         });
       });
     }
-    applyTaxiGoTheme();
+    applyTaxiGoTheme(localStorage.getItem('taxigo_theme') || 'light');
   </script>
 </head>
-<body class="bg-[#11131a] text-white select-none">
+<body class="bg-[#f4f5f7] text-[#111827] select-none">
 
-  <div id="global-toast" class="hidden fixed top-16 left-4 right-4 mx-auto max-w-sm z-[9999] px-4 py-2.5 rounded-2xl bg-[#11131a] text-white text-xs font-extrabold shadow-2xl border border-white/15 text-center leading-snug"></div>
+  <div id="global-toast" class="hidden fixed top-16 left-4 right-4 mx-auto max-w-sm z-[9999] px-4 py-2.5 rounded-2xl bg-[#14171f] text-white text-xs font-extrabold shadow-2xl text-center leading-snug"></div>
 
   <!-- VISTA 1: AUTH -->
   <section id="view-auth" class="tg-view active fixed inset-0 z-40 overflow-y-auto">
@@ -345,49 +316,72 @@
     </div>
   </section>
 
-  <!-- VISTA 2: PASAJERO -->
-  <section id="view-passenger" class="tg-view fixed inset-0 z-30 overflow-hidden bg-[#0d101b] text-gray-900">
+  <!-- VISTA 2: PASAJERO (Estilo Referencia) -->
+  <section id="view-passenger" class="tg-view fixed inset-0 z-30 overflow-hidden bg-[#f4f5f7] text-[#111827]">
     <div id="pas-map"></div>
-    <header class="fixed top-3 left-3 right-3 z-30 flex items-center justify-between pointer-events-none">
-      <button type="button" onclick="openPasAccountDrawer()" class="pointer-events-auto px-3.5 py-2.5 rounded-2xl bg-[#10141d]/95 border border-white/15 shadow-xl flex items-center gap-2 text-xs font-black text-white active:scale-95">
-        <span class="text-[#00b14f] text-base">☰</span> Menú
-      </button>
-      <div class="pointer-events-auto px-3.5 py-2 rounded-2xl bg-[#10141d]/95 border border-white/15 shadow-xl flex items-center gap-2">
-        <span class="font-black text-sm tracking-tight text-white">Taxi<span class="text-[#00b14f]">Go</span></span>
-        <span class="w-1.5 h-1.5 rounded-full bg-[#00b14f]"></span>
-        <span class="text-[11px] font-bold text-gray-300">Motos · Rider &amp; Envío</span>
-      </div>
-      <button type="button" onclick="centerPasGps()" class="pointer-events-auto w-10 h-10 rounded-2xl bg-[#10141d]/95 border border-white/15 shadow-xl flex items-center justify-center text-base text-[#00b14f] active:scale-95">📍</button>
-    </header>
 
-    <div id="pas-bottom-sheet" class="fixed bottom-0 inset-x-0 z-30 bg-white rounded-t-3xl shadow-[0_-10px_30px_rgba(0,0,0,0.4)] border-t border-gray-200 px-4 pt-2.5 pb-4 max-w-lg mx-auto overflow-y-auto">
-      <div class="w-10 h-1 bg-gray-300 rounded-full mx-auto mb-2"></div>
+    <!-- Controles flotantes estilo referencia -->
+    <div class="fixed top-3 left-3 z-30 flex flex-col gap-2.5">
+      <button type="button" onclick="openPasAccountDrawer()" class="ref-pill-btn w-11 h-11 rounded-full flex items-center justify-center text-lg font-black active:scale-95 transition">☰</button>
+      <button type="button" onclick="openPasSupportModal()" class="ref-pill-btn w-11 h-11 rounded-full flex items-center justify-center text-base active:scale-95 transition">🎧</button>
+    </div>
+
+    <div class="fixed top-3 left-1/2 -translate-x-1/2 z-30 ref-pill-btn rounded-full px-1.5 py-1 flex items-center gap-1 text-xs font-black">
+      <button type="button" id="top-srv-moto" onclick="selectPasService('Moto')" class="px-3.5 py-1.5 rounded-full bg-[#14171f] text-white transition">Viaje</button>
+      <button type="button" id="top-srv-envio" onclick="selectPasService('Envío')" class="px-3.5 py-1.5 rounded-full text-gray-700 transition">Envío</button>
+      <span class="px-2.5 py-1 rounded-full bg-[#00b14f]/15 text-[#00b14f] text-[10px] font-black tracking-tight">TaxiGo</span>
+    </div>
+
+    <div class="fixed top-3 right-3 z-30 flex flex-col gap-2.5">
+      <button type="button" onclick="centerPasGps()" class="ref-pill-btn w-11 h-11 rounded-full flex items-center justify-center text-lg active:scale-95 transition">⌖</button>
+      <div id="pin-confirm-controls" class="hidden flex-col gap-2">
+        <button type="button" onclick="cancelPinPicker()" class="ref-pill-btn w-11 h-11 rounded-full flex items-center justify-center text-red-500 font-black">✕</button>
+        <button type="button" onclick="confirmPinPicker()" class="w-11 h-11 rounded-full bg-white text-[#00b14f] border border-gray-200 shadow-lg flex items-center justify-center text-lg font-black">✓</button>
+      </div>
+    </div>
+
+    <!-- Mira central estilo referencia para elegir punto en mapa -->
+    <div id="pas-center-crosshair" class="hidden fixed inset-0 z-20 pointer-events-none flex items-center justify-center">
+      <div class="w-7 h-7 rounded-full border-4 border-[#14171f] bg-white shadow-xl flex items-center justify-center">
+        <div class="w-2 h-2 rounded-full bg-[#14171f]"></div>
+      </div>
+    </div>
+
+    <div id="pas-bottom-sheet" class="fixed bottom-0 inset-x-0 z-30 bg-white rounded-t-[28px] shadow-[0_-10px_30px_rgba(15,23,42,0.12)] border-t border-gray-200/80 px-4 pt-2.5 pb-4 max-w-lg mx-auto overflow-y-auto">
+      <div class="w-10 h-1 bg-gray-300 rounded-full mx-auto mb-2.5"></div>
       <div id="pas-request-view">
         <div class="flex items-center justify-between gap-1.5 mb-2.5">
-          <button type="button" onclick="goPasWizardStep(1)" id="step-pill-1" class="flex-1 py-1 rounded-xl bg-[#00b14f] text-white text-[10px] font-black text-center transition">1. Ruta</button>
-          <button type="button" onclick="goPasWizardStep(2)" id="step-pill-2" class="flex-1 py-1 rounded-xl bg-gray-100 text-gray-500 text-[10px] font-black text-center transition">2. Servicio</button>
-          <button type="button" onclick="goPasWizardStep(3)" id="step-pill-3" class="flex-1 py-1 rounded-xl bg-gray-100 text-gray-500 text-[10px] font-black text-center transition">3. Pago</button>
+          <button type="button" onclick="goPasWizardStep(1)" id="step-pill-1" class="flex-1 py-1.5 rounded-full bg-[#14171f] text-white text-[10px] font-black text-center transition">1. Ruta</button>
+          <button type="button" onclick="goPasWizardStep(2)" id="step-pill-2" class="flex-1 py-1.5 rounded-full bg-gray-100 text-gray-500 text-[10px] font-black text-center transition">2. Servicio</button>
+          <button type="button" onclick="goPasWizardStep(3)" id="step-pill-3" class="flex-1 py-1.5 rounded-full bg-gray-100 text-gray-500 text-[10px] font-black text-center transition">3. Pago</button>
         </div>
 
-        <div id="pas-step-1" class="space-y-2">
+        <div id="pas-step-1" class="space-y-2.5">
           <div class="flex items-center justify-between">
-            <p class="text-xs font-black text-gray-900">Toca el mapa o escribe los puntos</p>
-            <div class="flex bg-gray-100 p-0.5 rounded-xl text-[10px] font-black">
-              <button type="button" id="pin-mode-origin" onclick="setMapTapTarget('origin')" class="px-2.5 py-1 rounded-lg bg-[#00b14f] text-white">Pin A</button>
-              <button type="button" id="pin-mode-dest" onclick="setMapTapTarget('dest')" class="px-2.5 py-1 rounded-lg text-gray-600">Pin B</button>
-            </div>
+            <h2 class="text-lg font-black tracking-tight text-gray-900">¿A dónde iremos hoy?</h2>
+            <button type="button" onclick="togglePinPickerMode()" class="px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-[11px] font-extrabold">⇄ Pin</button>
           </div>
           <div class="relative">
-            <span class="absolute left-3 top-2.5 text-xs">🟢</span>
-            <input type="text" id="pas-origin-input" onfocus="setMapTapTarget('origin')" oninput="handleAddressTyping('origin')" placeholder="Punto A: Recogida" class="w-full pl-8 pr-16 py-2 rounded-xl bg-gray-100 border border-gray-200 text-xs font-bold text-gray-900" />
-            <button type="button" onclick="useCurrentGpsAsOrigin()" class="absolute right-1.5 top-1 px-2 py-1 rounded-lg bg-white border border-gray-200 text-[10px] font-black text-[#00b14f]">Mi GPS</button>
+            <span class="absolute left-3.5 top-3 w-3 h-3 rounded-full border-2 border-gray-400"></span>
+            <input type="text" id="pas-dest-input" onfocus="setMapTapTarget('dest')" oninput="handleAddressTyping('dest')" placeholder="Escribir aquí tu destino" class="w-full pl-9 pr-10 py-2.5 rounded-2xl bg-[#f7f8fa] border border-gray-200 text-xs font-bold text-gray-900" />
+            <button type="button" onclick="setMapTapTarget('dest')" class="absolute right-3 top-2.5 text-amber-400 text-sm">☆</button>
           </div>
           <div class="relative">
-            <span class="absolute left-3 top-2.5 text-xs">🟠</span>
-            <input type="text" id="pas-dest-input" onfocus="setMapTapTarget('dest')" oninput="handleAddressTyping('dest')" placeholder="Punto B: ¿A dónde vas?" class="w-full pl-8 pr-3 py-2 rounded-xl bg-gray-100 border border-gray-200 text-xs font-bold text-gray-900" />
+            <span class="absolute left-3.5 top-3 text-xs text-[#00b14f]">◉</span>
+            <input type="text" id="pas-origin-input" onfocus="setMapTapTarget('origin')" oninput="handleAddressTyping('origin')" placeholder="Punto A: Recogida" class="w-full pl-9 pr-16 py-2.5 rounded-2xl bg-[#f7f8fa] border border-gray-200 text-xs font-bold text-gray-900" />
+            <button type="button" onclick="useCurrentGpsAsOrigin()" class="absolute right-2 top-1.5 px-2.5 py-1 rounded-xl bg-white border border-gray-200 text-[10px] font-black text-[#00b14f]">Mi GPS</button>
           </div>
-          <div id="pas-address-suggestions" class="hidden bg-white border border-gray-200 rounded-xl shadow-lg divide-y divide-gray-100 max-h-28 overflow-y-auto text-xs"></div>
-          <button type="button" onclick="goPasWizardStep(2)" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-black shadow">Siguiente: Tipo de Servicio →</button>
+          <div id="pas-address-suggestions" class="hidden bg-white border border-gray-200 rounded-2xl shadow-lg divide-y divide-gray-100 max-h-28 overflow-y-auto text-xs"></div>
+
+          <div id="pas-route-meta-bar" class="hidden items-center justify-around py-1.5 text-xs font-black text-gray-800 border-t border-gray-100">
+            <span>🏍️ <span id="pas-meta-km">0.8Km</span></span>
+            <span class="h-4 w-px bg-gray-200"></span>
+            <span>🕒 <span id="pas-meta-min">3.3Min</span></span>
+          </div>
+
+          <button type="button" onclick="goPasWizardStep(2)" class="ref-dark-cta w-full py-3.5 rounded-2xl text-xs font-black flex items-center justify-center gap-2 active:scale-95 transition">
+            <span>🗺️</span> <span id="pas-step1-cta-label">Buscar en el mapa / Seleccionar moto</span>
+          </button>
         </div>
 
         <div id="pas-step-2" class="hidden space-y-2.5">
@@ -396,23 +390,23 @@
             <span class="text-[11px] font-extrabold text-gray-500">Distancia: <strong id="pas-step2-km" class="text-gray-900">1.5 km</strong></span>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="srv-moto" onclick="selectPasService('Moto')" class="p-3 rounded-2xl border-2 border-[#00b14f] bg-[#00b14f]/10 text-left">
+            <button type="button" id="srv-moto" onclick="selectPasService('Moto')" class="p-3 rounded-2xl border-2 border-[#14171f] bg-gray-50 text-left">
               <div class="flex items-center justify-between"><span>🏍️</span><span id="srv-moto-price" class="text-sm font-black text-[#00b14f]">$1.10</span></div>
               <p class="text-xs font-black text-gray-900 mt-1.5">Moto Rider</p>
             </button>
-            <button type="button" id="srv-envio" onclick="selectPasService('Envío')" class="p-3 rounded-2xl border border-gray-200 bg-gray-50 text-left">
+            <button type="button" id="srv-envio" onclick="selectPasService('Envío')" class="p-3 rounded-2xl border border-gray-200 bg-white text-left">
               <div class="flex items-center justify-between"><span>📦</span><span id="srv-envio-price" class="text-sm font-black text-gray-800">$1.20</span></div>
               <p class="text-xs font-black text-gray-900 mt-1.5">Envío Moto</p>
             </button>
           </div>
           <div class="grid grid-cols-3 gap-2">
             <button type="button" onclick="goPasWizardStep(1)" class="py-3 rounded-2xl bg-gray-100 text-gray-700 text-xs font-black">← Atrás</button>
-            <button type="button" onclick="goPasWizardStep(3)" class="col-span-2 py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-black">Siguiente: Método de Pago →</button>
+            <button type="button" onclick="goPasWizardStep(3)" class="ref-dark-cta col-span-2 py-3 rounded-2xl text-xs font-black">Siguiente: Pago →</button>
           </div>
         </div>
 
         <div id="pas-step-3" class="hidden space-y-2.5">
-          <div class="bg-gray-50 border border-gray-200 rounded-2xl p-2.5 flex items-center justify-between gap-2">
+          <div class="bg-[#f7f8fa] border border-gray-200 rounded-2xl p-2.5 flex items-center justify-between gap-2">
             <div>
               <p class="text-[10px] font-bold text-gray-400 uppercase"><span id="pas-step3-srv">🏍️ Moto Rider</span> · <span id="pas-est-km">1.5 km</span></p>
               <p class="text-base font-black text-gray-900"><span id="pas-est-usd">$1.10</span> <span class="text-xs font-bold text-gray-500">/ Bs. <span id="pas-est-bs">49.50</span></span></p>
@@ -432,117 +426,151 @@
       <div id="pas-active-view" class="hidden space-y-2.5"></div>
     </div>
 
-    <div id="pas-pagomovil-modal" class="hidden fixed inset-0 z-[80] bg-black/80 flex items-end sm:items-center justify-center p-4">
-      <div class="bg-white text-gray-900 rounded-3xl p-5 max-w-md w-full space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+    <!-- Modal Pago Móvil estilo Centro de Pagos -->
+    <div id="pas-pagomovil-modal" class="hidden fixed inset-0 z-[80] bg-black/75 flex items-end sm:items-center justify-center p-4">
+      <div class="bg-[#f4f5f7] text-gray-900 rounded-[28px] p-5 max-w-md w-full space-y-3.5 shadow-2xl max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between">
-          <h3 class="text-base font-black">Datos Pago Móvil del Motorizado</h3>
-          <button type="button" onclick="closePasPagoMovilModal()" class="w-8 h-8 rounded-xl bg-gray-100 text-gray-600 text-xs font-black">✕</button>
+          <div>
+            <h3 class="text-base font-black">Centro de Pagos</h3>
+            <p class="text-[11px] text-gray-500">Pago Móvil del Motorizado</p>
+          </div>
+          <button type="button" onclick="closePasPagoMovilModal()" class="w-9 h-9 rounded-full bg-white text-gray-700 text-xs font-black shadow">✕</button>
         </div>
-        <div id="pas-pm-details-box" class="bg-gray-50 border border-gray-200 rounded-2xl p-3.5 space-y-2 text-xs"></div>
-        <div class="border-t border-gray-200 pt-3 space-y-2.5">
-          <label class="block w-full p-3.5 rounded-2xl border-2 border-dashed border-gray-300 bg-gray-50 text-center cursor-pointer">
+        <div id="pas-pm-details-box" class="space-y-2.5 text-xs"></div>
+        <div class="ref-card p-3.5 space-y-2.5">
+          <label class="block w-full p-3.5 rounded-2xl border-2 border-dashed border-gray-300 bg-[#f7f8fa] text-center cursor-pointer">
             <span id="pas-proof-file-label" class="text-xs font-extrabold text-gray-700">Toca aquí para seleccionar el capture</span>
             <input type="file" id="pas-proof-file-input" accept="image/*" onchange="handlePasProofFileSelect(event)" class="hidden" />
           </label>
           <div id="pas-proof-preview-wrap" class="hidden bg-gray-100 rounded-2xl p-2 flex justify-center">
             <img id="pas-proof-preview-img" src="" alt="Vista previa" class="max-h-48 rounded-xl object-contain" />
           </div>
-          <button type="button" id="btn-submit-pas-proof" onclick="submitPasPaymentProof()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black">Enviar Capture y Reportar Pago</button>
+          <button type="button" id="btn-submit-pas-proof" onclick="submitPasPaymentProof()" class="ref-dark-cta w-full py-3.5 rounded-2xl text-sm font-black">Enviar Capture y Reportar Pago</button>
         </div>
       </div>
     </div>
 
-    <div id="pas-chat-modal" class="hidden fixed inset-0 z-[65] bg-[#0d1117] text-white flex flex-col">
-      <div class="px-4 py-3.5 bg-[#161b26] border-b border-white/10 flex items-center justify-between">
+    <div id="pas-chat-modal" class="hidden fixed inset-0 z-[65] bg-[#f4f5f7] text-gray-900 flex flex-col">
+      <div class="px-4 py-3.5 bg-white border-b border-gray-200 flex items-center justify-between">
         <div class="flex items-center gap-3">
-          <button type="button" onclick="closePasChat()" class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-sm font-black">←</button>
+          <button type="button" onclick="closePasChat()" class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-sm font-black">←</button>
           <h3 id="pas-chat-driver-name" class="text-sm font-black">Motorizado</h3>
         </div>
-        <button type="button" id="pas-chat-call-btn" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-extrabold">📞 Llamar</button>
+        <button type="button" id="pas-chat-call-btn" class="px-3 py-1.5 rounded-full bg-gray-100 text-xs font-extrabold">📞 Llamar</button>
       </div>
-      <div id="pas-chat-box" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
-      <div class="p-3 bg-[#161b26] border-t border-white/10 space-y-2.5">
+      <div id="pas-chat-box" class="flex-1 overflow-y-auto p-4 space-y-2.5 wa-chat-bg"></div>
+      <div class="p-3 bg-white border-t border-gray-200 space-y-2.5">
         <div class="flex gap-1.5 overflow-x-auto">
-          <button type="button" onclick="sendPasQuickChat('Ya salgo 📍')" class="px-3 py-1.5 rounded-full bg-white/10 text-xs font-bold whitespace-nowrap">Ya salgo</button>
-          <button type="button" onclick="sendPasQuickChat('Estoy en la puerta')" class="px-3 py-1.5 rounded-full bg-white/10 text-xs font-bold whitespace-nowrap">Estoy en la puerta</button>
-          <button type="button" onclick="sendPasQuickChat('Ya hice el Pago Móvil ✓')" class="px-3 py-1.5 rounded-full bg-white/10 text-xs font-bold whitespace-nowrap">Ya hice el Pago Móvil</button>
+          <button type="button" onclick="sendPasQuickChat('Ya salgo 📍')" class="px-3 py-1.5 rounded-full bg-gray-100 text-xs font-bold whitespace-nowrap">Ya salgo</button>
+          <button type="button" onclick="sendPasQuickChat('Estoy en la puerta')" class="px-3 py-1.5 rounded-full bg-gray-100 text-xs font-bold whitespace-nowrap">Estoy en la puerta</button>
+          <button type="button" onclick="sendPasQuickChat('Ya hice el Pago Móvil ✓')" class="px-3 py-1.5 rounded-full bg-gray-100 text-xs font-bold whitespace-nowrap">Ya hice el Pago Móvil</button>
         </div>
         <form onsubmit="sendPasChatMessage(event)" class="flex gap-2">
-          <input type="text" id="pas-chat-input" placeholder="Escribe un mensaje..." class="flex-1 px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-xs text-white" />
-          <button type="submit" class="px-4 py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-black">➤</button>
+          <input type="text" id="pas-chat-input" placeholder="Escribe un mensaje..." class="flex-1 px-4 py-3 rounded-2xl bg-gray-100 border border-gray-200 text-xs text-gray-900" />
+          <button type="submit" class="ref-dark-cta px-4 py-3 rounded-2xl text-xs font-black">➤</button>
         </form>
       </div>
     </div>
 
-    <div id="pas-account-drawer" class="hidden fixed inset-0 z-50 bg-[#0d101b] text-white overflow-y-auto pb-10">
-      <div class="sticky top-0 bg-[#0d101b]/95 px-4 pt-4 pb-3 flex items-center gap-3.5 z-10">
-        <button type="button" onclick="closePasAccountDrawer()" class="w-10 h-10 rounded-full bg-[#1a1f33] text-base font-black">‹</button>
-        <div><h2 class="text-lg font-black">Tu cuenta</h2><p class="text-xs text-gray-400">Tu perfil y actividad</p></div>
+    <!-- Drawer Cuenta Pasajero estilo Referencia -->
+    <div id="pas-account-drawer" class="hidden fixed inset-0 z-50 bg-[#f4f5f7] text-[#111827] overflow-y-auto pb-10">
+      <div class="sticky top-0 bg-[#f4f5f7]/95 backdrop-blur px-4 pt-4 pb-3 flex items-center gap-3.5 z-10 border-b border-gray-200/70">
+        <button type="button" onclick="closePasAccountDrawer()" class="w-10 h-10 rounded-full bg-white shadow-sm text-base font-black">‹</button>
+        <div><h2 class="text-lg font-black leading-tight">Tu cuenta</h2><p class="text-xs text-gray-500">Tu perfil y actividad</p></div>
       </div>
-      <div class="max-w-md mx-auto px-4 pt-2 space-y-5">
-        <div class="bg-[#161a2b] rounded-3xl p-4 flex items-center gap-3.5">
-          <div class="relative shrink-0">
-            <img id="pas-acc-avatar" src="icon-192.png" class="w-16 h-16 rounded-2xl object-cover border-2 border-[#00b14f]" />
-            <label class="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-xl bg-[#00b14f] text-white flex items-center justify-center text-xs cursor-pointer">📷<input type="file" accept="image/*" onchange="updatePassengerAvatar(event)" class="hidden" /></label>
+      <div class="max-w-md mx-auto px-4 pt-4 space-y-4">
+        <div class="ref-card p-5 flex flex-col items-center text-center space-y-2">
+          <div class="relative">
+            <div id="pas-acc-initials" class="w-20 h-20 rounded-full bg-gradient-to-br from-sky-400 to-teal-500 text-white text-2xl font-black flex items-center justify-center shadow">TG</div>
+            <img id="pas-acc-avatar" src="icon-192.png" class="hidden w-20 h-20 rounded-full object-cover border-2 border-white shadow" />
+            <label class="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-white text-gray-800 border border-gray-200 shadow flex items-center justify-center text-xs cursor-pointer">📷<input type="file" accept="image/*" onchange="updatePassengerAvatar(event)" class="hidden" /></label>
           </div>
-          <div class="min-w-0 flex-1">
-            <h3 id="pas-acc-name" class="text-base font-black truncate">Pasajero</h3>
-            <p id="pas-acc-phone" class="text-xs text-gray-400">0412-0000000</p>
-            <p id="pas-acc-rating" class="text-xs font-extrabold text-amber-400 mt-0.5">★ 5.0</p>
+          <div class="flex items-center gap-2">
+            <h3 id="pas-acc-name" class="text-lg font-black">Pasajero</h3>
+            <span class="px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[11px] font-bold">Pasajero</span>
           </div>
+          <p id="pas-acc-phone" class="text-xs text-gray-500">0412-0000000</p>
         </div>
-        <button type="button" onclick="openPasHistoryScreen()" class="w-full bg-[#161a2b] rounded-3xl px-4 py-4 flex items-center justify-between text-left">
-          <div><p class="text-sm font-black">Historial de viajes</p><p id="pas-acc-trips-count" class="text-xs text-gray-400">0 viajes</p></div>
-          <span>›</span>
-        </button>
-        <button type="button" onclick="openPasReferralsModal()" class="w-full bg-[#161a2b] rounded-3xl px-4 py-4 flex items-center justify-between text-left">
-          <div><p class="text-sm font-black">Referidos y descuentos</p><p id="pas-acc-ref-sub" class="text-xs text-[#00b14f] font-bold">Gana 10% de descuento</p></div>
-          <span>›</span>
-        </button>
-        <div class="bg-[#161a2b] rounded-3xl divide-y divide-white/5 overflow-hidden">
-          <button type="button" onclick="openPasSettingsModal()" class="w-full px-4 py-4 flex justify-between text-left"><span class="text-sm font-black">Ajustes</span><span>›</span></button>
-          <button type="button" onclick="openPasSupportModal()" class="w-full px-4 py-4 flex justify-between text-left"><span class="text-sm font-black">Soporte técnico</span><span>›</span></button>
-          <button type="button" onclick="openTermsPublicModal('terms')" class="w-full px-4 py-4 flex justify-between text-left"><span class="text-sm font-black">Términos y condiciones</span><span>›</span></button>
-          <button type="button" onclick="openTermsPublicModal('mission')" class="w-full px-4 py-4 flex justify-between text-left"><span class="text-sm font-black">Misión y visión</span><span>›</span></button>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="ref-card p-4 text-center">
+            <p id="pas-acc-rating" class="text-xl font-black">5.0 <span class="text-amber-400">★</span></p>
+            <p class="text-[11px] text-gray-500 mt-0.5">Calificación de pasajero</p>
+          </div>
+          <button type="button" onclick="openPasHistoryScreen()" class="ref-card p-4 text-center">
+            <p id="pas-acc-trips-num" class="text-xl font-black">0</p>
+            <p class="text-[11px] text-gray-500 mt-0.5">Viajes completados</p>
+          </button>
         </div>
-        <div class="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-black/20 border border-white/10">
+
+        <div class="rounded-2xl bg-gradient-to-r from-[#8b5a2b] to-[#c48b52] text-white p-4 shadow">
+          <div class="flex items-center justify-between">
+            <span class="px-3 py-1 rounded-full bg-white/20 text-[11px] font-black">🏅 Nivel Bronce</span>
+            <div class="text-right"><p class="text-[10px] uppercase opacity-80">Beneficio</p><p class="text-lg font-black">0% / Promo</p></div>
+          </div>
+          <p id="pas-acc-ref-sub" class="text-xs font-bold mt-2.5">Comparte tu código y gana descuentos en tus viajes 🚀</p>
+        </div>
+
+        <p class="text-[11px] font-black tracking-wider text-gray-400 uppercase px-1">Tu actividad</p>
+        <div class="ref-card divide-y divide-gray-100 overflow-hidden">
+          <button type="button" onclick="openPasHistoryScreen()" class="w-full px-4 py-4 flex items-center justify-between text-left">
+            <div><p class="text-sm font-black">Historial de viajes</p><p id="pas-acc-trips-count" class="text-xs text-gray-500">0 viajes</p></div>
+            <span class="text-gray-400">›</span>
+          </button>
+          <button type="button" onclick="openPasReferralsModal()" class="w-full px-4 py-4 flex items-center justify-between text-left">
+            <div><p class="text-sm font-black">Referidos y descuentos</p><p class="text-xs text-[#00b14f] font-bold">Invita amigos</p></div>
+            <span class="text-gray-400">›</span>
+          </button>
+        </div>
+
+        <p class="text-[11px] font-black tracking-wider text-gray-400 uppercase px-1">Tu cuenta</p>
+        <div class="ref-card divide-y divide-gray-100 overflow-hidden">
+          <button type="button" onclick="openPasSettingsModal()" class="w-full px-4 py-4 flex items-center justify-between text-left"><div><p class="text-sm font-black">Ajustes</p><p class="text-xs text-gray-500">Perfil y teléfono</p></div><span class="text-gray-400">›</span></button>
+          <button type="button" onclick="openPasSupportModal()" class="w-full px-4 py-4 flex items-center justify-between text-left"><div><p class="text-sm font-black">Soporte técnico</p><p class="text-xs text-gray-500">Resuelve un problema</p></div><span class="text-gray-400">›</span></button>
+          <button type="button" onclick="openTermsPublicModal('terms')" class="w-full px-4 py-4 flex items-center justify-between text-left"><span class="text-sm font-black">Términos y condiciones</span><span class="text-gray-400">›</span></button>
+          <button type="button" onclick="openTermsPublicModal('mission')" class="w-full px-4 py-4 flex items-center justify-between text-left"><span class="text-sm font-black">Misión y visión</span><span class="text-gray-400">›</span></button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-white border border-gray-200">
           <button type="button" id="pas-theme-btn-light" onclick="applyTaxiGoTheme('light')" class="py-2.5 rounded-xl text-xs font-bold">Claro</button>
           <button type="button" id="pas-theme-btn-dark" onclick="applyTaxiGoTheme('dark')" class="py-2.5 rounded-xl text-xs font-bold">Nocturno</button>
-          <button type="button" id="pas-theme-btn-system" onclick="applyTaxiGoTheme('system')" class="py-2.5 rounded-xl bg-white text-[#111827] text-xs font-black">Sistema</button>
+          <button type="button" id="pas-theme-btn-system" onclick="applyTaxiGoTheme('system')" class="py-2.5 rounded-xl text-xs font-bold">Sistema</button>
         </div>
-        <button type="button" id="driver-cta-btn" onclick="handleBecomeOrSwitchDriver()" class="w-full rounded-3xl bg-gradient-to-r from-[#1a1f33] to-[#2e1a24] border border-white/10 p-4 flex items-center justify-between text-left">
-          <div><p id="driver-cta-title" class="text-sm font-black text-white">Trabaja como motorizado</p><p id="driver-cta-sub" class="text-xs text-gray-300">Conduce tu moto con TaxiGo</p></div>
-          <span class="text-white">›</span>
+
+        <button type="button" id="driver-cta-btn" onclick="handleBecomeOrSwitchDriver()" class="ref-dark-cta w-full rounded-3xl p-4 flex items-center justify-between text-left">
+          <div><p id="driver-cta-title" class="text-sm font-black text-white">Conviértete en motorizado</p><p id="driver-cta-sub" class="text-xs text-gray-300">Maneja con TaxiGo y genera ingresos</p></div>
+          <span class="text-white text-lg">›</span>
         </button>
-        <button type="button" onclick="logoutApp()" class="w-full bg-[#161a2b] rounded-3xl px-4 py-3.5 text-left text-sm font-black text-red-400">🚪 Cerrar sesión</button>
+
+        <button type="button" onclick="logoutApp()" class="ref-card w-full px-4 py-3.5 text-left text-sm font-black text-red-500">🚪 Cerrar sesión</button>
       </div>
     </div>
 
-    <div id="pas-history-screen" class="hidden fixed inset-0 z-[55] bg-[#0d101b] text-white overflow-y-auto pb-8">
-      <div class="sticky top-0 bg-[#0d101b] px-4 py-3.5 flex items-center gap-3 border-b border-white/10">
-        <button type="button" onclick="closePasHistoryScreen()" class="w-10 h-10 rounded-full bg-[#1a1f33] font-black">‹</button>
+    <div id="pas-history-screen" class="hidden fixed inset-0 z-[55] bg-[#f4f5f7] text-[#111827] overflow-y-auto pb-8">
+      <div class="sticky top-0 bg-[#f4f5f7] px-4 py-3.5 flex items-center gap-3 border-b border-gray-200">
+        <button type="button" onclick="closePasHistoryScreen()" class="w-10 h-10 rounded-full bg-white shadow-sm font-black">‹</button>
         <h2 class="text-base font-black">Historial de viajes</h2>
       </div>
       <div id="pas-history-list" class="max-w-md mx-auto p-4 space-y-2.5 text-xs"></div>
     </div>
 
-    <div id="pas-account-submodal" class="hidden fixed inset-0 z-[60] bg-black/85 flex items-center justify-center p-4">
-      <div class="bg-[#161a2b] border border-white/15 text-white rounded-3xl p-5 max-w-md w-full max-h-[88vh] flex flex-col space-y-3">
+    <div id="pas-account-submodal" class="hidden fixed inset-0 z-[60] bg-black/75 flex items-center justify-center p-4">
+      <div class="bg-white text-gray-900 rounded-[28px] p-5 max-w-md w-full max-h-[88vh] flex flex-col space-y-3 shadow-2xl">
         <div class="flex items-center justify-between">
           <h3 id="pas-submodal-title" class="text-sm font-black">Detalle</h3>
-          <button type="button" onclick="document.getElementById('pas-account-submodal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/10 text-xs">✕</button>
+          <button type="button" onclick="document.getElementById('pas-account-submodal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-gray-100 text-xs font-black">✕</button>
         </div>
         <div id="pas-submodal-body" class="overflow-y-auto space-y-3 text-xs flex-1"></div>
       </div>
     </div>
 
-    <div id="pas-rate-modal" class="hidden fixed inset-0 z-[70] bg-black/85 flex items-center justify-center p-4">
-      <div class="bg-[#161b26] border border-white/15 text-white rounded-3xl p-5 max-w-sm w-full space-y-4">
+    <div id="pas-rate-modal" class="hidden fixed inset-0 z-[70] bg-black/75 flex items-center justify-center p-4">
+      <div class="bg-white text-gray-900 rounded-[28px] p-5 max-w-sm w-full space-y-4 shadow-2xl">
         <div class="flex items-center justify-between">
           <h3 class="text-base font-black">Califica tu viaje</h3>
-          <button type="button" onclick="closePasRateModal()" class="w-8 h-8 rounded-xl bg-white/10 text-xs">✕</button>
+          <button type="button" onclick="closePasRateModal()" class="w-8 h-8 rounded-full bg-gray-100 text-xs">✕</button>
         </div>
-        <p id="pas-rate-driver-name" class="text-sm font-black text-[#27e838]">Motorizado</p>
+        <p id="pas-rate-driver-name" class="text-sm font-black text-[#00b14f]">Motorizado</p>
         <div class="flex justify-center gap-2 text-3xl" id="pas-rate-stars">
           <button type="button" onclick="setPasRateStar(1)" class="text-amber-400">★</button>
           <button type="button" onclick="setPasRateStar(2)" class="text-amber-400">★</button>
@@ -550,29 +578,24 @@
           <button type="button" onclick="setPasRateStar(4)" class="text-amber-400">★</button>
           <button type="button" onclick="setPasRateStar(5)" class="text-amber-400">★</button>
         </div>
-        <button type="button" onclick="submitPasDriverRating()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black">Enviar Calificación</button>
+        <button type="button" onclick="submitPasDriverRating()" class="ref-dark-cta w-full py-3.5 rounded-2xl text-xs font-black">Enviar Calificación</button>
       </div>
     </div>
   </section>
 
-  <!-- VISTA 3: MOTORIZADO -->
-  <section id="view-driver" class="tg-view fixed inset-0 z-30 overflow-hidden bg-[#0d1117] text-white">
+  <!-- VISTA 3: MOTORIZADO (Estilo Referencia) -->
+  <section id="view-driver" class="tg-view fixed inset-0 z-30 overflow-hidden bg-[#f4f5f7] text-[#111827]">
     <div id="driver-map"></div>
-    <header class="fixed top-3 left-3 right-3 z-30 flex items-center justify-between pointer-events-none">
-      <button type="button" onclick="openAccountDrawer()" class="pointer-events-auto px-3.5 py-2.5 rounded-2xl bg-[#11161f] border border-white/15 shadow-xl flex items-center gap-2 text-xs font-black text-white">
-        <span class="text-[#00b14f] text-base">☰</span> Menú
-      </button>
-      <div class="pointer-events-auto px-3.5 py-2 rounded-2xl bg-[#11161f] border border-white/15 shadow-xl flex items-center gap-2.5">
-        <span class="font-black text-sm">Taxi<span class="text-[#00b14f]">Go</span></span>
-        <button type="button" onclick="openDriverSupportModal()" class="text-xs font-extrabold text-gray-300">🎧 Ayuda</button>
-      </div>
-      <div class="pointer-events-auto flex items-center gap-1.5">
-        <button type="button" onclick="focusMapRouteOrDriver()" class="px-3 py-2.5 rounded-2xl bg-[#11161f] border border-[#00b14f]/40 text-xs font-black text-[#27e838]">🗺️ Mapa</button>
-        <button type="button" onclick="centerDriverGps()" class="w-10 h-10 rounded-2xl bg-[#11161f] border border-white/15 text-base text-[#00b14f]">📍</button>
-      </div>
-    </header>
+    <div class="fixed top-3 left-3 z-30 flex flex-col gap-2.5">
+      <button type="button" onclick="openAccountDrawer()" class="ref-pill-btn w-11 h-11 rounded-full flex items-center justify-center text-lg font-black active:scale-95 transition">☰</button>
+      <button type="button" onclick="openDriverSupportModal()" class="ref-pill-btn w-11 h-11 rounded-full flex items-center justify-center text-base active:scale-95 transition">🎧</button>
+    </div>
+    <div class="fixed top-3 right-3 z-30 flex flex-col gap-2.5">
+      <button type="button" onclick="centerDriverGps()" class="ref-pill-btn w-11 h-11 rounded-full flex items-center justify-center text-lg active:scale-95 transition">⌖</button>
+      <button type="button" onclick="focusMapRouteOrDriver()" class="ref-pill-btn w-11 h-11 rounded-full flex items-center justify-center text-base active:scale-95 transition">🗺️</button>
+    </div>
 
-    <div id="nav-banner" class="hidden fixed top-16 left-3 right-3 z-30 bg-[#11161f]/95 border border-[#00b14f]/50 rounded-2xl px-4 py-3 shadow-2xl flex items-center justify-between gap-3">
+    <div id="nav-banner" class="hidden fixed top-16 left-3 right-3 z-30 ref-dark-cta rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <div id="nav-turn-icon" class="w-11 h-11 rounded-xl bg-[#00b14f] text-white flex items-center justify-center text-2xl font-black">↑</div>
         <div class="min-w-0">
@@ -581,25 +604,25 @@
         </div>
       </div>
       <div class="flex flex-col items-end gap-1">
-        <button type="button" id="nav-voice-btn" onclick="toggleNavVoice()" class="w-9 h-9 rounded-xl bg-white/10 text-base">🔊</button>
+        <button type="button" id="nav-voice-btn" onclick="toggleNavVoice()" class="w-9 h-9 rounded-xl bg-white/15 text-base">🔊</button>
         <span id="nav-eta-badge" class="text-[10px] font-black text-gray-300">-- min</span>
       </div>
     </div>
 
-    <div id="incoming-ride-sheet" class="hidden fixed inset-x-0 bottom-0 top-12 z-40 bg-[#f4f5f7] text-[#111827] rounded-t-3xl flex flex-col justify-between max-w-lg mx-auto overflow-hidden">
+    <div id="incoming-ride-sheet" class="hidden fixed inset-x-0 bottom-0 top-12 z-40 bg-[#f4f5f7] text-[#111827] rounded-t-[28px] flex flex-col justify-between max-w-lg mx-auto overflow-hidden shadow-2xl">
       <div class="overflow-y-auto px-5 pt-4 pb-3 space-y-3">
         <div class="flex flex-col items-center text-center">
-          <img id="inc-passenger-avatar" src="icon-192.png" class="w-16 h-16 rounded-full object-cover border-2 border-white" />
+          <img id="inc-passenger-avatar" src="icon-192.png" class="w-16 h-16 rounded-full object-cover border-2 border-white shadow" />
           <p class="text-xs font-black text-amber-500 mt-1.5" id="inc-passenger-rating">★ 5,0</p>
           <h3 id="inc-passenger-name" class="text-lg font-black">Pasajero</h3>
           <span id="inc-service-tag" class="mt-1 px-2.5 py-0.5 rounded-full bg-[#00b14f]/15 text-[#00b14f] text-[11px] font-black">🏍️ Moto Rider</span>
         </div>
-        <div class="bg-white rounded-3xl p-4 text-center space-y-1.5">
+        <div class="ref-card p-4 text-center space-y-1.5">
           <span id="inc-payment" class="text-sm font-extrabold">Pago móvil</span>
           <p id="inc-price-usd" class="text-3xl font-black">$1,10</p>
           <p id="inc-price-bs" class="text-[11px] font-bold text-gray-500">Bs. 49.50</p>
         </div>
-        <div class="bg-white rounded-2xl px-4 py-3 space-y-2 text-xs">
+        <div class="ref-card px-4 py-3 space-y-2 text-xs">
           <p>🟢 <strong>Desde:</strong> <span id="inc-origin">...</span></p>
           <p>🔵 <strong>Hasta:</strong> <span id="inc-dest">...</span></p>
         </div>
@@ -610,13 +633,13 @@
       </div>
     </div>
 
-    <div id="payment-proof-modal" class="hidden fixed inset-0 z-[75] bg-black/85 flex items-center justify-center p-4">
-      <div class="bg-[#161b26] border border-[#00b14f]/50 text-white rounded-3xl p-5 max-w-sm w-full space-y-3.5">
+    <div id="payment-proof-modal" class="hidden fixed inset-0 z-[75] bg-black/75 flex items-center justify-center p-4">
+      <div class="bg-white text-gray-900 rounded-[28px] p-5 max-w-sm w-full space-y-3.5 shadow-2xl">
         <div class="flex items-center justify-between">
           <h3 class="text-base font-black">Pago Móvil Reportado</h3>
-          <button type="button" onclick="dismissPaymentProofModal()" class="w-8 h-8 rounded-xl bg-white/10 text-xs">✕</button>
+          <button type="button" onclick="dismissPaymentProofModal()" class="w-8 h-8 rounded-full bg-gray-100 text-xs">✕</button>
         </div>
-        <div class="bg-white/5 rounded-2xl p-3 flex justify-between text-xs">
+        <div class="bg-[#14171f] text-white rounded-2xl p-3 flex justify-between text-xs">
           <div><p class="text-gray-400">Pasajero</p><p id="proof-pas-name" class="font-black">Pasajero</p></div>
           <div class="text-right"><p class="text-gray-400">Monto</p><p id="proof-amount" class="font-black text-[#27e838]">$0.00</p></div>
         </div>
@@ -625,154 +648,172 @@
       </div>
     </div>
 
-    <div id="driver-bottom-sheet" class="sheet-compact fixed bottom-0 inset-x-0 z-30 bg-[#11161f] rounded-t-3xl border-t border-white/15 px-5 pt-2.5 pb-5 max-w-lg mx-auto overflow-y-auto">
+    <div id="driver-bottom-sheet" class="sheet-compact fixed bottom-0 inset-x-0 z-30 bg-white rounded-t-[28px] shadow-[0_-10px_30px_rgba(15,23,42,0.12)] border-t border-gray-200/80 px-5 pt-2.5 pb-5 max-w-lg mx-auto overflow-y-auto">
       <div id="drv-sheet-handle" onclick="toggleDriverSheetTop()" class="py-1.5 flex flex-col items-center gap-1 cursor-pointer">
-        <div class="w-12 h-1.5 bg-white/30 rounded-full"></div>
-        <span id="drv-sheet-state-hint" class="text-[10px] font-bold text-gray-300">▲ Toca o desliza para subir</span>
+        <div class="w-11 h-1 bg-gray-300 rounded-full"></div>
+        <span id="drv-sheet-state-hint" class="text-[10px] font-bold text-gray-500">▲ Toca o desliza para subir</span>
       </div>
       <div id="sheet-idle-view" class="space-y-3.5 mt-1">
-        <div class="flex items-center justify-between gap-3">
-          <div>
-            <p id="waiting-status-text" class="text-sm font-black">🟢 En línea</p>
-            <p id="drv-vehicle-badge" class="text-[11px] text-gray-400">Moto registrada</p>
-          </div>
-          <button type="button" id="btn-main-online" onclick="toggleDriverOnline()" class="px-5 py-3 rounded-2xl bg-red-500/20 border border-red-500/40 text-red-400 text-xs font-black">Desconectar</button>
+        <button type="button" id="btn-main-online" onclick="toggleDriverOnline()" class="ref-dark-cta w-full py-3.5 rounded-2xl text-sm font-black flex items-center justify-center gap-2">
+          <span>🏍️</span> <span id="waiting-status-text">Conectarme</span>
+        </button>
+        <p id="drv-vehicle-badge" class="text-[11px] text-center text-gray-500 font-bold">Moto registrada</p>
+        <div class="grid grid-cols-3 divide-x divide-gray-200 pt-1">
+          <div onclick="openPaymentsModal()" class="px-2 text-center cursor-pointer"><p class="text-[11px] text-gray-500">Saldo</p><p id="stat-earned-today" class="text-sm font-black text-gray-900">$0.00</p></div>
+          <div onclick="openHistoryScreen()" class="px-2 text-center cursor-pointer"><p class="text-[11px] text-gray-500">Carreras</p><p id="stat-trips-today" class="text-sm font-black text-gray-900">0</p></div>
+          <div onclick="openAccountDrawer()" class="px-2 text-center cursor-pointer"><p class="text-[11px] text-gray-500">Calificación</p><p id="stat-rating" class="text-sm font-black text-gray-900">★ 5.0</p></div>
         </div>
-        <div class="grid grid-cols-3 gap-2">
-          <div onclick="openHistoryScreen()" class="bg-[#171e2b] rounded-2xl p-2.5 text-center cursor-pointer"><p class="text-[10px] text-gray-400">Hoy</p><p id="stat-earned-today" class="text-sm font-black text-[#27e838]">$0.00</p></div>
-          <div onclick="openHistoryScreen()" class="bg-[#171e2b] rounded-2xl p-2.5 text-center cursor-pointer"><p class="text-[10px] text-gray-400">Carreras</p><p id="stat-trips-today" class="text-sm font-black">0</p></div>
-          <div onclick="openAccountDrawer()" class="bg-[#171e2b] rounded-2xl p-2.5 text-center cursor-pointer"><p class="text-[10px] text-gray-400">Nivel</p><p id="stat-rating" class="text-sm font-black text-amber-400">★ 5.0</p></div>
-        </div>
-        <div id="expanded-pending-list" class="space-y-2 pt-2 border-t border-white/10"></div>
+        <div id="expanded-pending-list" class="space-y-2 pt-2 border-t border-gray-100"></div>
       </div>
       <div id="sheet-active-trip-view" class="hidden space-y-3 mt-1"></div>
     </div>
 
-    <div id="trip-chat-modal" class="hidden fixed inset-0 z-[65] bg-[#0d1117] text-white flex flex-col">
-      <div class="px-4 py-3.5 bg-[#161b26] border-b border-white/10 flex items-center justify-between">
+    <div id="trip-chat-modal" class="hidden fixed inset-0 z-[65] bg-[#f4f5f7] text-gray-900 flex flex-col">
+      <div class="px-4 py-3.5 bg-white border-b border-gray-200 flex items-center justify-between">
         <div class="flex items-center gap-3">
-          <button type="button" onclick="closeTripChat()" class="w-9 h-9 rounded-xl bg-white/10 font-black">←</button>
-          <div class="w-9 h-9 rounded-full bg-[#00b14f]/20 text-[#27e838] font-black text-xs flex items-center justify-center" id="chat-peer-initial">P</div>
+          <button type="button" onclick="closeTripChat()" class="w-9 h-9 rounded-full bg-gray-100 font-black">←</button>
+          <div class="w-9 h-9 rounded-full bg-[#00b14f]/15 text-[#00b14f] font-black text-xs flex items-center justify-center" id="chat-peer-initial">P</div>
           <h3 id="chat-peer-name" class="text-sm font-black">Pasajero</h3>
         </div>
-        <button type="button" id="chat-call-btn" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-extrabold">📞 Llamar</button>
+        <button type="button" id="chat-call-btn" class="px-3 py-1.5 rounded-full bg-gray-100 text-xs font-extrabold">📞 Llamar</button>
       </div>
-      <div id="chat-messages-box" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
-      <div class="p-3 bg-[#161b26] border-t border-white/10 space-y-2.5">
+      <div id="chat-messages-box" class="flex-1 overflow-y-auto p-4 space-y-2.5 wa-chat-bg"></div>
+      <div class="p-3 bg-white border-t border-gray-200 space-y-2.5">
         <div class="flex gap-1.5 overflow-x-auto">
-          <button type="button" onclick="sendQuickChatMsg('Voy en camino 🏍️')" class="px-3 py-1.5 rounded-full bg-white/10 text-xs font-bold whitespace-nowrap">Voy en camino</button>
-          <button type="button" onclick="sendQuickChatMsg('Estoy afuera 📍')" class="px-3 py-1.5 rounded-full bg-white/10 text-xs font-bold whitespace-nowrap">Estoy afuera</button>
+          <button type="button" onclick="sendQuickChatMsg('Voy en camino 🏍️')" class="px-3 py-1.5 rounded-full bg-gray-100 text-xs font-bold whitespace-nowrap">Voy en camino</button>
+          <button type="button" onclick="sendQuickChatMsg('Estoy afuera 📍')" class="px-3 py-1.5 rounded-full bg-gray-100 text-xs font-bold whitespace-nowrap">Estoy afuera</button>
         </div>
         <form onsubmit="sendTripChatMessage(event)" class="flex gap-2">
-          <input type="text" id="trip-chat-input" placeholder="Escribe un mensaje..." class="flex-1 px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-xs text-white" />
-          <button type="submit" class="px-4 py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-black">➤</button>
+          <input type="text" id="trip-chat-input" placeholder="Escribe un mensaje..." class="flex-1 px-4 py-3 rounded-2xl bg-gray-100 border border-gray-200 text-xs text-gray-900" />
+          <button type="submit" class="ref-dark-cta px-4 py-3 rounded-2xl text-xs font-black">➤</button>
         </form>
       </div>
     </div>
 
-    <div id="account-drawer" class="hidden fixed inset-0 z-50 bg-[#0d1117] text-white overflow-y-auto pb-8">
-      <div class="sticky top-0 bg-[#0d1117] px-4 py-3.5 flex items-center justify-between border-b border-white/10">
+    <!-- Drawer Cuenta Motorizado estilo Referencia -->
+    <div id="account-drawer" class="hidden fixed inset-0 z-50 bg-[#f4f5f7] text-[#111827] overflow-y-auto pb-10">
+      <div class="sticky top-0 bg-[#f4f5f7]/95 backdrop-blur px-4 pt-4 pb-3 flex items-center justify-between border-b border-gray-200/70 z-10">
         <div class="flex items-center gap-3">
-          <button type="button" onclick="closeAccountDrawer()" class="w-9 h-9 rounded-xl bg-white/10 font-black">←</button>
-          <h2 class="text-base font-black">Perfil Taxi<span class="text-[#00b14f]">Go</span></h2>
+          <button type="button" onclick="closeAccountDrawer()" class="w-10 h-10 rounded-full bg-white shadow-sm font-black">‹</button>
+          <div><h2 class="text-lg font-black leading-tight">Tu cuenta</h2><p class="text-xs text-gray-500">Tu perfil y actividad</p></div>
         </div>
-        <span class="px-2.5 py-1 rounded-full bg-[#00b14f]/20 text-[#27e838] text-[10px] font-black">Motorizado</span>
+        <span class="px-2.5 py-1 rounded-full bg-white border border-gray-200 text-[11px] font-bold">Conductor</span>
       </div>
       <div class="max-w-md mx-auto p-4 space-y-4">
-        <div class="bg-[#161b26] border border-white/10 rounded-3xl p-4 flex items-center gap-3.5">
-          <div class="relative shrink-0">
-            <img id="acc-avatar" src="icon-192.png" class="w-16 h-16 rounded-2xl object-cover border-2 border-[#00b14f]" />
-            <label class="absolute -bottom-1 -right-1 w-7 h-7 rounded-xl bg-[#00b14f] text-white flex items-center justify-center text-xs cursor-pointer">📷<input type="file" accept="image/*" onchange="updateDriverAvatar(event)" class="hidden" /></label>
+        <div class="ref-card p-5 flex flex-col items-center text-center space-y-2">
+          <div class="relative">
+            <img id="acc-avatar" src="icon-192.png" class="w-20 h-20 rounded-full object-cover border-2 border-white shadow" />
+            <label class="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-white text-gray-800 border border-gray-200 shadow flex items-center justify-center text-xs cursor-pointer">📷<input type="file" accept="image/*" onchange="updateDriverAvatar(event)" class="hidden" /></label>
           </div>
-          <div class="min-w-0 flex-1">
-            <h3 id="acc-name" class="text-base font-black truncate">Motorizado</h3>
-            <p id="acc-phone" class="text-xs text-gray-400">0412-0000000</p>
-            <div class="flex items-center gap-3 mt-1 text-xs font-extrabold">
-              <span id="acc-rating" class="text-amber-400">★ 5.0</span>
-              <span id="acc-total-trips" class="text-[#27e838]">0 viajes</span>
-            </div>
+          <div class="flex items-center gap-2">
+            <h3 id="acc-name" class="text-lg font-black">Motorizado</h3>
+            <span class="px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[11px] font-bold">Conductor</span>
           </div>
+          <p id="acc-phone" class="text-xs text-gray-500">0412-0000000</p>
         </div>
-        <div class="bg-[#161b26] border border-white/10 rounded-3xl divide-y divide-white/10 overflow-hidden text-xs">
-          <button type="button" onclick="openLocationZoneModal()" class="w-full px-4 py-3.5 text-left"><p class="font-black">📍 Zona de Trabajo</p><p id="acc-location-sub" class="text-[11px] text-[#27e838]">Elegir estado y ciudad</p></button>
-          <button type="button" onclick="openProfileSettingsModal()" class="w-full px-4 py-3.5 text-left"><p class="font-black">📲 Mi Pago Móvil</p><p id="acc-pm-sub" class="text-[11px] text-[#27e838]">Configurar</p></button>
-          <button type="button" onclick="openDriverReferralsModal()" class="w-full px-4 py-3.5 text-left"><p class="font-black">🎁 Referidos 0% Comisión</p><p id="acc-ref-sub" class="text-[11px] text-[#27e838]">30 viajes iniciales</p></button>
-          <button type="button" onclick="openVehiclesModal()" class="w-full px-4 py-3.5 text-left"><p class="font-black">🏍️ Mis Vehículos</p><p id="acc-vehicle-sub" class="text-[11px] text-gray-400">Placa y modelo</p></button>
-          <button type="button" onclick="openPaymentsModal()" class="w-full px-4 py-3.5 text-left"><p class="font-black">💳 Liquidación</p><p id="acc-debt-sub" class="text-[11px] text-gray-400">$0.00</p></button>
-          <button type="button" onclick="openHistoryScreen()" class="w-full px-4 py-3.5 text-left"><p class="font-black">📋 Historial</p><p id="acc-history-sub" class="text-[11px] text-gray-400">0 carreras</p></button>
-          <button type="button" onclick="openDriverSupportModal()" class="w-full px-4 py-3.5 text-left"><p class="font-black">🎧 Soporte</p></button>
-          <button type="button" onclick="openTermsDriverModal()" class="w-full px-4 py-3.5 text-left"><p class="font-black">📄 Términos</p></button>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="ref-card p-4 text-center">
+            <p id="acc-rating" class="text-xl font-black">5.0 <span class="text-amber-400">★</span></p>
+            <p class="text-[11px] text-gray-500 mt-0.5">Calificación de conductor</p>
+          </div>
+          <button type="button" onclick="openHistoryScreen()" class="ref-card p-4 text-center">
+            <p id="acc-total-trips" class="text-xl font-black">0</p>
+            <p class="text-[11px] text-gray-500 mt-0.5">Viajes completados</p>
+          </button>
         </div>
-        <div class="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-black/20 border border-white/10">
+
+        <p class="text-[11px] font-black tracking-wider text-gray-400 uppercase px-1">Tu actividad</p>
+        <div class="ref-card divide-y divide-gray-100 overflow-hidden text-xs">
+          <button type="button" onclick="openVehiclesModal()" class="w-full px-4 py-4 flex items-center justify-between text-left"><div><p class="text-sm font-black">Mis vehículos</p><p id="acc-vehicle-sub" class="text-xs text-gray-500">Placa y modelo</p></div><span class="text-gray-400">›</span></button>
+          <button type="button" onclick="openPaymentsModal()" class="w-full px-4 py-4 flex items-center justify-between text-left"><div><p class="text-sm font-black">Centro de pagos</p><p id="acc-debt-sub" class="text-xs text-gray-500">$0.00</p></div><span class="text-gray-400">›</span></button>
+          <button type="button" onclick="openHistoryScreen()" class="w-full px-4 py-4 flex items-center justify-between text-left"><div><p class="text-sm font-black">Historial de viajes</p><p id="acc-history-sub" class="text-xs text-gray-500">0 carreras</p></div><span class="text-gray-400">›</span></button>
+          <button type="button" onclick="openDriverReferralsModal()" class="w-full px-4 py-4 flex items-center justify-between text-left"><div><p class="text-sm font-black">Referidos 0% Comisión</p><p id="acc-ref-sub" class="text-xs text-[#00b14f] font-bold">30 viajes iniciales</p></div><span class="text-gray-400">›</span></button>
+        </div>
+
+        <p class="text-[11px] font-black tracking-wider text-gray-400 uppercase px-1">Tu cuenta</p>
+        <div class="ref-card divide-y divide-gray-100 overflow-hidden text-xs">
+          <button type="button" onclick="openLocationZoneModal()" class="w-full px-4 py-4 flex items-center justify-between text-left"><div><p class="text-sm font-black">Zona de trabajo</p><p id="acc-location-sub" class="text-xs text-gray-500">Elegir estado y ciudad</p></div><span class="text-gray-400">›</span></button>
+          <button type="button" onclick="openProfileSettingsModal()" class="w-full px-4 py-4 flex items-center justify-between text-left"><div><p class="text-sm font-black">Ajustes y Pago Móvil</p><p id="acc-pm-sub" class="text-xs text-gray-500">Configurar</p></div><span class="text-gray-400">›</span></button>
+          <button type="button" onclick="openDriverSupportModal()" class="w-full px-4 py-4 flex items-center justify-between text-left"><div><p class="text-sm font-black">Soporte técnico</p><p class="text-xs text-gray-500">Resuelve un problema</p></div><span class="text-gray-400">›</span></button>
+          <button type="button" onclick="openTermsDriverModal()" class="w-full px-4 py-4 flex items-center justify-between text-left"><span class="text-sm font-black">Términos y condiciones</span><span class="text-gray-400">›</span></button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-white border border-gray-200">
           <button type="button" id="theme-btn-light" onclick="applyTaxiGoTheme('light')" class="py-2.5 rounded-xl text-xs font-bold">Claro</button>
           <button type="button" id="theme-btn-dark" onclick="applyTaxiGoTheme('dark')" class="py-2.5 rounded-xl text-xs font-bold">Nocturno</button>
-          <button type="button" id="theme-btn-system" onclick="applyTaxiGoTheme('system')" class="py-2.5 rounded-xl bg-white text-[#111827] text-xs font-black">Sistema</button>
+          <button type="button" id="theme-btn-system" onclick="applyTaxiGoTheme('system')" class="py-2.5 rounded-xl text-xs font-bold">Sistema</button>
         </div>
-        <button type="button" onclick="switchToPassengerMode()" class="w-full p-4 rounded-2xl bg-[#00b14f]/15 border border-[#00b14f]/40 text-[#27e838] text-left text-xs font-black">🧍 Cambiar a Modo Pasajero</button>
-        <button type="button" onclick="logoutApp()" class="w-full p-3.5 rounded-2xl bg-red-500/15 border border-red-500/30 text-red-400 text-xs font-black">🚪 Cerrar Sesión</button>
+
+        <button type="button" onclick="switchToPassengerMode()" class="ref-dark-cta w-full rounded-3xl p-4 flex items-center justify-between text-left">
+          <div><p class="text-sm font-black text-white">Cambiar a pasajero</p><p class="text-xs text-gray-300">Solicita viajes como pasajero</p></div>
+          <span class="text-white text-lg">›</span>
+        </button>
+
+        <button type="button" onclick="logoutApp()" class="ref-card w-full p-3.5 text-left text-xs font-black text-red-500">🚪 Cerrar sesión</button>
       </div>
     </div>
 
-    <div id="history-screen" class="hidden fixed inset-0 z-[55] bg-[#0d1117] text-white overflow-y-auto pb-8">
-      <div class="sticky top-0 bg-[#0d1117] px-4 py-3.5 flex items-center gap-3 border-b border-white/10">
-        <button type="button" onclick="closeHistoryScreen()" class="w-9 h-9 rounded-xl bg-white/10 font-black">←</button>
+    <div id="history-screen" class="hidden fixed inset-0 z-[55] bg-[#f4f5f7] text-[#111827] overflow-y-auto pb-8">
+      <div class="sticky top-0 bg-[#f4f5f7] px-4 py-3.5 flex items-center gap-3 border-b border-gray-200">
+        <button type="button" onclick="closeHistoryScreen()" class="w-10 h-10 rounded-full bg-white shadow-sm font-black">‹</button>
         <h2 class="text-base font-black">Historial de Carreras</h2>
       </div>
       <div class="max-w-md mx-auto p-4 space-y-3.5">
-        <div class="bg-[#161b26] border border-white/10 rounded-3xl p-4 grid grid-cols-2 gap-3">
-          <div><p class="text-[10px] text-gray-400">Ganado</p><p id="hist-earned-sum" class="text-2xl font-black text-[#27e838]">$0.00</p><p id="hist-counts-sub" class="text-[11px] text-gray-400">0 · 0</p></div>
-          <div class="border-l border-white/10 pl-3"><p class="text-[10px] text-gray-400">Total</p><p id="hist-total-all" class="text-2xl font-black">0</p></div>
+        <div class="ref-card p-4 grid grid-cols-2 gap-3">
+          <div><p class="text-[10px] text-gray-500">Ganado</p><p id="hist-earned-sum" class="text-2xl font-black text-[#00b14f]">$0.00</p><p id="hist-counts-sub" class="text-[11px] text-gray-500">0 · 0</p></div>
+          <div class="border-l border-gray-200 pl-3"><p class="text-[10px] text-gray-500">Total</p><p id="hist-total-all" class="text-2xl font-black">0</p></div>
         </div>
         <div class="flex gap-2">
-          <button type="button" id="hdate-today" onclick="setHistoryDateFilter('today')" class="px-4 py-2 rounded-xl bg-[#00b14f] text-white text-xs font-black">Hoy</button>
-          <button type="button" id="hdate-7d" onclick="setHistoryDateFilter('7d')" class="px-4 py-2 rounded-xl bg-white/10 text-xs font-extrabold">7 días</button>
-          <button type="button" id="hdate-all" onclick="setHistoryDateFilter('all')" class="px-4 py-2 rounded-xl bg-white/10 text-xs font-extrabold">Todos</button>
+          <button type="button" id="hdate-today" onclick="setHistoryDateFilter('today')" class="px-4 py-2 rounded-xl bg-[#14171f] text-white text-xs font-black">Hoy</button>
+          <button type="button" id="hdate-7d" onclick="setHistoryDateFilter('7d')" class="px-4 py-2 rounded-xl bg-white border border-gray-200 text-xs font-extrabold">7 días</button>
+          <button type="button" id="hdate-all" onclick="setHistoryDateFilter('all')" class="px-4 py-2 rounded-xl bg-white border border-gray-200 text-xs font-extrabold">Todos</button>
         </div>
         <div class="flex gap-2">
-          <button type="button" id="hstat-all" onclick="setHistoryStatusFilter('all')" class="px-3.5 py-1.5 rounded-xl bg-white text-[#0d1117] text-xs font-black">Todos</button>
-          <button type="button" id="hstat-completed" onclick="setHistoryStatusFilter('completed')" class="px-3.5 py-1.5 rounded-xl bg-white/10 text-xs font-extrabold">Completados</button>
-          <button type="button" id="hstat-cancelled" onclick="setHistoryStatusFilter('cancelled')" class="px-3.5 py-1.5 rounded-xl bg-white/10 text-xs font-extrabold">Cancelados</button>
+          <button type="button" id="hstat-all" onclick="setHistoryStatusFilter('all')" class="px-3.5 py-1.5 rounded-xl bg-[#00b14f] text-white text-xs font-black">Todos</button>
+          <button type="button" id="hstat-completed" onclick="setHistoryStatusFilter('completed')" class="px-3.5 py-1.5 rounded-xl bg-white border border-gray-200 text-xs font-extrabold">Completados</button>
+          <button type="button" id="hstat-cancelled" onclick="setHistoryStatusFilter('cancelled')" class="px-3.5 py-1.5 rounded-xl bg-white border border-gray-200 text-xs font-extrabold">Cancelados</button>
         </div>
         <div id="history-trips-list" class="space-y-2.5"></div>
       </div>
     </div>
 
-    <div id="location-zone-modal" class="hidden fixed inset-0 z-[65] bg-black/80 flex items-end sm:items-center justify-center p-4">
-      <div class="bg-[#161b26] border border-white/15 text-white rounded-3xl p-5 max-w-md w-full max-h-[85vh] flex flex-col space-y-3">
+    <div id="location-zone-modal" class="hidden fixed inset-0 z-[65] bg-black/75 flex items-end sm:items-center justify-center p-4">
+      <div class="bg-white text-gray-900 rounded-[28px] p-5 max-w-md w-full max-h-[85vh] flex flex-col space-y-3 shadow-2xl">
         <div class="flex items-start justify-between">
-          <div><h3 id="loc-modal-title" class="text-base font-black">Estado</h3><p id="loc-modal-subtitle" class="text-[11px] text-gray-400">Selecciona tu zona</p></div>
-          <button type="button" onclick="closeLocationZoneModal()" class="w-8 h-8 rounded-full bg-white/10 text-xs">✕</button>
+          <div><h3 id="loc-modal-title" class="text-base font-black">Estado</h3><p id="loc-modal-subtitle" class="text-[11px] text-gray-500">Selecciona tu zona</p></div>
+          <button type="button" onclick="closeLocationZoneModal()" class="w-8 h-8 rounded-full bg-gray-100 text-xs font-black">✕</button>
         </div>
         <div class="grid grid-cols-3 gap-1.5 text-[11px] font-black">
-          <button type="button" id="loc-tab-estado" onclick="setLocationStep('estado')" class="py-2 rounded-xl bg-[#00b14f]/20 text-[#27e838] border border-[#00b14f]">1. Estado</button>
-          <button type="button" id="loc-tab-municipio" onclick="setLocationStep('municipio')" class="py-2 rounded-xl bg-white/5 text-gray-400">2. Municipio</button>
-          <button type="button" id="loc-tab-ciudad" onclick="setLocationStep('ciudad')" class="py-2 rounded-xl bg-white/5 text-gray-400">3. Ciudad</button>
+          <button type="button" id="loc-tab-estado" onclick="setLocationStep('estado')" class="py-2 rounded-xl bg-[#14171f] text-white">1. Estado</button>
+          <button type="button" id="loc-tab-municipio" onclick="setLocationStep('municipio')" class="py-2 rounded-xl bg-gray-100 text-gray-500">2. Municipio</button>
+          <button type="button" id="loc-tab-ciudad" onclick="setLocationStep('ciudad')" class="py-2 rounded-xl bg-gray-100 text-gray-500">3. Ciudad</button>
         </div>
-        <input type="text" id="loc-search-input" oninput="renderLocationOptions()" placeholder="Buscar..." class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white" />
+        <input type="text" id="loc-search-input" oninput="renderLocationOptions()" placeholder="Buscar..." class="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-200 text-xs text-gray-900" />
         <div id="loc-options-list" class="overflow-y-auto space-y-2 flex-1"></div>
-        <button type="button" id="loc-save-btn" onclick="saveDriverLocationZone()" disabled class="w-full py-3.5 rounded-2xl bg-[#00b14f] disabled:bg-white/15 text-white text-xs font-black">Guardar Ubicación</button>
-        <p id="loc-helper-text" class="text-center text-[11px] text-gray-400">🕒 Selecciona estado, municipio y ciudad</p>
+        <button type="button" id="loc-save-btn" onclick="saveDriverLocationZone()" disabled class="ref-dark-cta disabled:opacity-40 w-full py-3.5 rounded-2xl text-xs font-black">Guardar Ubicación</button>
+        <p id="loc-helper-text" class="text-center text-[11px] text-gray-500">🕒 Selecciona estado, municipio y ciudad</p>
       </div>
     </div>
 
-    <div id="driver-submodal" class="hidden fixed inset-0 z-[70] bg-black/80 flex items-center justify-center p-4">
-      <div class="bg-[#161b26] border border-white/15 text-white rounded-3xl p-5 max-w-md w-full max-h-[85vh] flex flex-col space-y-3">
+    <div id="driver-submodal" class="hidden fixed inset-0 z-[70] bg-black/75 flex items-center justify-center p-4">
+      <div class="bg-[#f4f5f7] text-gray-900 rounded-[28px] p-5 max-w-md w-full max-h-[88vh] flex flex-col space-y-3 shadow-2xl">
         <div class="flex items-center justify-between">
           <h3 id="submodal-title" class="text-sm font-black">Detalle</h3>
-          <button type="button" onclick="document.getElementById('driver-submodal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/10 text-xs">✕</button>
+          <button type="button" onclick="document.getElementById('driver-submodal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white text-xs font-black shadow">✕</button>
         </div>
         <div id="submodal-body" class="overflow-y-auto space-y-3 text-xs flex-1"></div>
       </div>
     </div>
 
-    <div id="rate-passenger-modal" class="hidden fixed inset-0 z-[70] bg-black/85 flex items-center justify-center p-4">
-      <div class="bg-[#161b26] border border-white/15 text-white rounded-3xl p-5 max-w-sm w-full space-y-4">
+    <div id="rate-passenger-modal" class="hidden fixed inset-0 z-[70] bg-black/75 flex items-center justify-center p-4">
+      <div class="bg-white text-gray-900 rounded-[28px] p-5 max-w-sm w-full space-y-4 shadow-2xl">
         <div class="flex items-center justify-between">
           <h3 class="text-base font-black">Califica a tu pasajero</h3>
-          <button type="button" onclick="skipPassengerRating()" class="w-8 h-8 rounded-xl bg-white/10 text-xs">✕</button>
+          <button type="button" onclick="skipPassengerRating()" class="w-8 h-8 rounded-full bg-gray-100 text-xs">✕</button>
         </div>
         <div class="flex items-center gap-3">
-          <div id="rate-pas-initials" class="w-11 h-11 rounded-full bg-[#00b14f]/20 text-[#27e838] font-black text-sm flex items-center justify-center">PA</div>
+          <div id="rate-pas-initials" class="w-11 h-11 rounded-full bg-[#00b14f]/15 text-[#00b14f] font-black text-sm flex items-center justify-center">PA</div>
           <p id="rate-pas-name" class="text-sm font-black">Pasajero</p>
         </div>
         <div class="flex justify-center gap-2 text-3xl" id="rate-stars-row">
@@ -782,9 +823,9 @@
           <button type="button" onclick="selectRateStar(4)">★</button>
           <button type="button" onclick="selectRateStar(5)">★</button>
         </div>
-        <p id="rate-star-label" class="text-center text-xs font-extrabold text-[#27e838]">5 estrellas: Excelente</p>
-        <textarea id="rate-pas-comment" rows="2" placeholder="Comentario opcional..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/15 text-xs text-white"></textarea>
-        <button type="button" onclick="submitPassengerRating()" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-xs font-black">Enviar calificación</button>
+        <p id="rate-star-label" class="text-center text-xs font-extrabold text-[#00b14f]">5 estrellas: Excelente</p>
+        <textarea id="rate-pas-comment" rows="2" placeholder="Comentario opcional..." class="w-full px-3.5 py-2.5 rounded-2xl bg-gray-100 border border-gray-200 text-xs text-gray-900"></textarea>
+        <button type="button" onclick="submitPassengerRating()" class="ref-dark-cta w-full py-3.5 rounded-2xl text-xs font-black">Enviar calificación</button>
       </div>
     </div>
   </section>
@@ -859,26 +900,11 @@
       <section id="tab-settings" class="hidden space-y-3">
         <h2 class="text-sm font-black">⚙️ Ajustes de TaxiGo</h2>
         <div class="bg-[#161b26] border border-white/10 rounded-3xl divide-y divide-white/10 overflow-hidden text-xs">
-          <button type="button" onclick="openOwnerSettingModal('bcv')" class="w-full px-4 py-4 flex items-center justify-between text-left hover:bg-white/5">
-            <div><p class="font-black text-[#27e838]">💵 Tasa BCV, Comisión y Código</p><p class="text-[11px] text-gray-400">Sincronizar tasa, % comisión y clave de borrado</p></div>
-            <span class="text-gray-400 text-base">›</span>
-          </button>
-          <button type="button" onclick="openOwnerSettingModal('surcharges')" class="w-full px-4 py-4 flex items-center justify-between text-left hover:bg-white/5">
-            <div><p class="font-black text-amber-400">⏰ Recargos por Hora</p><p class="text-[11px] text-gray-400">Configurar franjas nocturnas o pico</p></div>
-            <span class="text-gray-400 text-base">›</span>
-          </button>
-          <button type="button" onclick="openOwnerSettingModal('referrals')" class="w-full px-4 py-4 flex items-center justify-between text-left hover:bg-white/5">
-            <div><p class="font-black text-[#27e838]">🔗 Link de la App y Referidos</p><p class="text-[11px] text-gray-400">URL y mensaje para compartir</p></div>
-            <span class="text-gray-400 text-base">›</span>
-          </button>
-          <button type="button" onclick="openOwnerSettingModal('pagomovil')" class="w-full px-4 py-4 flex items-center justify-between text-left hover:bg-white/5">
-            <div><p class="font-black">📲 Pago Móvil Oficial TaxiGo</p><p class="text-[11px] text-gray-400">Banco, teléfono y cédula/RIF para comisiones</p></div>
-            <span class="text-gray-400 text-base">›</span>
-          </button>
-          <button type="button" onclick="openOwnerSettingModal('legal')" class="w-full px-4 py-4 flex items-center justify-between text-left hover:bg-white/5">
-            <div><p class="font-black">📄 Términos, Misión y Visión</p><p class="text-[11px] text-gray-400">Editar textos legales públicos</p></div>
-            <span class="text-gray-400 text-base">›</span>
-          </button>
+          <button type="button" onclick="openOwnerSettingModal('bcv')" class="w-full px-4 py-4 flex items-center justify-between text-left hover:bg-white/5"><div><p class="font-black text-[#27e838]">💵 Tasa BCV, Comisión y Código</p><p class="text-[11px] text-gray-400">Sincronizar tasa, % comisión y clave de borrado</p></div><span class="text-gray-400 text-base">›</span></button>
+          <button type="button" onclick="openOwnerSettingModal('surcharges')" class="w-full px-4 py-4 flex items-center justify-between text-left hover:bg-white/5"><div><p class="font-black text-amber-400">⏰ Recargos por Hora</p><p class="text-[11px] text-gray-400">Configurar franjas nocturnas o pico</p></div><span class="text-gray-400 text-base">›</span></button>
+          <button type="button" onclick="openOwnerSettingModal('referrals')" class="w-full px-4 py-4 flex items-center justify-between text-left hover:bg-white/5"><div><p class="font-black text-[#27e838]">🔗 Link de la App y Referidos</p><p class="text-[11px] text-gray-400">URL y mensaje para compartir</p></div><span class="text-gray-400 text-base">›</span></button>
+          <button type="button" onclick="openOwnerSettingModal('pagomovil')" class="w-full px-4 py-4 flex items-center justify-between text-left hover:bg-white/5"><div><p class="font-black">📲 Pago Móvil Oficial TaxiGo</p><p class="text-[11px] text-gray-400">Banco, teléfono y cédula/RIF para comisiones</p></div><span class="text-gray-400 text-base">›</span></button>
+          <button type="button" onclick="openOwnerSettingModal('legal')" class="w-full px-4 py-4 flex items-center justify-between text-left hover:bg-white/5"><div><p class="font-black">📄 Términos, Misión y Visión</p><p class="text-[11px] text-gray-400">Editar textos legales públicos</p></div><span class="text-gray-400 text-base">›</span></button>
         </div>
       </section>
     </main>
@@ -892,66 +918,40 @@
 
     <div id="owner-settings-modal" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
       <div class="bg-[#161b26] border border-white/15 text-white rounded-3xl p-5 max-w-md w-full max-h-[88vh] flex flex-col space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 id="os-modal-title" class="text-sm font-black">Ajuste</h3>
-          <button type="button" onclick="document.getElementById('owner-settings-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/10 text-xs">✕</button>
-        </div>
+        <div class="flex items-center justify-between"><h3 id="os-modal-title" class="text-sm font-black">Ajuste</h3><button type="button" onclick="document.getElementById('owner-settings-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/10 text-xs">✕</button></div>
         <div id="os-modal-body" class="overflow-y-auto space-y-3 text-xs flex-1"></div>
       </div>
     </div>
 
     <div id="wa-support-modal" class="hidden fixed inset-0 z-50 bg-[#0b141a] text-white flex flex-col">
       <div class="px-3 py-2.5 bg-[#202c33] border-b border-white/10 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <button type="button" onclick="closeWaSupportChat()" class="w-9 h-9 rounded-full font-black">←</button>
-          <div id="wa-peer-avatar" class="w-10 h-10 rounded-full bg-[#00a884] font-black flex items-center justify-center">U</div>
-          <div><h3 id="wa-peer-name" class="text-sm font-black">Usuario</h3><p id="wa-peer-sub" class="text-[11px] text-[#00a884]">Soporte</p></div>
-        </div>
-        <div class="flex gap-1.5">
-          <button type="button" id="wa-call-btn" class="w-9 h-9 rounded-full bg-white/10">📞</button>
-          <button type="button" onclick="requestProtectedDeleteChat()" class="w-9 h-9 rounded-full bg-red-500/20 text-red-400">🗑️</button>
-        </div>
+        <div class="flex items-center gap-2.5"><button type="button" onclick="closeWaSupportChat()" class="w-9 h-9 rounded-full font-black">←</button><div id="wa-peer-avatar" class="w-10 h-10 rounded-full bg-[#00a884] font-black flex items-center justify-center">U</div><div><h3 id="wa-peer-name" class="text-sm font-black">Usuario</h3><p id="wa-peer-sub" class="text-[11px] text-[#00a884]">Soporte</p></div></div>
+        <div class="flex gap-1.5"><button type="button" id="wa-call-btn" class="w-9 h-9 rounded-full bg-white/10">📞</button><button type="button" onclick="requestProtectedDeleteChat()" class="w-9 h-9 rounded-full bg-red-500/20 text-red-400">🗑️</button></div>
       </div>
       <div id="wa-messages-container" class="flex-1 overflow-y-auto p-3.5 space-y-2 wa-chat-bg"></div>
-      <form onsubmit="sendWaSupportReply(event)" class="bg-[#202c33] p-2.5 flex gap-2">
-        <input type="text" id="wa-reply-input" placeholder="Mensaje" class="flex-1 px-4 py-2.5 rounded-full bg-[#2a3942] text-xs text-white" />
-        <button type="submit" class="w-10 h-10 rounded-full bg-[#00a884] text-white font-black">➤</button>
-      </form>
+      <form onsubmit="sendWaSupportReply(event)" class="bg-[#202c33] p-2.5 flex gap-2"><input type="text" id="wa-reply-input" placeholder="Mensaje" class="flex-1 px-4 py-2.5 rounded-full bg-[#2a3942] text-xs text-white" /><button type="submit" class="w-10 h-10 rounded-full bg-[#00a884] text-white font-black">➤</button></form>
     </div>
 
     <div id="owner-user-modal" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
       <div class="bg-[#161b26] border border-white/15 text-white rounded-3xl p-5 max-w-md w-full max-h-[88vh] flex flex-col space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 id="ou-modal-title" class="text-sm font-black">Expediente</h3>
-          <button type="button" onclick="document.getElementById('owner-user-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/10 text-xs">✕</button>
-        </div>
+        <div class="flex items-center justify-between"><h3 id="ou-modal-title" class="text-sm font-black">Expediente</h3><button type="button" onclick="document.getElementById('owner-user-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/10 text-xs">✕</button></div>
         <div id="ou-modal-body" class="overflow-y-auto space-y-3 text-xs flex-1"></div>
       </div>
     </div>
 
     <div id="security-delete-modal" class="hidden fixed inset-0 z-[80] bg-black/85 flex items-center justify-center p-4">
       <div class="bg-[#161b26] border border-red-500/40 text-white rounded-3xl p-5 max-w-sm w-full space-y-4">
-        <div class="flex items-center justify-between">
-          <span class="px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-400 text-[10px] font-black">Acción Protegida</span>
-          <button type="button" onclick="closeSecurityDeleteModal()" class="w-8 h-8 rounded-xl bg-white/10 text-xs">✕</button>
-        </div>
+        <div class="flex items-center justify-between"><span class="px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-400 text-[10px] font-black">Acción Protegida</span><button type="button" onclick="closeSecurityDeleteModal()" class="w-8 h-8 rounded-xl bg-white/10 text-xs">✕</button></div>
         <p id="sec-del-desc" class="text-xs text-gray-300">Ingresa el código de seguridad.</p>
         <input type="password" inputmode="numeric" id="sec-del-code-input" placeholder="••••" class="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-white/20 text-center text-xl font-black text-amber-300" />
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="closeSecurityDeleteModal()" class="py-3 rounded-2xl bg-white/10 text-xs font-black">Cancelar</button>
-          <button type="button" onclick="confirmProtectedDeletion()" class="py-3 rounded-2xl bg-red-600 text-white text-xs font-black">Eliminar</button>
-        </div>
+        <div class="grid grid-cols-2 gap-2"><button type="button" onclick="closeSecurityDeleteModal()" class="py-3 rounded-2xl bg-white/10 text-xs font-black">Cancelar</button><button type="button" onclick="confirmProtectedDeletion()" class="py-3 rounded-2xl bg-red-600 text-white text-xs font-black">Eliminar</button></div>
       </div>
     </div>
 
-    <!-- VISTA COMPLETA LEGAL / MISIÓN / VISIÓN -->
-    <div id="legal-full-screen" class="hidden fixed inset-0 z-[95] bg-[#0d1117] text-white flex flex-col">
-      <div class="sticky top-0 bg-[#11161f] border-b border-white/10 px-4 py-3.5 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <button type="button" onclick="closeLegalFullScreen()" class="w-9 h-9 rounded-xl bg-white/10 font-black">←</button>
-          <h2 id="legal-full-title" class="text-sm font-black">Documento</h2>
-        </div>
-        <span id="legal-full-badge" class="px-2.5 py-1 rounded-full bg-[#00b14f]/20 text-[#27e838] text-[10px] font-black">TaxiGo</span>
+    <div id="legal-full-screen" class="hidden fixed inset-0 z-[95] bg-[#f4f5f7] text-[#111827] flex flex-col">
+      <div class="sticky top-0 bg-white border-b border-gray-200 px-4 py-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-3"><button type="button" onclick="closeLegalFullScreen()" class="w-9 h-9 rounded-full bg-gray-100 font-black">‹</button><h2 id="legal-full-title" class="text-sm font-black">Documento</h2></div>
+        <span id="legal-full-badge" class="px-2.5 py-1 rounded-full bg-[#00b14f]/15 text-[#00b14f] text-[10px] font-black">TaxiGo</span>
       </div>
       <div id="legal-full-body" class="flex-1 overflow-y-auto p-5 max-w-2xl w-full mx-auto text-sm leading-relaxed whitespace-pre-line"></div>
     </div>
@@ -1087,36 +1087,49 @@
       }
       document.getElementById('legal-full-screen').classList.remove('hidden');
     }
-    function closeLegalFullScreen() {
-      document.getElementById('legal-full-screen').classList.add('hidden');
-    }
+    function closeLegalFullScreen() { document.getElementById('legal-full-screen').classList.add('hidden'); }
     function formatReferralText(template, code, appUrl) {
       const fallback = '¡Descarga TaxiGo! Usa mi código {CODIGO} al registrarte para obtener beneficios en tus primeros viajes: {LINK}';
-      return (template || fallback)
-        .replace(/\{codigo\}/gi, code)
-        .replace(/\{code\}/gi, code)
-        .replace(/\{link\}/gi, appUrl)
-        .replace(/\{url\}/gi, appUrl);
+      return (template || fallback).replace(/\{codigo\}/gi, code).replace(/\{code\}/gi, code).replace(/\{link\}/gi, appUrl).replace(/\{url\}/gi, appUrl);
     }
     function getCanonicalAppUrl() {
       const metaUrl = (appState?.appMeta?.appUrl || '').trim();
       if (metaUrl && !metaUrl.includes('play.google.com/store/apps/details?id=io.gith')) return metaUrl;
       return window.location.origin + window.location.pathname;
     }
+    function getInitials(name) {
+      return (name || 'TG').split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || 'TG';
+    }
+    function copySingleValue(val, label) {
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(val).then(() => showToast(`${label || 'Dato'} copiado ✓`));
+      else showToast(`${label || 'Dato'} copiado`);
+    }
   </script>
 
   <script>
-    let pasMap, pasOriginMarker, pasDestMarker, pasMapReady = false, originCoords = { lat: 9.9547, lng: -71.1389 }, destCoords = { lat: 9.9612, lng: -71.1315 }, mapTapTarget = 'dest', selectedService = 'Moto', estimatedKm = 1.5, estimatedUsd = 1.10, pasWizardStep = 1, pasOpenChatTripId = null, pasRatingTripId = null, pasSelectedStars = 5, addrSearchTimer = null, isSubmittingTrip = false, selectedProofDataUrl = '', lastRouteGeoJson = null, lastRouteSteps = [];
-    function goPasWizardStep(step) { pasWizardStep = step; [1, 2, 3].forEach(n => { document.getElementById('pas-step-' + n).classList.toggle('hidden', n !== step); document.getElementById('step-pill-' + n).className = n === step ? 'flex-1 py-1 rounded-xl bg-[#00b14f] text-white text-[10px] font-black text-center' : 'flex-1 py-1 rounded-xl bg-gray-100 text-gray-500 text-[10px] font-black text-center'; }); }
-    function createPasPinElement(symbol, bgHex) { const el = document.createElement('div'); el.style.cssText = `background:${bgHex};color:#fff;font-weight:900;font-size:13px;width:32px;height:32px;border-radius:9999px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,0.6);`; el.textContent = symbol; return el; }
+    let pasMap, pasOriginMarker, pasDestMarker, pasMapReady = false, originCoords = { lat: 9.9547, lng: -71.1389 }, destCoords = { lat: 9.9612, lng: -71.1315 }, mapTapTarget = 'dest', pinPickerActive = false, selectedService = 'Moto', estimatedKm = 1.5, estimatedUsd = 1.10, pasWizardStep = 1, pasOpenChatTripId = null, pasRatingTripId = null, pasSelectedStars = 5, addrSearchTimer = null, isSubmittingTrip = false, selectedProofDataUrl = '', lastRouteGeoJson = null, lastRouteSteps = [];
+    function goPasWizardStep(step) { pasWizardStep = step; [1, 2, 3].forEach(n => { document.getElementById('pas-step-' + n).classList.toggle('hidden', n !== step); document.getElementById('step-pill-' + n).className = n === step ? 'flex-1 py-1.5 rounded-full bg-[#14171f] text-white text-[10px] font-black text-center' : 'flex-1 py-1.5 rounded-full bg-gray-100 text-gray-500 text-[10px] font-black text-center'; }); }
+    function createPasPinElement(symbol, bgHex) { const el = document.createElement('div'); el.style.cssText = `background:${bgHex};color:#fff;font-weight:900;font-size:13px;width:32px;height:32px;border-radius:9999px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,0.35);`; el.textContent = symbol; return el; }
+    function togglePinPickerMode() {
+      pinPickerActive = !pinPickerActive;
+      document.getElementById('pas-center-crosshair')?.classList.toggle('hidden', !pinPickerActive);
+      document.getElementById('pin-confirm-controls')?.classList.toggle('hidden', !pinPickerActive);
+      document.getElementById('pin-confirm-controls')?.classList.toggle('flex', pinPickerActive);
+      showToast(pinPickerActive ? 'Mueve el mapa y toca ✓ para fijar el pin' : 'Selección por pin desactivada');
+    }
+    function cancelPinPicker() { pinPickerActive = false; document.getElementById('pas-center-crosshair')?.classList.add('hidden'); document.getElementById('pin-confirm-controls')?.classList.add('hidden'); document.getElementById('pin-confirm-controls')?.classList.remove('flex'); }
+    function confirmPinPicker() {
+      if (!pasMap) return cancelPinPicker();
+      const c = pasMap.getCenter();
+      if (mapTapTarget === 'origin') { originCoords = { lat: c.lat, lng: c.lng }; pasOriginMarker?.setLngLat([c.lng, c.lat]); reverseFillAddress('origin', c.lat, c.lng); }
+      else { destCoords = { lat: c.lat, lng: c.lng }; pasDestMarker?.setLngLat([c.lng, c.lat]); reverseFillAddress('dest', c.lat, c.lng); }
+      cancelPinPicker();
+      recalcPasQuoteAndRoute();
+    }
     function ensurePasRouteLayer() {
       if (!pasMap || !pasMapReady) return;
-      if (!pasMap.getSource('pas-route-src')) {
-        pasMap.addSource('pas-route-src', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      }
-      if (!pasMap.getLayer('pas-route-line')) {
-        pasMap.addLayer({ id: 'pas-route-line', type: 'line', source: 'pas-route-src', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#00b14f', 'line-width': 6 } });
-      }
+      if (!pasMap.getSource('pas-route-src')) pasMap.addSource('pas-route-src', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      if (!pasMap.getLayer('pas-route-line')) pasMap.addLayer({ id: 'pas-route-line', type: 'line', source: 'pas-route-src', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#14171f', 'line-width': 5 } });
     }
     function renderPasRouteGeometry() {
       if (!pasMap || !pasMapReady) return;
@@ -1131,12 +1144,12 @@
       pasMap = new maplibregl.Map({ container: 'pas-map', style: getPasMapStyle(document.documentElement.classList.contains('light-theme')), center: [originCoords.lng, originCoords.lat], zoom: 15, pitch: 0, bearing: 0, attributionControl: false });
       pasMap.on('load', () => { pasMapReady = true; pasMap.resize(); ensurePasRouteLayer(); recalcPasQuoteAndRoute(); centerPasGps(); });
       pasOriginMarker = new maplibregl.Marker({ element: createPasPinElement('A', '#00b14f'), draggable: true }).setLngLat([originCoords.lng, originCoords.lat]).addTo(pasMap);
-      pasDestMarker = new maplibregl.Marker({ element: createPasPinElement('B', '#f59e0b'), draggable: true }).setLngLat([destCoords.lng, destCoords.lat]).addTo(pasMap);
+      pasDestMarker = new maplibregl.Marker({ element: createPasPinElement('B', '#14171f'), draggable: true }).setLngLat([destCoords.lng, destCoords.lat]).addTo(pasMap);
       pasOriginMarker.on('dragend', () => { const ll = pasOriginMarker.getLngLat(); originCoords = { lat: ll.lat, lng: ll.lng }; reverseFillAddress('origin', ll.lat, ll.lng); recalcPasQuoteAndRoute(); });
       pasDestMarker.on('dragend', () => { const ll = pasDestMarker.getLngLat(); destCoords = { lat: ll.lat, lng: ll.lng }; reverseFillAddress('dest', ll.lat, ll.lng); recalcPasQuoteAndRoute(); });
-      pasMap.on('click', e => { if (getMyActivePasTrip()) return; const { lat, lng } = e.lngLat; if (mapTapTarget === 'origin') { originCoords = { lat, lng }; pasOriginMarker.setLngLat([lng, lat]); reverseFillAddress('origin', lat, lng); setMapTapTarget('dest'); } else { destCoords = { lat, lng }; pasDestMarker.setLngLat([lng, lat]); reverseFillAddress('dest', lat, lng); } recalcPasQuoteAndRoute(); });
+      pasMap.on('click', e => { if (getMyActivePasTrip() || pinPickerActive) return; const { lat, lng } = e.lngLat; if (mapTapTarget === 'origin') { originCoords = { lat, lng }; pasOriginMarker.setLngLat([lng, lat]); reverseFillAddress('origin', lat, lng); setMapTapTarget('dest'); } else { destCoords = { lat, lng }; pasDestMarker.setLngLat([lng, lat]); reverseFillAddress('dest', lat, lng); } recalcPasQuoteAndRoute(); });
     }
-    function setMapTapTarget(t) { mapTapTarget = t; document.getElementById('pin-mode-origin').className = t === 'origin' ? 'px-2.5 py-1 rounded-lg bg-[#00b14f] text-white' : 'px-2.5 py-1 rounded-lg text-gray-600'; document.getElementById('pin-mode-dest').className = t === 'dest' ? 'px-2.5 py-1 rounded-lg bg-[#f59e0b] text-white' : 'px-2.5 py-1 rounded-lg text-gray-600'; }
+    function setMapTapTarget(t) { mapTapTarget = t; }
     async function reverseFillAddress(field, lat, lng) { try { const d = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`)).json(); document.getElementById(field === 'origin' ? 'pas-origin-input' : 'pas-dest-input').value = d?.display_name?.split(',').slice(0, 2).join(', ') || `${lat.toFixed(4)}, ${lng.toFixed(4)}`; } catch (_) {} }
     function handleAddressTyping(field) {
       clearTimeout(addrSearchTimer); const val = document.getElementById(field === 'origin' ? 'pas-origin-input' : 'pas-dest-input').value.trim(), box = document.getElementById('pas-address-suggestions');
@@ -1146,7 +1159,16 @@
     function pickSuggestedAddress(field, lat, lng, label) { document.getElementById('pas-address-suggestions').classList.add('hidden'); if (field === 'origin') { originCoords = { lat: +lat, lng: +lng }; document.getElementById('pas-origin-input').value = label; pasOriginMarker?.setLngLat([lng, lat]); } else { destCoords = { lat: +lat, lng: +lng }; document.getElementById('pas-dest-input').value = label; pasDestMarker?.setLngLat([lng, lat]); } pasMap?.easeTo({ center: [+lng, +lat], zoom: 15, bearing: 0, pitch: 0 }); recalcPasQuoteAndRoute(); }
     function useCurrentGpsAsOrigin() { navigator.geolocation?.getCurrentPosition(p => { originCoords = { lat: p.coords.latitude, lng: p.coords.longitude }; pasOriginMarker?.setLngLat([originCoords.lng, originCoords.lat]); reverseFillAddress('origin', originCoords.lat, originCoords.lng); recalcPasQuoteAndRoute(); }); }
     function centerPasGps() { navigator.geolocation?.getCurrentPosition(p => { pasMap?.easeTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 15, pitch: 0, bearing: 0 }); }); }
-    function selectPasService(srv) { selectedService = srv; document.getElementById('pas-step3-srv').textContent = srv === 'Envío' ? '📦 Envío Moto' : '🏍️ Moto Rider'; recalcPasQuoteAndRoute(); }
+    function selectPasService(srv) {
+      selectedService = srv;
+      document.getElementById('pas-step3-srv').textContent = srv === 'Envío' ? '📦 Envío Moto' : '🏍️ Moto Rider';
+      const bMoto = document.getElementById('top-srv-moto'), bEnv = document.getElementById('top-srv-envio');
+      if (bMoto && bEnv) {
+        bMoto.className = srv === 'Moto' ? 'px-3.5 py-1.5 rounded-full bg-[#14171f] text-white transition' : 'px-3.5 py-1.5 rounded-full text-gray-700 transition';
+        bEnv.className = srv === 'Envío' ? 'px-3.5 py-1.5 rounded-full bg-[#14171f] text-white transition' : 'px-3.5 py-1.5 rounded-full text-gray-700 transition';
+      }
+      recalcPasQuoteAndRoute();
+    }
     function haversineKm(a, b) { const R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180, s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2; return Math.max(0.5, Number((2 * R * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s))).toFixed(2))); }
     async function recalcPasQuoteAndRoute() {
       let km = haversineKm(originCoords, destCoords);
@@ -1163,13 +1185,7 @@
             lastRouteGeoJson = { type: 'Feature', geometry: route.geometry };
             km = Math.max(0.5, Number((route.distance / 1000).toFixed(2)));
             durationMin = Math.max(1, Math.round(route.duration / 60));
-            lastRouteSteps = (route.legs?.[0]?.steps || []).map(st => ({
-              distance: Math.round(st.distance || 0),
-              street: st.name || 'Ruta principal',
-              type: st.maneuver?.type || 'turn',
-              modifier: st.maneuver?.modifier || 'straight',
-              instruction: `${st.maneuver?.type === 'arrive' ? 'Llegando a destino' : 'Sigue por ' + (st.name || 'la vía')}`
-            }));
+            lastRouteSteps = (route.legs?.[0]?.steps || []).map(st => ({ distance: Math.round(st.distance || 0), street: st.name || 'Ruta principal', type: st.maneuver?.type || 'turn', modifier: st.maneuver?.modifier || 'straight', instruction: `${st.maneuver?.type === 'arrive' ? 'Llegando a destino' : 'Sigue por ' + (st.name || 'la vía')}` }));
           }
         }
       } catch (_) {}
@@ -1179,12 +1195,18 @@
       if (typeof renderDriverRouteGeometry === 'function') renderDriverRouteGeometry(lastRouteGeoJson, lastRouteSteps, durationMin);
 
       const kmText = estimatedKm.toFixed(1) + ' km';
+      const metaBar = document.getElementById('pas-route-meta-bar');
+      if (metaBar) { metaBar.classList.remove('hidden'); metaBar.classList.add('flex'); }
+      if (document.getElementById('pas-meta-km')) document.getElementById('pas-meta-km').textContent = estimatedKm.toFixed(1) + 'Km';
+      if (document.getElementById('pas-meta-min')) document.getElementById('pas-meta-min').textContent = durationMin + 'Min';
       if (document.getElementById('pas-step2-km')) document.getElementById('pas-step2-km').textContent = kmText;
       if (document.getElementById('pas-est-km')) document.getElementById('pas-est-km').textContent = kmText;
       const motoUsd = typeof calculateRideFareUsd === 'function' ? calculateRideFareUsd(estimatedKm, 'Moto') : 1.10, envioUsd = typeof calculateRideFareUsd === 'function' ? calculateRideFareUsd(estimatedKm, 'Envío') : 1.20;
       estimatedUsd = selectedService === 'Envío' ? envioUsd : motoUsd;
-      document.getElementById('srv-moto-price').textContent = '$' + Number(motoUsd).toFixed(2); document.getElementById('srv-envio-price').textContent = '$' + Number(envioUsd).toFixed(2);
-      document.getElementById('pas-est-usd').textContent = '$' + Number(estimatedUsd).toFixed(2); document.getElementById('pas-est-bs').textContent = typeof formatUsdToBs === 'function' ? formatUsdToBs(estimatedUsd) : (estimatedUsd * Number(appState.bcvRate || 45)).toFixed(2);
+      document.getElementById('srv-moto-price').textContent = '$' + Number(motoUsd).toFixed(2);
+      document.getElementById('srv-envio-price').textContent = '$' + Number(envioUsd).toFixed(2);
+      document.getElementById('pas-est-usd').textContent = '$' + Number(estimatedUsd).toFixed(2);
+      document.getElementById('pas-est-bs').textContent = typeof formatUsdToBs === 'function' ? formatUsdToBs(estimatedUsd) : (estimatedUsd * Number(appState.bcvRate || 45)).toFixed(2);
     }
     function getMyActivePasTrip() { const me = getActiveUser(); return me ? (appState.trips || []).find(t => t.passengerId === me.id && ['searching', 'accepted', 'arrived', 'in_progress'].includes(t.status)) : null; }
     async function submitPassengerRideRequest() {
@@ -1194,14 +1216,31 @@
       isSubmittingTrip = true;
       try { const tripId = 'trip-' + Date.now(); await cloudPut('trips/' + tripId, { id: tripId, status: 'searching', passengerId: me.id, passengerName: me.name, passengerPhone: me.phone || '', serviceType: selectedService, paymentMethod: document.getElementById('pas-payment-method').value, originText, destText, originLat: originCoords.lat, originLng: originCoords.lng, destLat: destCoords.lat, destLng: destCoords.lng, km: estimatedKm, priceUsd: Number(estimatedUsd.toFixed(2)), createdAt: new Date().toLocaleString(), createdTs: Date.now() }); goPasWizardStep(1); await syncFromCloud(renderPassengerScreen); showToast('Solicitud enviada ✓'); } finally { isSubmittingTrip = false; }
     }
-    function openPasPagoMovilModal() { const trip = getMyActivePasTrip(); if (!trip) return; selectedProofDataUrl = ''; document.getElementById('pas-pm-details-box').innerHTML = `<p>Banco: <strong>${trip.driverPagoMovilBank || 'Por chat'}</strong></p><p>Tel: <strong>${trip.driverPagoMovilPhone || ''}</strong></p><p>CI: <strong>${trip.driverPagoMovilCi || ''}</strong></p>`; document.getElementById('pas-pagomovil-modal').classList.remove('hidden'); }
+    function openPasPagoMovilModal() {
+      const trip = getMyActivePasTrip(); if (!trip) return; selectedProofDataUrl = '';
+      const rate = Number(appState.bcvRate || 45), usd = Number(trip.priceUsd || 0), bs = (usd * rate).toFixed(2);
+      const bank = trip.driverPagoMovilBank || 'Por chat', phone = trip.driverPagoMovilPhone || '', ci = trip.driverPagoMovilCi || '';
+      document.getElementById('pas-pm-details-box').innerHTML = `
+        <div class="bg-[#14171f] text-white rounded-3xl p-4 flex items-center justify-between">
+          <div><p class="text-[10px] uppercase text-gray-400">Monto a pagar</p><p class="text-2xl font-black">$${usd.toFixed(2)}</p></div>
+          <div class="text-right"><p class="text-[10px] text-gray-400">Equivalente</p><p class="text-sm font-black text-[#27e838]">Bs. ${bs}</p></div>
+        </div>
+        <div class="ref-card divide-y divide-gray-100 overflow-hidden">
+          <button type="button" onclick="copySingleValue('${bank}','Banco')" class="w-full px-4 py-3 flex items-center justify-between text-left"><div><p class="text-[10px] text-gray-400 font-bold">BANCO</p><p class="font-black">${bank}</p></div><span class="text-[#00b14f] font-black">Copiar</span></button>
+          <button type="button" onclick="copySingleValue('${phone}','Teléfono')" class="w-full px-4 py-3 flex items-center justify-between text-left"><div><p class="text-[10px] text-gray-400 font-bold">TELÉFONO</p><p class="font-black">${phone || 'Consultar en chat'}</p></div><span class="text-[#00b14f] font-black">Copiar</span></button>
+          <button type="button" onclick="copySingleValue('${ci}','Cédula')" class="w-full px-4 py-3 flex items-center justify-between text-left"><div><p class="text-[10px] text-gray-400 font-bold">IDENTIFICACIÓN</p><p class="font-black">${ci || 'Consultar en chat'}</p></div><span class="text-[#00b14f] font-black">Copiar</span></button>
+        </div>`;
+      document.getElementById('pas-pagomovil-modal').classList.remove('hidden');
+    }
     function closePasPagoMovilModal() { document.getElementById('pas-pagomovil-modal').classList.add('hidden'); }
     async function handlePasProofFileSelect(e) { const f = e.target.files?.[0]; if (!f) return; selectedProofDataUrl = await fileToCompressedDataUrl(f, 720, 0.72); document.getElementById('pas-proof-preview-img').src = selectedProofDataUrl; document.getElementById('pas-proof-preview-wrap').classList.remove('hidden'); }
     async function submitPasPaymentProof() { const trip = getMyActivePasTrip(); if (!trip || !selectedProofDataUrl) return showToast('Selecciona el capture'); await cloudPatch('trips/' + trip.id, { paymentProofImg: selectedProofDataUrl, paymentReportedTs: Date.now(), paymentConfirmedByDriver: false }); closePasPagoMovilModal(); await syncFromCloud(renderPassengerScreen); showToast('Capture enviado ✓'); }
     function renderPassengerScreen() {
       const me = getActiveUser(); if (!me) return;
       const myTrips = (appState.trips || []).filter(t => t.passengerId === me.id);
+      const completed = myTrips.filter(t => t.status === 'completed').length;
       if (document.getElementById('pas-acc-trips-count')) document.getElementById('pas-acc-trips-count').textContent = `${myTrips.length} viajes`;
+      if (document.getElementById('pas-acc-trips-num')) document.getElementById('pas-acc-trips-num').textContent = String(completed);
       const activeTrip = getMyActivePasTrip(); document.getElementById('pas-request-view').classList.toggle('hidden', !!activeTrip);
       const actView = document.getElementById('pas-active-view'); actView.classList.toggle('hidden', !activeTrip); if (!activeTrip) return;
       originCoords = { lat: Number(activeTrip.originLat || originCoords.lat), lng: Number(activeTrip.originLng || originCoords.lng) };
@@ -1209,36 +1248,46 @@
       pasOriginMarker?.setLngLat([originCoords.lng, originCoords.lat]);
       pasDestMarker?.setLngLat([destCoords.lng, destCoords.lat]);
       recalcPasQuoteAndRoute();
-      actView.innerHTML = `<div class="space-y-2"><p class="text-xs font-black">Estado: ${activeTrip.status} · $${Number(activeTrip.priceUsd).toFixed(2)}</p><div class="flex gap-2"><button type="button" onclick="openPasPagoMovilModal()" class="flex-1 py-2.5 rounded-xl bg-[#00b14f] text-white text-xs font-black">📲 Pago Móvil</button><button type="button" onclick="openPasChat('${activeTrip.id}')" class="px-4 py-2.5 rounded-xl bg-gray-900 text-white text-xs font-black">💬 Chat</button></div><button type="button" onclick="cancelPassengerTrip('${activeTrip.id}')" class="w-full text-center text-xs text-red-500 font-bold">Cancelar</button></div>`;
+      actView.innerHTML = `<div class="space-y-2"><p class="text-xs font-black">Estado: ${activeTrip.status} · $${Number(activeTrip.priceUsd).toFixed(2)}</p><div class="flex gap-2"><button type="button" onclick="openPasPagoMovilModal()" class="flex-1 py-2.5 rounded-xl bg-[#00b14f] text-white text-xs font-black">📲 Pago Móvil</button><button type="button" onclick="openPasChat('${activeTrip.id}')" class="ref-dark-cta px-4 py-2.5 rounded-xl text-xs font-black">💬 Chat</button></div><button type="button" onclick="cancelPassengerTrip('${activeTrip.id}')" class="w-full text-center text-xs text-red-500 font-bold">Cancelar</button></div>`;
     }
     async function cancelPassengerTrip(id) { await cloudPatch('trips/' + id, { status: 'cancelled' }); await syncFromCloud(renderPassengerScreen); }
     function openPasChat(id) { pasOpenChatTripId = id; document.getElementById('pas-chat-modal').classList.remove('hidden'); }
     function closePasChat() { pasOpenChatTripId = null; document.getElementById('pas-chat-modal').classList.add('hidden'); }
     async function sendPasChatMessage(e) { e.preventDefault(); const inp = document.getElementById('pas-chat-input'); if (!inp.value.trim() || !pasOpenChatTripId) return; const msgId = 'msg-' + Date.now(); await cloudPut('trips/' + pasOpenChatTripId + '/chat/' + msgId, { id: msgId, from: 'passenger', text: inp.value.trim(), ts: Date.now() }); inp.value = ''; }
     function sendPasQuickChat(t) { if (pasOpenChatTripId) cloudPut('trips/' + pasOpenChatTripId + '/chat/msg-' + Date.now(), { from: 'passenger', text: t, ts: Date.now() }); }
-    function openPasAccountDrawer() { const me = getActiveUser(); if (!me) return; document.getElementById('pas-acc-name').textContent = me.name; document.getElementById('pas-acc-phone').textContent = me.phone || ''; if (me.selfieImg) document.getElementById('pas-acc-avatar').src = me.selfieImg; document.getElementById('pas-account-drawer').classList.remove('hidden'); applyTaxiGoTheme(); }
+    function openPasAccountDrawer() {
+      const me = getActiveUser(); if (!me) return;
+      document.getElementById('pas-acc-name').textContent = me.name;
+      document.getElementById('pas-acc-phone').textContent = me.phone || '';
+      document.getElementById('pas-acc-initials').textContent = getInitials(me.name);
+      if (me.selfieImg) {
+        const av = document.getElementById('pas-acc-avatar');
+        av.src = me.selfieImg; av.classList.remove('hidden');
+        document.getElementById('pas-acc-initials').classList.add('hidden');
+      }
+      document.getElementById('pas-account-drawer').classList.remove('hidden');
+      applyTaxiGoTheme();
+    }
     function closePasAccountDrawer() { document.getElementById('pas-account-drawer').classList.add('hidden'); }
     async function updatePassengerAvatar(e) { const f = e.target.files?.[0], me = getActiveUser(); if (!f || !me) return; const d = await fileToCompressedDataUrl(f, 320, 0.72); me.selfieImg = d; await cloudPatch('users/' + me.id, { selfieImg: d }); showToast('Foto actualizada ✓'); }
-    function openPasHistoryScreen() { const me = getActiveUser(), trips = (appState.trips || []).filter(t => me && t.passengerId === me.id).sort((a, b) => (b.createdTs || 0) - (a.createdTs || 0)); document.getElementById('pas-history-list').innerHTML = trips.map(t => `<div class="bg-[#161a2b] border border-white/10 rounded-2xl p-3 space-y-1"><div class="flex justify-between font-black"><span>${t.serviceType || 'Moto'}</span><span class="text-[#27e838]">$${Number(t.priceUsd || 0).toFixed(2)}</span></div><p class="text-gray-300">🟢 ${t.originText || ''}</p><p class="text-gray-300">🟠 ${t.destText || ''}</p><p class="text-[11px] text-gray-400">${t.status} · ${t.createdAt || ''}</p></div>`).join('') || '<p class="text-center text-gray-400 py-8">Aún no tienes viajes registrados.</p>'; document.getElementById('pas-history-screen').classList.remove('hidden'); }
+    function openPasHistoryScreen() { const me = getActiveUser(), trips = (appState.trips || []).filter(t => me && t.passengerId === me.id).sort((a, b) => (b.createdTs || 0) - (a.createdTs || 0)); document.getElementById('pas-history-list').innerHTML = trips.map(t => `<div class="ref-card p-3.5 space-y-1"><div class="flex justify-between font-black"><span>${t.serviceType || 'Moto'}</span><span class="text-[#00b14f]">$${Number(t.priceUsd || 0).toFixed(2)}</span></div><p class="text-gray-700">🟢 ${t.originText || ''}</p><p class="text-gray-700">🟠 ${t.destText || ''}</p><p class="text-[11px] text-gray-500">${t.status} · ${t.createdAt || ''}</p></div>`).join('') || '<p class="text-center text-gray-500 py-8">Aún no tienes viajes registrados.</p>'; document.getElementById('pas-history-screen').classList.remove('hidden'); }
     function closePasHistoryScreen() { document.getElementById('pas-history-screen').classList.add('hidden'); }
     function openPasReferralsModal() {
-      const me = getActiveUser() || {}, code = me.referralCode || 'TAXIGO', meta = appState.appMeta || {}, appUrl = getCanonicalAppUrl();
-      const msg = formatReferralText(meta.referralMessage, code, appUrl);
+      const me = getActiveUser() || {}, code = me.referralCode || 'TAXIGO', meta = appState.appMeta || {}, appUrl = getCanonicalAppUrl(), msg = formatReferralText(meta.referralMessage, code, appUrl);
       document.getElementById('pas-submodal-title').textContent = '🎁 Referidos y Descuentos';
-      document.getElementById('pas-submodal-body').innerHTML = `<div class="space-y-3"><div class="bg-black/20 border border-[#00b14f]/40 rounded-2xl p-3.5 text-center"><p class="text-[11px] text-gray-400">Tu código</p><p id="pas-ref-code" class="text-2xl font-black tracking-widest text-[#27e838] font-mono select-all">${code}</p></div><input id="pas-ref-link" type="text" readonly value="${appUrl}" class="w-full px-3 py-2 rounded-xl bg-black/20 border border-white/15 text-xs select-all" /><textarea id="pas-ref-msg" rows="3" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15 text-xs">${msg}</textarea><div class="grid grid-cols-2 gap-2"><button type="button" onclick="copyTextBundle('pas-ref-code','pas-ref-link','pas-ref-msg')" class="py-3 rounded-2xl bg-[#00b14f] text-white font-black">📋 Copiar</button><button type="button" onclick="shareTextBundleWhatsapp('pas-ref-code','pas-ref-link','pas-ref-msg')" class="py-3 rounded-2xl bg-emerald-600 text-white font-black">📲 WhatsApp</button></div></div>`;
+      document.getElementById('pas-submodal-body').innerHTML = `<div class="space-y-3"><div class="bg-[#14171f] text-white rounded-2xl p-4 text-center space-y-1"><p class="text-[11px] text-gray-400">Tu código</p><p id="pas-ref-code" class="text-2xl font-black tracking-widest text-[#27e838] font-mono select-all">${code}</p></div><input id="pas-ref-link" type="text" readonly value="${appUrl}" class="w-full px-3 py-2 rounded-xl bg-gray-100 border border-gray-200 text-xs select-all" /><textarea id="pas-ref-msg" rows="3" class="w-full p-2.5 rounded-xl bg-gray-100 border border-gray-200 text-xs">${msg}</textarea><div class="grid grid-cols-2 gap-2"><button type="button" onclick="copyTextBundle('pas-ref-code','pas-ref-link','pas-ref-msg')" class="py-3 rounded-2xl bg-[#00b14f] text-white font-black">📋 Copiar</button><button type="button" onclick="shareTextBundleWhatsapp('pas-ref-code','pas-ref-link','pas-ref-msg')" class="py-3 rounded-2xl bg-emerald-600 text-white font-black">📲 WhatsApp</button></div></div>`;
       document.getElementById('pas-account-submodal').classList.remove('hidden');
     }
-    function openPasSettingsModal() { const me = getActiveUser() || {}; document.getElementById('pas-submodal-title').textContent = '⚙️ Ajustes de Cuenta'; document.getElementById('pas-submodal-body').innerHTML = `<div class="space-y-2.5"><label class="block text-[11px] text-gray-400">Nombre</label><input id="pas-set-name" type="text" value="${me.name || ''}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15 text-xs" /><label class="block text-[11px] text-gray-400">Teléfono</label><input id="pas-set-phone" type="tel" value="${me.phone || ''}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15 text-xs" /><button type="button" onclick="savePasSettings()" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white font-black">Guardar Cambios</button></div>`; document.getElementById('pas-account-submodal').classList.remove('hidden'); }
+    function openPasSettingsModal() { const me = getActiveUser() || {}; document.getElementById('pas-submodal-title').textContent = '⚙️ Ajustes de Cuenta'; document.getElementById('pas-submodal-body').innerHTML = `<div class="space-y-2.5"><label class="block text-[11px] text-gray-500 font-bold">Nombre</label><input id="pas-set-name" type="text" value="${me.name || ''}" class="w-full px-3 py-2.5 rounded-xl bg-gray-100 border border-gray-200 text-xs" /><label class="block text-[11px] text-gray-500 font-bold">Teléfono</label><input id="pas-set-phone" type="tel" value="${me.phone || ''}" class="w-full px-3 py-2.5 rounded-xl bg-gray-100 border border-gray-200 text-xs" /><button type="button" onclick="savePasSettings()" class="ref-dark-cta w-full py-3 rounded-2xl font-black">Guardar Cambios</button></div>`; document.getElementById('pas-account-submodal').classList.remove('hidden'); }
     async function savePasSettings() { const me = getActiveUser(); if (!me) return; const name = document.getElementById('pas-set-name').value.trim(), phone = document.getElementById('pas-set-phone').value.trim(); me.name = name; me.phone = phone; await cloudPatch('users/' + me.id, { name, phone }); saveLocalOnly(); document.getElementById('pas-acc-name').textContent = name; document.getElementById('pas-acc-phone').textContent = phone; document.getElementById('pas-account-submodal').classList.add('hidden'); showToast('Ajustes guardados ✓'); }
     function openPasSupportModal() { openInternalSupportChat('pas'); }
-    function openPasTermsModal() { openTermsPublicModal('terms'); }
     function handleBecomeOrSwitchDriver() { const me = getActiveUser(); if (!me) return; if (me.role === 'driver' && me.approved) { appState.viewModeOverride = 'driver'; saveLocalOnly(); closePasAccountDrawer(); showUnifiedView('driver'); } else showToast('Solicita aprobación de motorizado en registro'); }
     function setPasRateStar(s) { pasSelectedStars = s; }
     function closePasRateModal() { pasRatingTripId = null; document.getElementById('pas-rate-modal').classList.add('hidden'); }
     async function submitPasDriverRating() { if (pasRatingTripId) await cloudPatch('trips/' + pasRatingTripId, { driverRating: pasSelectedStars }); closePasRateModal(); }
     function copyTextBundle(cId, lId, mId) { const payload = `${document.getElementById(mId)?.value || ''}\nCódigo: ${document.getElementById(cId)?.textContent || ''}\nLink: ${document.getElementById(lId)?.value || ''}`.trim(); if (navigator.clipboard?.writeText) navigator.clipboard.writeText(payload).then(() => showToast('Copiado ✓')); else showToast('Copiado'); }
     function shareTextBundleWhatsapp(cId, lId, mId) { const payload = `${document.getElementById(mId)?.value || ''}\nCódigo: ${document.getElementById(cId)?.textContent || ''}\nLink: ${document.getElementById(lId)?.value || ''}`.trim(); window.open(`https://wa.me/?text=${encodeURIComponent(payload)}`, '_blank'); }
-    function openInternalSupportChat(mode) { const me = getActiveUser(); if (!me) return; const th = (appState.supportThreads || {})[me.id] || { messages: {} }, msgs = Object.values(th.messages || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0)); const titleEl = document.getElementById(mode === 'pas' ? 'pas-submodal-title' : 'submodal-title'), bodyEl = document.getElementById(mode === 'pas' ? 'pas-submodal-body' : 'submodal-body'), modalEl = document.getElementById(mode === 'pas' ? 'pas-account-submodal' : 'driver-submodal'); titleEl.textContent = '🎧 Soporte Interno TaxiGo'; bodyEl.innerHTML = `<div class="space-y-2.5"><div id="sup-int-list" class="max-h-56 overflow-y-auto space-y-2 p-2 rounded-2xl bg-black/20">${msgs.map(m => `<div class="p-2 rounded-xl text-xs ${m.fromRole === 'owner' ? 'bg-[#00b14f]/20 text-left' : 'bg-white/10 text-right'}"><p>${m.text}</p><span class="text-[10px] text-gray-400">${m.time || ''}</span></div>`).join('') || '<p class="text-center text-gray-400 py-4">Escribe tu mensaje para Soporte.</p>'}</div><div class="flex gap-2"><input id="sup-int-input" type="text" placeholder="Escribe al administrador..." class="flex-1 px-3 py-2.5 rounded-xl bg-black/20 border border-white/15 text-xs" /><button type="button" onclick="sendInternalSupportMsg('${mode}')" class="px-4 py-2.5 rounded-xl bg-[#00b14f] text-white font-black">➤</button></div><button type="button" onclick="openSupportWhatsapp()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-black">📲 Abrir WhatsApp</button></div>`; modalEl.classList.remove('hidden'); }
+    function openInternalSupportChat(mode) { const me = getActiveUser(); if (!me) return; const th = (appState.supportThreads || {})[me.id] || { messages: {} }, msgs = Object.values(th.messages || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0)); const titleEl = document.getElementById(mode === 'pas' ? 'pas-submodal-title' : 'submodal-title'), bodyEl = document.getElementById(mode === 'pas' ? 'pas-submodal-body' : 'submodal-body'), modalEl = document.getElementById(mode === 'pas' ? 'pas-account-submodal' : 'driver-submodal'); titleEl.textContent = '🎧 Soporte Interno TaxiGo'; bodyEl.innerHTML = `<div class="space-y-2.5"><div id="sup-int-list" class="max-h-56 overflow-y-auto space-y-2 p-2.5 rounded-2xl bg-white">${msgs.map(m => `<div class="p-2.5 rounded-xl text-xs ${m.fromRole === 'owner' ? 'bg-[#00b14f]/15 text-left' : 'bg-gray-100 text-right'}"><p>${m.text}</p><span class="text-[10px] text-gray-500">${m.time || ''}</span></div>`).join('') || '<p class="text-center text-gray-500 py-4">Escribe tu mensaje para Soporte.</p>'}</div><div class="flex gap-2"><input id="sup-int-input" type="text" placeholder="Escribe al administrador..." class="flex-1 px-3 py-2.5 rounded-xl bg-white border border-gray-200 text-xs" /><button type="button" onclick="sendInternalSupportMsg('${mode}')" class="ref-dark-cta px-4 py-2.5 rounded-xl font-black">➤</button></div><button type="button" onclick="openSupportWhatsapp()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-black">📲 Abrir WhatsApp</button></div>`; modalEl.classList.remove('hidden'); }
     async function sendInternalSupportMsg(mode) { const me = getActiveUser(), inp = document.getElementById('sup-int-input'); if (!me || !inp?.value.trim()) return; const text = inp.value.trim(), msgId = 'sup-' + Date.now(), timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), prev = (appState.supportThreads || {})[me.id] || { messages: {} }; prev.userId = me.id; prev.userInfo = { userId: me.id, name: me.name, role: me.role, phone: me.phone || '' }; prev.messages = prev.messages || {}; prev.messages[msgId] = { id: msgId, fromRole: me.role, text, time: timeStr, ts: Date.now() }; prev.unreadForOwner = true; prev.lastMessage = text; prev.lastTime = timeStr; prev.lastTs = Date.now(); await cloudPut('supportThreads/' + me.id, prev); appState.supportThreads = appState.supportThreads || {}; appState.supportThreads[me.id] = prev; openInternalSupportChat(mode); }
   </script>
 
@@ -1249,12 +1298,8 @@
 
     function ensureDriverRouteLayer() {
       if (!driverMap || !mapIsReady) return;
-      if (!driverMap.getSource('driver-route-src')) {
-        driverMap.addSource('driver-route-src', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      }
-      if (!driverMap.getLayer('driver-route-line')) {
-        driverMap.addLayer({ id: 'driver-route-line', type: 'line', source: 'driver-route-src', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#00b14f', 'line-width': 6 } });
-      }
+      if (!driverMap.getSource('driver-route-src')) driverMap.addSource('driver-route-src', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      if (!driverMap.getLayer('driver-route-line')) driverMap.addLayer({ id: 'driver-route-line', type: 'line', source: 'driver-route-src', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#14171f', 'line-width': 5 } });
     }
     function renderDriverRouteGeometry(geoJson, steps, durationMin) {
       if (geoJson) driverRouteGeoJson = geoJson;
@@ -1265,10 +1310,7 @@
       }
       const banner = document.getElementById('nav-banner');
       if (!banner) return;
-      if (!currentActiveTripRef || !Array.isArray(steps) || !steps.length) {
-        banner.classList.add('hidden');
-        return;
-      }
+      if (!currentActiveTripRef || !Array.isArray(steps) || !steps.length) { banner.classList.add('hidden'); return; }
       const first = steps[0];
       const iconMap = { left: '↰', right: '↱', 'slight left': '↖', 'slight right': '↗', arrive: '🏁' };
       document.getElementById('nav-turn-icon').textContent = iconMap[first.modifier] || (first.type === 'arrive' ? '🏁' : '↑');
@@ -1279,50 +1321,37 @@
       const stepKey = `${currentActiveTripRef.id}-${first.type}-${first.modifier}-${first.street}`;
       if (navVoiceEnabled && stepKey !== lastSpokenStepKey && typeof window.speechSynthesis !== 'undefined') {
         lastSpokenStepKey = stepKey;
-        try {
-          window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance(`En ${first.distance || 150} metros, ${first.instruction || first.street}`);
-          utter.lang = 'es-VE';
-          window.speechSynthesis.speak(utter);
-        } catch (_) {}
+        try { window.speechSynthesis.cancel(); const utter = new SpeechSynthesisUtterance(`En ${first.distance || 150} metros, ${first.instruction || first.street}`); utter.lang = 'es-VE'; window.speechSynthesis.speak(utter); } catch (_) {}
       }
     }
-    function switchDriverMapTheme(isLight) {
-      if (driverMap && mapIsReady) {
-        driverMap.setStyle(getPasMapStyle(isLight));
-        driverMap.once('styledata', () => renderDriverRouteGeometry());
-      }
-    }
+    function switchDriverMapTheme(isLight) { if (driverMap && mapIsReady) { driverMap.setStyle(getPasMapStyle(isLight)); driverMap.once('styledata', () => renderDriverRouteGeometry()); } }
     function initDriverMap() {
       if (typeof maplibregl === 'undefined') return;
       driverMap = new maplibregl.Map({ container: 'driver-map', style: getPasMapStyle(document.documentElement.classList.contains('light-theme')), center: [driverCoords.lng, driverCoords.lat], zoom: 15, pitch: 0, bearing: 0, attributionControl: false });
       driverMap.on('load', () => { mapIsReady = true; driverMap.resize(); ensureDriverRouteLayer(); renderDriverRouteGeometry(); centerDriverGps(); });
       myMarker = new maplibregl.Marker({ element: createPasPinElement('▲', '#00b14f') }).setLngLat([driverCoords.lng, driverCoords.lat]).addTo(driverMap);
     }
-    function toggleDriverSheetTop() { sheetExpanded = !sheetExpanded; document.getElementById('driver-bottom-sheet').className = (sheetExpanded ? 'sheet-full' : 'sheet-compact') + ' fixed bottom-0 inset-x-0 z-30 bg-[#11161f] rounded-t-3xl border-t border-white/15 px-5 pt-2.5 pb-5 max-w-lg mx-auto overflow-y-auto'; }
+    function toggleDriverSheetTop() { sheetExpanded = !sheetExpanded; document.getElementById('driver-bottom-sheet').className = (sheetExpanded ? 'sheet-full' : 'sheet-compact') + ' fixed bottom-0 inset-x-0 z-30 bg-white rounded-t-[28px] shadow-[0_-10px_30px_rgba(15,23,42,0.12)] border-t border-gray-200/80 px-5 pt-2.5 pb-5 max-w-lg mx-auto overflow-y-auto'; }
     function focusMapRouteOrDriver() { window.open(`https://www.google.com/maps/search/?api=1&query=${driverCoords.lat},${driverCoords.lng}`, '_blank'); }
     function centerDriverGps() { navigator.geolocation?.getCurrentPosition(p => { driverCoords = { lat: p.coords.latitude, lng: p.coords.longitude }; myMarker?.setLngLat([driverCoords.lng, driverCoords.lat]); driverMap?.easeTo({ center: [driverCoords.lng, driverCoords.lat], zoom: 15, pitch: 0, bearing: 0 }); }); }
-    function toggleNavVoice() {
-      navVoiceEnabled = !navVoiceEnabled;
-      const btn = document.getElementById('nav-voice-btn');
-      if (btn) btn.textContent = navVoiceEnabled ? '🔊' : '🔇';
-      if (!navVoiceEnabled && typeof window.speechSynthesis !== 'undefined') window.speechSynthesis.cancel();
-      showToast(navVoiceEnabled ? 'Guía de voz activada' : 'Guía de voz silenciada');
-    }
+    function toggleNavVoice() { navVoiceEnabled = !navVoiceEnabled; const btn = document.getElementById('nav-voice-btn'); if (btn) btn.textContent = navVoiceEnabled ? '🔊' : '🔇'; if (!navVoiceEnabled && typeof window.speechSynthesis !== 'undefined') window.speechSynthesis.cancel(); showToast(navVoiceEnabled ? 'Guía de voz activada' : 'Guía de voz silenciada'); }
     function dismissIncomingRide() { clearInterval(incomingTimer); if (incomingRide) ignoredRideIds.add(incomingRide.id); incomingRide = null; document.getElementById('incoming-ride-sheet').classList.add('hidden'); }
     async function acceptIncomingRideNow() { if (!incomingRide) return; const id = incomingRide.id; dismissIncomingRide(); await acceptDriverTrip(id); }
     function dismissPaymentProofModal() { document.getElementById('payment-proof-modal').classList.add('hidden'); }
     async function confirmPaymentProofReceived() { if (!currentActiveTripRef) return; await cloudPatch('trips/' + currentActiveTripRef.id, { paymentConfirmedByDriver: true }); dismissPaymentProofModal(); await syncFromCloud(renderDriverDashboard); }
     function getDriverVehiclesList(me) {
       if (Array.isArray(me.vehicles) && me.vehicles.length) return me.vehicles;
-      if (me.vehicleModel || me.plate) return [{ id: 'veh-default', type: 'Moto', model: me.vehicleModel || 'Moto', plate: me.plate || 'SIN PLACA' }];
+      if (me.vehicleModel || me.plate) return [{ id: 'veh-default', type: 'Moto', year: '2025', color: 'Negro', model: me.vehicleModel || 'Moto', plate: me.plate || 'SIN PLACA' }];
       return [];
     }
     function renderDriverDashboard() {
       const me = getActiveUser(); if (!me) return;
       const myTrips = (appState.trips || []).filter(t => t.driverId === me.id), completed = myTrips.filter(t => t.status === 'completed'), earned = completed.reduce((s, t) => s + Number(t.priceUsd || 0), 0);
+      const isOnline = me.online !== false;
+      if (document.getElementById('waiting-status-text')) document.getElementById('waiting-status-text').textContent = isOnline ? 'Desconectarme' : 'Conectarme';
       if (document.getElementById('stat-earned-today')) document.getElementById('stat-earned-today').textContent = '$' + earned.toFixed(2);
       if (document.getElementById('stat-trips-today')) document.getElementById('stat-trips-today').textContent = String(completed.length);
+      if (document.getElementById('acc-total-trips')) document.getElementById('acc-total-trips').textContent = String(completed.length);
       if (document.getElementById('acc-history-sub')) document.getElementById('acc-history-sub').textContent = `${myTrips.length} carreras`;
       if (document.getElementById('acc-location-sub')) document.getElementById('acc-location-sub').textContent = me.ciudad ? `${me.estado || ''} · ${me.municipio || ''} · ${me.ciudad}` : 'Elegir estado y ciudad';
       const vehicles = getDriverVehiclesList(me);
@@ -1333,17 +1362,13 @@
       const actView = document.getElementById('sheet-active-trip-view'), idleView = document.getElementById('sheet-idle-view');
       if (activeTrip) {
         idleView.classList.add('hidden'); actView.classList.remove('hidden');
-        actView.innerHTML = `<div class="space-y-2"><p class="text-sm font-black">${activeTrip.passengerName} · $${Number(activeTrip.priceUsd).toFixed(2)}</p><div class="grid grid-cols-2 gap-2"><button type="button" onclick="updateTripStatus('${activeTrip.id}','arrived')" class="py-3 rounded-xl bg-amber-500 text-black text-xs font-black">Llegué</button><button type="button" onclick="finishDriverTrip('${activeTrip.id}')" class="py-3 rounded-xl bg-[#00b14f] text-white text-xs font-black">Finalizar</button></div><button type="button" onclick="openTripChat('${activeTrip.id}')" class="w-full py-2.5 rounded-xl bg-white/10 text-xs font-black">💬 Chat con Pasajero</button></div>`;
-        if (activeTrip.originLat && activeTrip.destLat) {
-          originCoords = { lat: Number(activeTrip.originLat), lng: Number(activeTrip.originLng) };
-          destCoords = { lat: Number(activeTrip.destLat), lng: Number(activeTrip.destLng) };
-          recalcPasQuoteAndRoute();
-        }
+        actView.innerHTML = `<div class="space-y-2"><p class="text-sm font-black">${activeTrip.passengerName} · $${Number(activeTrip.priceUsd).toFixed(2)}</p><div class="grid grid-cols-2 gap-2"><button type="button" onclick="updateTripStatus('${activeTrip.id}','arrived')" class="py-3 rounded-xl bg-amber-500 text-black text-xs font-black">Llegué</button><button type="button" onclick="finishDriverTrip('${activeTrip.id}')" class="py-3 rounded-xl bg-[#00b14f] text-white text-xs font-black">Finalizar</button></div><button type="button" onclick="openTripChat('${activeTrip.id}')" class="ref-dark-cta w-full py-2.5 rounded-xl text-xs font-black">💬 Chat con Pasajero</button></div>`;
+        if (activeTrip.originLat && activeTrip.destLat) { originCoords = { lat: Number(activeTrip.originLat), lng: Number(activeTrip.originLng) }; destCoords = { lat: Number(activeTrip.destLat), lng: Number(activeTrip.destLng) }; recalcPasQuoteAndRoute(); }
       } else {
         actView.classList.add('hidden'); idleView.classList.remove('hidden');
         document.getElementById('nav-banner')?.classList.add('hidden');
         const pending = (appState.trips || []).filter(t => t.status === 'searching');
-        document.getElementById('expanded-pending-list').innerHTML = pending.map(t => `<div class="bg-[#171e2b] rounded-2xl p-3 flex justify-between items-center text-xs"><span class="truncate">${t.originText} → ${t.destText}</span><button type="button" onclick="acceptDriverTrip('${t.id}')" class="px-3 py-1.5 rounded-xl bg-[#00b14f] text-white font-black">Tomar</button></div>`).join('') || '<p class="text-xs text-gray-500 text-center">Sin solicitudes.</p>';
+        document.getElementById('expanded-pending-list').innerHTML = pending.map(t => `<div class="ref-card p-3 flex justify-between items-center text-xs"><span class="truncate">${t.originText} → ${t.destText}</span><button type="button" onclick="acceptDriverTrip('${t.id}')" class="px-3 py-1.5 rounded-xl bg-[#00b14f] text-white font-black">Tomar</button></div>`).join('') || '';
       }
     }
     async function toggleDriverOnline() { const me = getActiveUser(); if (!me) return; me.online = me.online === false; await cloudPatch('users/' + me.id, { online: me.online }); renderDriverDashboard(); }
@@ -1361,47 +1386,55 @@
     function closeHistoryScreen() { document.getElementById('history-screen').classList.add('hidden'); }
     function setHistoryDateFilter(f) { histDateFilter = f; renderDriverHistory(); }
     function setHistoryStatusFilter(s) { histStatusFilter = s; renderDriverHistory(); }
-    function renderDriverHistory() { const me = getActiveUser(); if (!me) return; let trips = (appState.trips || []).filter(t => t.driverId === me.id); if (histStatusFilter !== 'all') trips = trips.filter(t => t.status === histStatusFilter); const earned = trips.filter(t => t.status === 'completed').reduce((s, t) => s + Number(t.priceUsd || 0), 0); document.getElementById('hist-earned-sum').textContent = '$' + earned.toFixed(2); document.getElementById('hist-total-all').textContent = String(trips.length); document.getElementById('history-trips-list').innerHTML = trips.sort((a, b) => (b.createdTs || 0) - (a.createdTs || 0)).map(t => `<div class="bg-[#161b26] border border-white/10 rounded-2xl p-3 text-xs space-y-1"><div class="flex justify-between font-black"><span>${t.passengerName || 'Pasajero'}</span><span class="text-[#27e838]">$${Number(t.priceUsd || 0).toFixed(2)}</span></div><p class="text-gray-300">${t.originText || ''} → ${t.destText || ''}</p><p class="text-[11px] text-gray-400">${t.status} · ${t.createdAt || ''}</p></div>`).join('') || '<p class="text-xs text-gray-400 text-center py-6">Sin carreras para mostrar.</p>'; }
+    function renderDriverHistory() { const me = getActiveUser(); if (!me) return; let trips = (appState.trips || []).filter(t => t.driverId === me.id); if (histStatusFilter !== 'all') trips = trips.filter(t => t.status === histStatusFilter); const earned = trips.filter(t => t.status === 'completed').reduce((s, t) => s + Number(t.priceUsd || 0), 0); document.getElementById('hist-earned-sum').textContent = '$' + earned.toFixed(2); document.getElementById('hist-total-all').textContent = String(trips.length); document.getElementById('history-trips-list').innerHTML = trips.sort((a, b) => (b.createdTs || 0) - (a.createdTs || 0)).map(t => `<div class="ref-card p-3.5 text-xs space-y-1"><div class="flex justify-between font-black"><span>${t.passengerName || 'Pasajero'}</span><span class="text-[#00b14f]">$${Number(t.priceUsd || 0).toFixed(2)}</span></div><p class="text-gray-700">${t.originText || ''} → ${t.destText || ''}</p><p class="text-[11px] text-gray-500">${t.status} · ${t.createdAt || ''}</p></div>`).join('') || '<p class="text-xs text-gray-500 text-center py-6">Sin carreras para mostrar.</p>'; }
     function openLocationZoneModal() { const me = getActiveUser() || {}; locSel = { estado: me.estado || 'Zulia', municipio: me.municipio || '', ciudad: me.ciudad || '' }; setLocationStep('estado'); document.getElementById('location-zone-modal').classList.remove('hidden'); }
     function closeLocationZoneModal() { document.getElementById('location-zone-modal').classList.add('hidden'); }
-    function setLocationStep(step) { locStep = step; document.getElementById('loc-modal-title').textContent = step === 'estado' ? '1. Estado' : step === 'municipio' ? '2. Municipio' : '3. Ciudad'; ['estado', 'municipio', 'ciudad'].forEach(k => { const b = document.getElementById('loc-tab-' + k); if (b) b.className = k === step ? 'py-2 rounded-xl bg-[#00b14f]/20 text-[#27e838] border border-[#00b14f]' : 'py-2 rounded-xl bg-white/5 text-gray-400'; }); renderLocationOptions(); }
-    function renderLocationOptions() { const q = (document.getElementById('loc-search-input').value || '').toLowerCase(); let opts = locStep === 'estado' ? Object.keys(VZLA_ZONES) : locStep === 'municipio' ? Object.keys(VZLA_ZONES[locSel.estado] || {}) : (VZLA_ZONES[locSel.estado] || {})[locSel.municipio] || []; opts = opts.filter(o => o.toLowerCase().includes(q)); document.getElementById('loc-options-list').innerHTML = opts.map(o => `<button type="button" onclick="pickLocationOpt('${o}')" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-left text-xs font-bold">${o}</button>`).join('') || '<p class="text-xs text-gray-400 text-center py-4">Sin resultados.</p>'; document.getElementById('loc-save-btn').disabled = !(locSel.estado && locSel.municipio && locSel.ciudad); }
+    function setLocationStep(step) { locStep = step; document.getElementById('loc-modal-title').textContent = step === 'estado' ? '1. Estado' : step === 'municipio' ? '2. Municipio' : '3. Ciudad'; ['estado', 'municipio', 'ciudad'].forEach(k => { const b = document.getElementById('loc-tab-' + k); if (b) b.className = k === step ? 'py-2 rounded-xl bg-[#14171f] text-white' : 'py-2 rounded-xl bg-gray-100 text-gray-500'; }); renderLocationOptions(); }
+    function renderLocationOptions() { const q = (document.getElementById('loc-search-input').value || '').toLowerCase(); let opts = locStep === 'estado' ? Object.keys(VZLA_ZONES) : locStep === 'municipio' ? Object.keys(VZLA_ZONES[locSel.estado] || {}) : (VZLA_ZONES[locSel.estado] || {})[locSel.municipio] || []; opts = opts.filter(o => o.toLowerCase().includes(q)); document.getElementById('loc-options-list').innerHTML = opts.map(o => `<button type="button" onclick="pickLocationOpt('${o}')" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 border border-gray-200 text-left text-xs font-bold">${o}</button>`).join('') || '<p class="text-xs text-gray-500 text-center py-4">Sin resultados.</p>'; document.getElementById('loc-save-btn').disabled = !(locSel.estado && locSel.municipio && locSel.ciudad); }
     function pickLocationOpt(val) { if (locStep === 'estado') { locSel.estado = val; locSel.municipio = ''; locSel.ciudad = ''; setLocationStep('municipio'); } else if (locStep === 'municipio') { locSel.municipio = val; locSel.ciudad = ''; setLocationStep('ciudad'); } else { locSel.ciudad = val; renderLocationOptions(); } }
     async function saveDriverLocationZone() { const me = getActiveUser(); if (!me) return; me.estado = locSel.estado; me.municipio = locSel.municipio; me.ciudad = locSel.ciudad; await cloudPatch('users/' + me.id, { estado: locSel.estado, municipio: locSel.municipio, ciudad: locSel.ciudad }); saveLocalOnly(); closeLocationZoneModal(); renderDriverDashboard(); showToast('Zona guardada ✓'); }
     async function updateDriverAvatar(e) { const f = e.target.files?.[0], me = getActiveUser(); if (!f || !me) return; const d = await fileToCompressedDataUrl(f, 320, 0.7); me.selfieImg = d; await cloudPatch('users/' + me.id, { selfieImg: d }); showToast('Foto actualizada ✓'); }
     function openDriverReferralsModal() {
       const me = (typeof getActiveUser === 'function' ? getActiveUser() : null) || {}, code = me.referralCode || 'TAXIGO', freeTrips = Number(me.freeCommissionTrips ?? 30), referralsCount = Number(me.referralsCount ?? 0), meta = (typeof appState !== 'undefined' && appState.appMeta) ? appState.appMeta : {}, appUrl = getCanonicalAppUrl(), shareMsg = formatReferralText(meta.referralMessage, code, appUrl);
       document.getElementById('submodal-title').textContent = '🎁 Referidos 0% Comisión';
-      document.getElementById('submodal-body').innerHTML = `<div class="space-y-3"><div class="bg-[#0d1117] border border-[#00b14f]/40 rounded-2xl p-3.5 text-center space-y-1"><p class="text-[11px] text-gray-400">Tu código de referido</p><p id="ref-modal-code" class="text-2xl font-black tracking-widest text-[#27e838] font-mono select-all">${code}</p><div class="flex justify-center gap-4 pt-1 text-[11px] text-gray-300"><span>0% comisión: <strong class="text-white">${freeTrips}</strong></span><span>Referidos: <strong class="text-white">${referralsCount}</strong></span></div></div><input id="ref-modal-link" type="text" readonly value="${appUrl}" class="w-full px-3 py-2 rounded-xl bg-[#0d1117] border border-white/15 text-xs text-white select-all" /><textarea id="ref-modal-msg" rows="3" class="w-full p-2.5 rounded-xl bg-[#0d1117] border border-white/15 text-xs text-white">${shareMsg}</textarea><div class="grid grid-cols-2 gap-2"><button type="button" onclick="copyTextBundle('ref-modal-code','ref-modal-link','ref-modal-msg')" class="py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-black">📋 Copiar todo</button><button type="button" onclick="shareTextBundleWhatsapp('ref-modal-code','ref-modal-link','ref-modal-msg')" class="py-3 rounded-2xl bg-emerald-600 text-white text-xs font-black">📲 WhatsApp</button></div></div>`;
+      document.getElementById('submodal-body').innerHTML = `<div class="space-y-3"><div class="bg-[#14171f] text-white rounded-2xl p-4 text-center space-y-1"><p class="text-[11px] text-gray-400">Tu código de referido</p><p id="ref-modal-code" class="text-2xl font-black tracking-widest text-[#27e838] font-mono select-all">${code}</p><div class="flex justify-center gap-4 pt-1 text-[11px] text-gray-300"><span>0% comisión: <strong class="text-white">${freeTrips}</strong></span><span>Referidos: <strong class="text-white">${referralsCount}</strong></span></div></div><input id="ref-modal-link" type="text" readonly value="${appUrl}" class="w-full px-3 py-2 rounded-xl bg-white border border-gray-200 text-xs select-all" /><textarea id="ref-modal-msg" rows="3" class="w-full p-2.5 rounded-xl bg-white border border-gray-200 text-xs">${shareMsg}</textarea><div class="grid grid-cols-2 gap-2"><button type="button" onclick="copyTextBundle('ref-modal-code','ref-modal-link','ref-modal-msg')" class="py-3 rounded-2xl bg-[#00b14f] text-white text-xs font-black">📋 Copiar todo</button><button type="button" onclick="shareTextBundleWhatsapp('ref-modal-code','ref-modal-link','ref-modal-msg')" class="py-3 rounded-2xl bg-emerald-600 text-white text-xs font-black">📲 WhatsApp</button></div></div>`;
       document.getElementById('driver-submodal').classList.remove('hidden');
     }
     function openVehiclesModal() {
       const me = getActiveUser() || {};
       const vehicles = getDriverVehiclesList(me);
       const activePlate = me.plate || (vehicles[0]?.plate || '');
-      document.getElementById('submodal-title').textContent = '🏍️ Mis Vehículos';
+      document.getElementById('submodal-title').textContent = 'Mis vehículos';
       document.getElementById('submodal-body').innerHTML = `
         <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <p class="text-xs text-gray-500 font-bold">${vehicles.length} vehículo registrado</p>
+            <button type="button" onclick="document.getElementById('new-veh-model')?.focus()" class="w-8 h-8 rounded-full bg-white shadow text-base font-black">+</button>
+          </div>
           <div class="space-y-2">
-            <p class="text-[11px] font-black text-[#27e838] uppercase">Vehículos registrados (${vehicles.length})</p>
             ${vehicles.map((v, idx) => `
-              <div class="p-3 rounded-2xl bg-[#0d1117] border ${v.plate === activePlate ? 'border-[#00b14f]' : 'border-white/10'} flex items-center justify-between gap-2">
+              <div class="ref-card p-3.5 flex items-center justify-between gap-2">
                 <div class="min-w-0">
-                  <p class="font-black truncate">${v.model || 'Moto'} ${v.plate === activePlate ? '<span class="text-[10px] text-[#27e838]">· ACTIVA</span>' : ''}</p>
-                  <p class="text-[11px] text-gray-400">Placa: ${v.plate || 'SIN PLACA'} · ${v.type || 'Moto'}</p>
+                  <p class="font-black truncate">${v.model || 'Moto'} ${v.year ? '· ' + v.year : ''}</p>
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-[#00b14f] text-[10px] font-black mt-1">● ${v.plate === activePlate ? 'Activo' : 'Guardado'}</span>
+                  <p class="text-[11px] text-gray-500 mt-1">${v.type || 'Moto'} · ${v.color || 'Negro'} · <strong>${v.plate || 'SIN PLACA'}</strong></p>
                 </div>
                 <div class="flex gap-1.5 shrink-0">
-                  <button type="button" onclick="selectActiveDriverVehicle(${idx})" class="px-2.5 py-1.5 rounded-xl bg-[#00b14f]/20 text-[#27e838] font-black">Usar</button>
-                  ${vehicles.length > 1 ? `<button type="button" onclick="removeDriverVehicle(${idx})" class="px-2.5 py-1.5 rounded-xl bg-red-500/20 text-red-400 font-black">✕</button>` : ''}
+                  <button type="button" onclick="selectActiveDriverVehicle(${idx})" class="w-8 h-8 rounded-full bg-[#14171f] text-white font-black">✓</button>
+                  ${vehicles.length > 1 ? `<button type="button" onclick="removeDriverVehicle(${idx})" class="w-8 h-8 rounded-full bg-red-50 text-red-500 font-black">✕</button>` : ''}
                 </div>
               </div>
-            `).join('') || '<p class="text-gray-400">Aún no tienes vehículos guardados.</p>'}
+            `).join('') || '<p class="text-gray-500">Aún no tienes vehículos guardados.</p>'}
           </div>
-          <div class="pt-2 border-t border-white/10 space-y-2">
-            <p class="text-[11px] font-black uppercase">Agregar otro vehículo</p>
-            <input id="new-veh-model" type="text" placeholder="Marca / Modelo / Color (Ej: Empire Horse azul)" class="w-full px-3 py-2.5 rounded-xl bg-[#0d1117] border border-white/15 text-xs" />
-            <input id="new-veh-plate" type="text" placeholder="Placa (Ej: AB123CD)" class="w-full px-3 py-2.5 rounded-xl bg-[#0d1117] border border-white/15 text-xs uppercase" />
-            <button type="button" onclick="addDriverVehicle()" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white font-black">+ Agregar Vehículo</button>
+          <div class="ref-card p-3.5 space-y-2">
+            <p class="text-[11px] font-black uppercase text-gray-500">Agregar vehículo</p>
+            <input id="new-veh-model" type="text" placeholder="Marca / Modelo (Ej: Bera BR150-LEON)" class="w-full px-3 py-2.5 rounded-xl bg-gray-100 border border-gray-200 text-xs" />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="new-veh-year" type="text" placeholder="Año (Ej: 2025)" class="w-full px-3 py-2.5 rounded-xl bg-gray-100 border border-gray-200 text-xs" />
+              <input id="new-veh-color" type="text" placeholder="Color (Ej: Negro)" class="w-full px-3 py-2.5 rounded-xl bg-gray-100 border border-gray-200 text-xs" />
+            </div>
+            <input id="new-veh-plate" type="text" placeholder="Placa (Ej: AR9Z74M)" class="w-full px-3 py-2.5 rounded-xl bg-gray-100 border border-gray-200 text-xs uppercase" />
+            <button type="button" onclick="addDriverVehicle()" class="ref-dark-cta w-full py-3 rounded-2xl font-black">+ Agregar Vehículo</button>
           </div>
         </div>`;
       document.getElementById('driver-submodal').classList.remove('hidden');
@@ -1409,36 +1442,37 @@
     async function addDriverVehicle() {
       const me = getActiveUser(); if (!me) return;
       const model = document.getElementById('new-veh-model').value.trim();
+      const year = (document.getElementById('new-veh-year')?.value || '').trim();
+      const color = (document.getElementById('new-veh-color')?.value || 'Negro').trim();
       const plate = document.getElementById('new-veh-plate').value.trim().toUpperCase();
       if (!model && !plate) return showToast('Ingresa modelo o placa');
       const list = getDriverVehiclesList(me);
-      const item = { id: 'veh-' + Date.now(), type: 'Moto', model: model || 'Moto', plate: plate || 'SIN PLACA' };
-      list.push(item);
-      me.vehicles = list;
-      me.vehicleModel = item.model;
-      me.plate = item.plate;
+      const item = { id: 'veh-' + Date.now(), type: 'Moto', year, color, model: model || 'Moto', plate: plate || 'SIN PLACA' };
+      list.push(item); me.vehicles = list; me.vehicleModel = item.model; me.plate = item.plate;
       await cloudPatch('users/' + me.id, { vehicles: list, vehicleModel: me.vehicleModel, plate: me.plate });
       saveLocalOnly(); renderDriverDashboard(); openVehiclesModal(); showToast('Vehículo agregado ✓');
     }
-    async function selectActiveDriverVehicle(idx) {
-      const me = getActiveUser(); if (!me) return;
-      const list = getDriverVehiclesList(me);
-      const item = list[idx]; if (!item) return;
-      me.vehicles = list; me.vehicleModel = item.model; me.plate = item.plate;
-      await cloudPatch('users/' + me.id, { vehicles: list, vehicleModel: me.vehicleModel, plate: me.plate });
-      saveLocalOnly(); renderDriverDashboard(); openVehiclesModal(); showToast('Vehículo activo actualizado ✓');
+    async function selectActiveDriverVehicle(idx) { const me = getActiveUser(); if (!me) return; const list = getDriverVehiclesList(me); const item = list[idx]; if (!item) return; me.vehicles = list; me.vehicleModel = item.model; me.plate = item.plate; await cloudPatch('users/' + me.id, { vehicles: list, vehicleModel: me.vehicleModel, plate: me.plate }); saveLocalOnly(); renderDriverDashboard(); openVehiclesModal(); showToast('Vehículo activo actualizado ✓'); }
+    async function removeDriverVehicle(idx) { const me = getActiveUser(); if (!me) return; const list = getDriverVehiclesList(me); if (list.length <= 1) return; list.splice(idx, 1); me.vehicles = list; me.vehicleModel = list[0].model; me.plate = list[0].plate; await cloudPatch('users/' + me.id, { vehicles: list, vehicleModel: me.vehicleModel, plate: me.plate }); saveLocalOnly(); renderDriverDashboard(); openVehiclesModal(); showToast('Vehículo eliminado ✓'); }
+    function openPaymentsModal() {
+      const me = getActiveUser() || {}, op = appState.ownerPayment || {}, rate = Number(appState.bcvRate || 45), debt = Number(me.debtUsd || 0);
+      document.getElementById('submodal-title').textContent = 'Centro de Pagos';
+      document.getElementById('submodal-body').innerHTML = `
+        <div class="space-y-3">
+          <div class="bg-[#14171f] text-white rounded-3xl p-4 flex items-center justify-between">
+            <div><p class="text-[10px] uppercase text-gray-400">Saldo / Comisión</p><p class="text-2xl font-black">$${debt.toFixed(2)}</p></div>
+            <div class="text-right"><p class="text-[10px] text-gray-400">Equivalente</p><p class="text-sm font-black text-[#27e838]">Bs. ${(debt * rate).toFixed(2)}</p></div>
+          </div>
+          <div class="ref-card divide-y divide-gray-100 overflow-hidden">
+            <button type="button" onclick="copySingleValue('${op.bank || ''}','Banco')" class="w-full px-4 py-3 flex items-center justify-between text-left"><div><p class="text-[10px] text-gray-400 font-bold">BANCO</p><p class="font-black">${op.bank || 'No configurado'}</p></div><span class="text-[#00b14f] font-black">Copiar</span></button>
+            <button type="button" onclick="copySingleValue('${op.phone || ''}','Teléfono')" class="w-full px-4 py-3 flex items-center justify-between text-left"><div><p class="text-[10px] text-gray-400 font-bold">TELÉFONO</p><p class="font-black">${op.phone || 'No configurado'}</p></div><span class="text-[#00b14f] font-black">Copiar</span></button>
+            <button type="button" onclick="copySingleValue('${op.ci || ''}','RIF/CI')" class="w-full px-4 py-3 flex items-center justify-between text-left"><div><p class="text-[10px] text-gray-400 font-bold">IDENTIFICACIÓN / RIF</p><p class="font-black">${op.ci || 'No configurado'}</p></div><span class="text-[#00b14f] font-black">Copiar</span></button>
+          </div>
+          <button type="button" onclick="openDriverSupportModal()" class="ref-dark-cta w-full py-3 rounded-2xl font-black">Reportar Pago por Soporte</button>
+        </div>`;
+      document.getElementById('driver-submodal').classList.remove('hidden');
     }
-    async function removeDriverVehicle(idx) {
-      const me = getActiveUser(); if (!me) return;
-      const list = getDriverVehiclesList(me);
-      if (list.length <= 1) return;
-      list.splice(idx, 1);
-      me.vehicles = list; me.vehicleModel = list[0].model; me.plate = list[0].plate;
-      await cloudPatch('users/' + me.id, { vehicles: list, vehicleModel: me.vehicleModel, plate: me.plate });
-      saveLocalOnly(); renderDriverDashboard(); openVehiclesModal(); showToast('Vehículo eliminado ✓');
-    }
-    function openPaymentsModal() { const me = getActiveUser() || {}, op = appState.ownerPayment || {}; document.getElementById('submodal-title').textContent = '💳 Liquidación de Comisión'; document.getElementById('submodal-body').innerHTML = `<div class="space-y-2.5"><div class="p-3 rounded-2xl bg-black/20 border border-white/10"><p class="text-[11px] text-gray-400">Saldo pendiente</p><p class="text-xl font-black text-amber-400">$${Number(me.debtUsd || 0).toFixed(2)}</p></div><div class="p-3 rounded-2xl bg-black/20 border border-[#00b14f]/40 space-y-1"><p class="font-black text-[#27e838]">Pago Móvil Oficial TaxiGo</p><p>Banco: <strong>${op.bank || 'No configurado'}</strong></p><p>Teléfono: <strong>${op.phone || 'No configurado'}</strong></p><p>CI/RIF: <strong>${op.ci || 'No configurado'}</strong></p></div><button type="button" onclick="openDriverSupportModal()" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white font-black">Reportar Pago por Soporte</button></div>`; document.getElementById('driver-submodal').classList.remove('hidden'); }
-    function openProfileSettingsModal() { const me = getActiveUser() || {}; document.getElementById('submodal-title').textContent = '📲 Mi Pago Móvil'; document.getElementById('submodal-body').innerHTML = `<div class="space-y-2.5"><input id="drv-pm-bank" type="text" placeholder="Banco (Ej: BDV)" value="${me.pagoMovilBank || ''}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15 text-xs" /><input id="drv-pm-phone" type="tel" placeholder="Teléfono" value="${me.pagoMovilPhone || ''}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15 text-xs" /><input id="drv-pm-ci" type="text" placeholder="Cédula/RIF" value="${me.pagoMovilCi || ''}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15 text-xs" /><button type="button" onclick="saveDriverPagoMovil()" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white font-black">Guardar Pago Móvil</button></div>`; document.getElementById('driver-submodal').classList.remove('hidden'); }
+    function openProfileSettingsModal() { const me = getActiveUser() || {}; document.getElementById('submodal-title').textContent = '📲 Mi Pago Móvil'; document.getElementById('submodal-body').innerHTML = `<div class="space-y-2.5"><input id="drv-pm-bank" type="text" placeholder="Banco (Ej: BDV)" value="${me.pagoMovilBank || ''}" class="w-full px-3 py-2.5 rounded-xl bg-white border border-gray-200 text-xs" /><input id="drv-pm-phone" type="tel" placeholder="Teléfono" value="${me.pagoMovilPhone || ''}" class="w-full px-3 py-2.5 rounded-xl bg-white border border-gray-200 text-xs" /><input id="drv-pm-ci" type="text" placeholder="Cédula/RIF" value="${me.pagoMovilCi || ''}" class="w-full px-3 py-2.5 rounded-xl bg-white border border-gray-200 text-xs" /><button type="button" onclick="saveDriverPagoMovil()" class="ref-dark-cta w-full py-3 rounded-2xl font-black">Guardar Pago Móvil</button></div>`; document.getElementById('driver-submodal').classList.remove('hidden'); }
     async function saveDriverPagoMovil() { const me = getActiveUser(); if (!me) return; me.pagoMovilBank = document.getElementById('drv-pm-bank').value.trim(); me.pagoMovilPhone = document.getElementById('drv-pm-phone').value.trim(); me.pagoMovilCi = document.getElementById('drv-pm-ci').value.trim(); await cloudPatch('users/' + me.id, { pagoMovilBank: me.pagoMovilBank, pagoMovilPhone: me.pagoMovilPhone, pagoMovilCi: me.pagoMovilCi }); saveLocalOnly(); renderDriverDashboard(); document.getElementById('driver-submodal').classList.add('hidden'); showToast('Pago Móvil guardado ✓'); }
     function openDriverSupportModal() { openInternalSupportChat('drv'); }
     function openTermsDriverModal() { openTermsPublicModal('terms'); }
@@ -1468,54 +1502,9 @@
       const zoneText = [u.estado, u.municipio, u.ciudad].filter(Boolean).join(' · ') || 'No registrada';
       const tripsCount = (appState.trips || []).filter(t => u.role === 'driver' ? t.driverId === u.id : t.passengerId === u.id).length;
       const docs = u.docs || {};
-      const docEntries = [
-        ['Placa', docs.placa || u.plateImg],
-        ['Cédula Doc', docs.ci || u.cedulaImg],
-        ['Título/Carnet', docs.carnet],
-        ['Licencia', docs.licencia],
-        ['Carta Médica', docs.medica],
-        ['RCV', docs.rcv]
-      ].filter(([, val]) => Boolean(val));
+      const docEntries = [['Placa', docs.placa || u.plateImg], ['Cédula Doc', docs.ci || u.cedulaImg], ['Título/Carnet', docs.carnet], ['Licencia', docs.licencia], ['Carta Médica', docs.medica], ['RCV', docs.rcv]].filter(([, val]) => Boolean(val));
       document.getElementById('ou-modal-title').textContent = `Perfil · ${u.role === 'driver' ? 'Motorizado' : 'Pasajero'}`;
-      document.getElementById('ou-modal-body').innerHTML = `
-        <div class="space-y-3">
-          <div class="p-3.5 rounded-2xl bg-[#0d1117] border border-white/10 flex items-center gap-3">
-            ${u.selfieImg ? `<img src="${u.selfieImg}" class="w-16 h-16 rounded-2xl object-cover border-2 border-[#00b14f] shrink-0" />` : '<div class="w-16 h-16 rounded-2xl bg-white/10 flex items-center justify-center text-lg font-black shrink-0">👤</div>'}
-            <div class="min-w-0 flex-1">
-              <p class="text-sm font-black truncate">${u.name || 'Usuario'}</p>
-              <p class="text-[11px] text-gray-400">${u.role === 'driver' ? '🏍️ Motorizado' : '🧍 Pasajero'} · ${u.blocked ? 'Bloqueado' : u.approved ? 'Aprobado' : 'Pendiente'}</p>
-              <p class="text-[11px] text-[#27e838] font-bold mt-0.5">${tripsCount} viajes · ★ ${Number(u.rating || 5).toFixed(1)}</p>
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div class="rounded-2xl bg-black/20 p-2.5 border border-white/10">
-              <p class="text-[10px] text-gray-400 font-bold mb-1">Selfie en vivo</p>
-              ${u.selfieImg ? `<img src="${u.selfieImg}" class="w-full h-32 object-cover rounded-xl" />` : '<div class="h-32 rounded-xl bg-black/20 flex items-center justify-center text-gray-400">Sin selfie</div>'}
-            </div>
-            <div class="rounded-2xl bg-black/20 p-2.5 border border-white/10">
-              <p class="text-[10px] text-gray-400 font-bold mb-1">Foto de cédula</p>
-              ${u.cedulaImg ? `<img src="${u.cedulaImg}" class="w-full h-32 object-cover rounded-xl" />` : '<div class="h-32 rounded-xl bg-black/20 flex items-center justify-center text-gray-400">Sin cédula</div>'}
-            </div>
-          </div>
-          <div class="bg-black/20 rounded-2xl p-3 space-y-1.5 border border-white/10">
-            <p><strong>Teléfono:</strong> ${u.phone || 'No registrado'}</p>
-            <p><strong>Correo:</strong> ${u.email || 'No registrado'}</p>
-            <p><strong>Cédula:</strong> ${u.cedula || 'No registrada'}</p>
-            <p><strong>Zona:</strong> ${zoneText}</p>
-            ${u.role === 'driver' ? `<p><strong>Moto:</strong> ${u.vehicleModel || 'No registrada'} · <strong>Placa:</strong> ${u.plate || 'Sin placa'}</p>` : ''}
-            ${u.pagoMovilPhone ? `<p><strong>Pago Móvil:</strong> ${u.pagoMovilBank || ''} · ${u.pagoMovilPhone}</p>` : ''}
-          </div>
-          ${u.role === 'driver' ? `
-            <div class="bg-black/20 rounded-2xl p-3 border border-white/10 space-y-2">
-              <p class="font-black text-[#27e838]">Documentos del motorizado (${docEntries.length}/6)</p>
-              ${docEntries.length ? `<div class="grid grid-cols-2 gap-2">${docEntries.map(([label, src]) => `<div class="space-y-1"><p class="text-[10px] text-gray-400">${label}</p><img src="${src}" class="w-full h-24 object-cover rounded-xl border border-white/10" /></div>`).join('')}</div>` : '<p class="text-gray-400">Sin documentos adjuntos.</p>'}
-            </div>` : ''}
-          <div class="grid grid-cols-3 gap-2 pt-1">
-            <button type="button" onclick="toggleApproveUser('${u.id}',${!u.approved})" class="py-2.5 rounded-xl bg-[#00b14f] text-white font-black">${u.approved ? 'Quitar Aprob.' : 'Aprobar'}</button>
-            <button type="button" onclick="toggleBlockUser('${u.id}',${!u.blocked})" class="py-2.5 rounded-xl bg-amber-500 text-black font-black">${u.blocked ? 'Desbloquear' : 'Bloquear'}</button>
-            <button type="button" onclick="requestDeleteUser('${u.id}')" class="py-2.5 rounded-xl bg-red-600 text-white font-black">Eliminar</button>
-          </div>
-        </div>`;
+      document.getElementById('ou-modal-body').innerHTML = `<div class="space-y-3"><div class="p-3.5 rounded-2xl bg-[#0d1117] border border-white/10 flex items-center gap-3">${u.selfieImg ? `<img src="${u.selfieImg}" class="w-16 h-16 rounded-2xl object-cover border-2 border-[#00b14f] shrink-0" />` : '<div class="w-16 h-16 rounded-2xl bg-white/10 flex items-center justify-center text-lg font-black shrink-0">👤</div>'}<div class="min-w-0 flex-1"><p class="text-sm font-black truncate">${u.name || 'Usuario'}</p><p class="text-[11px] text-gray-400">${u.role === 'driver' ? '🏍️ Motorizado' : '🧍 Pasajero'} · ${u.blocked ? 'Bloqueado' : u.approved ? 'Aprobado' : 'Pendiente'}</p><p class="text-[11px] text-[#27e838] font-bold mt-0.5">${tripsCount} viajes · ★ ${Number(u.rating || 5).toFixed(1)}</p></div></div><div class="grid grid-cols-2 gap-2"><div class="rounded-2xl bg-black/20 p-2.5 border border-white/10"><p class="text-[10px] text-gray-400 font-bold mb-1">Selfie en vivo</p>${u.selfieImg ? `<img src="${u.selfieImg}" class="w-full h-32 object-cover rounded-xl" />` : '<div class="h-32 rounded-xl bg-black/20 flex items-center justify-center text-gray-400">Sin selfie</div>'}</div><div class="rounded-2xl bg-black/20 p-2.5 border border-white/10"><p class="text-[10px] text-gray-400 font-bold mb-1">Foto de cédula</p>${u.cedulaImg ? `<img src="${u.cedulaImg}" class="w-full h-32 object-cover rounded-xl" />` : '<div class="h-32 rounded-xl bg-black/20 flex items-center justify-center text-gray-400">Sin cédula</div>'}</div></div><div class="bg-black/20 rounded-2xl p-3 space-y-1.5 border border-white/10"><p><strong>Teléfono:</strong> ${u.phone || 'No registrado'}</p><p><strong>Correo:</strong> ${u.email || 'No registrado'}</p><p><strong>Cédula:</strong> ${u.cedula || 'No registrada'}</p><p><strong>Zona:</strong> ${zoneText}</p>${u.role === 'driver' ? `<p><strong>Moto:</strong> ${u.vehicleModel || 'No registrada'} · <strong>Placa:</strong> ${u.plate || 'Sin placa'}</p>` : ''}${u.pagoMovilPhone ? `<p><strong>Pago Móvil:</strong> ${u.pagoMovilBank || ''} · ${u.pagoMovilPhone}</p>` : ''}</div>${u.role === 'driver' ? `<div class="bg-black/20 rounded-2xl p-3 border border-white/10 space-y-2"><p class="font-black text-[#27e838]">Documentos del motorizado (${docEntries.length}/6)</p>${docEntries.length ? `<div class="grid grid-cols-2 gap-2">${docEntries.map(([label, src]) => `<div class="space-y-1"><p class="text-[10px] text-gray-400">${label}</p><img src="${src}" class="w-full h-24 object-cover rounded-xl border border-white/10" /></div>`).join('')}</div>` : '<p class="text-gray-400">Sin documentos adjuntos.</p>'}</div>` : ''}<div class="grid grid-cols-3 gap-2 pt-1"><button type="button" onclick="toggleApproveUser('${u.id}',${!u.approved})" class="py-2.5 rounded-xl bg-[#00b14f] text-white font-black">${u.approved ? 'Quitar Aprob.' : 'Aprobar'}</button><button type="button" onclick="toggleBlockUser('${u.id}',${!u.blocked})" class="py-2.5 rounded-xl bg-amber-500 text-black font-black">${u.blocked ? 'Desbloquear' : 'Bloquear'}</button><button type="button" onclick="requestDeleteUser('${u.id}')" class="py-2.5 rounded-xl bg-red-600 text-white font-black">Eliminar</button></div></div>`;
       document.getElementById('owner-user-modal').classList.remove('hidden');
     }
     async function toggleApproveUser(id, approved) { await cloudPatch('users/' + id, { approved }); document.getElementById('owner-user-modal').classList.add('hidden'); await syncFromCloud(renderOwnerDashboard); }
@@ -1523,21 +1512,15 @@
     function requestDeleteUser(id) { openSecurityDeleteModal('¿Eliminar este usuario definitivamente?', async () => { await cloudDelete('users/' + id); document.getElementById('owner-user-modal').classList.add('hidden'); await syncFromCloud(renderOwnerDashboard); }); }
     function openOwnerSettingModal(type) {
       const m = appState.appMeta || {}, op = appState.ownerPayment || {}, title = document.getElementById('os-modal-title'), body = document.getElementById('os-modal-body');
-      if (type === 'bcv') {
-        title.textContent = '💵 Tasa BCV, Comisión y Código';
-        body.innerHTML = `<div class="space-y-3"><button type="button" onclick="fetchAutomaticBcvRate(true)" class="w-full py-2.5 rounded-xl bg-[#00b14f] text-white font-black">🔄 Sincronizar BCV Hoy</button><div><label class="block text-[11px] font-bold text-gray-400 mb-1">Tasa BCV (Bs. por USD)</label><input type="number" step="0.01" id="cfg-bcv-rate" value="${appState.bcvRate || 45}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /></div><div><label class="block text-[11px] font-bold text-gray-400 mb-1">Porcentaje de comisión (%)</label><input type="number" step="0.5" id="cfg-commission-pct" value="${appState.commissionPct || 0}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /></div><div><label class="block text-[11px] font-bold text-amber-400 mb-1">Clave de seguridad para borrar</label><input type="text" id="cfg-delete-code" value="${m.deleteValidationCode || DEFAULT_DELETE_CODE}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-amber-500/40" /></div><button type="button" onclick="saveManualBcvAndComm()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar</button></div>`;
-      }
+      if (type === 'bcv') { title.textContent = '💵 Tasa BCV, Comisión y Código'; body.innerHTML = `<div class="space-y-3"><button type="button" onclick="fetchAutomaticBcvRate(true)" class="w-full py-2.5 rounded-xl bg-[#00b14f] text-white font-black">🔄 Sincronizar BCV Hoy</button><div><label class="block text-[11px] font-bold text-gray-400 mb-1">Tasa BCV (Bs. por USD)</label><input type="number" step="0.01" id="cfg-bcv-rate" value="${appState.bcvRate || 45}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /></div><div><label class="block text-[11px] font-bold text-gray-400 mb-1">Porcentaje de comisión (%)</label><input type="number" step="0.5" id="cfg-commission-pct" value="${appState.commissionPct || 0}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /></div><div><label class="block text-[11px] font-bold text-amber-400 mb-1">Clave de seguridad para borrar</label><input type="text" id="cfg-delete-code" value="${m.deleteValidationCode || DEFAULT_DELETE_CODE}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-amber-500/40" /></div><button type="button" onclick="saveManualBcvAndComm()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar</button></div>`; }
       else if (type === 'surcharges') { hourlySurchargesState = Array.isArray(m.hourlySurcharges) ? [...m.hourlySurcharges] : []; title.textContent = '⏰ Recargos por Hora'; body.innerHTML = `<div class="space-y-2.5"><button type="button" onclick="addHourlySurchargeRow()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 font-black">+ Agregar Franja</button><div id="hourly-surcharges-list" class="space-y-2">${hourlySurchargesState.map(h => `<div class="bg-black/20 p-2 rounded-xl">${h.label} (${h.startHour}h-${h.endHour}h): +${h.percent}%</div>`).join('')}</div><button type="button" onclick="saveHourlySurcharges()" class="w-full py-3 rounded-xl bg-amber-500 text-black font-black">Guardar Recargos</button></div>`; }
       else if (type === 'referrals') { title.textContent = '🔗 Link de la App y Referidos'; body.innerHTML = `<div class="space-y-2.5"><label class="block text-[11px] font-bold text-gray-400">URL de la aplicación</label><input type="url" id="cfg-app-url" value="${getCanonicalAppUrl()}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><label class="block text-[11px] font-bold text-gray-400">Mensaje de referido ({CODIGO} y {LINK})</label><textarea id="cfg-ref-message" rows="3" class="w-full p-3 rounded-xl bg-black/20 border border-white/15">${m.referralMessage || '¡Descarga TaxiGo! Usa mi código {CODIGO} al registrarte para obtener beneficios en tus primeros viajes: {LINK}'}</textarea><button type="button" onclick="saveAppShareConfig()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar</button></div>`; }
       else if (type === 'pagomovil') { title.textContent = '📲 Pago Móvil Oficial TaxiGo'; body.innerHTML = `<div class="space-y-2.5"><input type="text" id="cfg-owner-bank" value="${op.bank || ''}" placeholder="Banco" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><input type="tel" id="cfg-owner-phone" value="${op.phone || ''}" placeholder="Teléfono" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><input type="text" id="cfg-owner-ci" value="${op.ci || ''}" placeholder="Cédula/RIF" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><button type="button" onclick="saveOwnerPaymentData()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar Pago Móvil</button></div>`; }
-      else if (type === 'legal') {
-        title.textContent = '📄 Términos, Misión y Visión';
-        body.innerHTML = `<div class="space-y-3"><div class="flex gap-2"><button type="button" onclick="openTermsPublicModal('mission')" class="flex-1 py-2 rounded-xl bg-[#00b14f]/20 text-[#27e838] font-black">Ver Misión y Visión</button><button type="button" onclick="openTermsPublicModal('terms')" class="flex-1 py-2 rounded-xl bg-white/10 font-black">Ver Términos</button></div><div><label class="block text-[11px] font-bold text-[#27e838] mb-1">Misión</label><textarea id="cfg-mission-text" rows="5" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.mission || ''}</textarea></div><div><label class="block text-[11px] font-bold text-amber-400 mb-1">Visión</label><textarea id="cfg-vision-text" rows="5" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.vision || ''}</textarea></div><div><label class="block text-[11px] font-bold text-gray-300 mb-1">Términos y Condiciones</label><textarea id="cfg-terms-text" rows="8" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.terms || ''}</textarea></div><button type="button" onclick="saveLegalTexts()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar Textos</button></div>`;
-      }
+      else if (type === 'legal') { title.textContent = '📄 Términos, Misión y Visión'; body.innerHTML = `<div class="space-y-3"><div class="flex gap-2"><button type="button" onclick="openTermsPublicModal('mission')" class="flex-1 py-2 rounded-xl bg-[#00b14f]/20 text-[#27e838] font-black">Ver Misión y Visión</button><button type="button" onclick="openTermsPublicModal('terms')" class="flex-1 py-2 rounded-xl bg-white/10 font-black">Ver Términos</button></div><div><label class="block text-[11px] font-bold text-[#27e838] mb-1">Misión</label><textarea id="cfg-mission-text" rows="5" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.mission || ''}</textarea></div><div><label class="block text-[11px] font-bold text-amber-400 mb-1">Visión</label><textarea id="cfg-vision-text" rows="5" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.vision || ''}</textarea></div><div><label class="block text-[11px] font-bold text-gray-300 mb-1">Términos y Condiciones</label><textarea id="cfg-terms-text" rows="8" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.terms || ''}</textarea></div><button type="button" onclick="saveLegalTexts()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar Textos</button></div>`; }
       document.getElementById('owner-settings-modal').classList.remove('hidden');
     }
     function renderOwnerSupportList() { const threads = Object.values(appState.supportThreads || {}); document.getElementById('owner-support-threads').innerHTML = threads.map(th => `<div onclick="openWaSupportChat('${th.userId}')" class="px-4 py-3 cursor-pointer hover:bg-white/5"><p class="text-sm font-black">${th.userInfo?.name || 'Usuario'}</p><p class="text-xs text-gray-400 truncate">${th.lastMessage || ''}</p></div>`).join('') || '<div class="p-6 text-xs text-gray-400">Sin chats.</div>'; }
-    function openWaSupportChat(uid) { activeWaThreadId = uid; const th = (appState.supportThreads || {})[uid]; if (!th) return; document.getElementById('wa-peer-name').textContent = th.userInfo?.name || 'Usuario'; document.getElementById('wa-messages-container').innerHTML = Object.values(th.messages || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0)).map(m => `<div class="px-3 py-2 rounded-2xl bg-[#202c33] text-xs">${m.text}</div>`).join(''); document.getElementById('wa-support-modal').classList.remove('hidden'); }
+    function openWaSupportChat(uid) { activeWaThreadId = uid; const th = (appState.supportThreads || {})[uid]; if (!th) return; document.getElementById('wa-peer-name').textContent = th.userInfo?.name || 'Usuario'; document.getElementById('wa-messages-container').innerHTML = Object.values(th.messages || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0)).map(m => `<div class="px-3 py-2 rounded-2xl bg-[#202c33] text-white text-xs">${m.text}</div>`).join(''); document.getElementById('wa-support-modal').classList.remove('hidden'); }
     function closeWaSupportChat() { activeWaThreadId = null; document.getElementById('wa-support-modal').classList.add('hidden'); }
     async function sendWaSupportReply(e) { e.preventDefault(); const inp = document.getElementById('wa-reply-input'); if (!inp.value.trim() || !activeWaThreadId) return; const id = 'sup-' + Date.now(); await cloudPut('supportThreads/' + activeWaThreadId + '/messages/' + id, { id, fromRole: 'owner', text: inp.value.trim(), ts: Date.now() }); await cloudPatch('supportThreads/' + activeWaThreadId, { lastMessage: inp.value.trim(), unreadForOwner: false }); inp.value = ''; await syncFromCloud(renderOwnerDashboard); openWaSupportChat(activeWaThreadId); }
     function addHourlySurchargeRow() { hourlySurchargesState.push({ label: 'Recargo Nocturno', startHour: 20, endHour: 5, percent: 20 }); document.getElementById('hourly-surcharges-list').innerHTML = hourlySurchargesState.map(h => `<div class="bg-black/20 p-2 rounded-xl">${h.label} (${h.startHour}h-${h.endHour}h): +${h.percent}%</div>`).join(''); }
