@@ -327,11 +327,10 @@
     </div>
   </section>
 
-  <!-- VISTA 2: PASAJERO (Estilo Referencia) -->
+  <!-- VISTA 2: PASAJERO -->
   <section id="view-passenger" class="tg-view fixed inset-0 z-30 overflow-hidden bg-[#f4f5f7] text-[#111827]">
     <div id="pas-map"></div>
 
-    <!-- Controles flotantes estilo referencia -->
     <div class="fixed top-3 left-3 z-30 flex flex-col gap-2.5">
       <button type="button" onclick="openPasAccountDrawer()" class="ref-pill-btn w-11 h-11 rounded-full flex items-center justify-center text-lg font-black active:scale-95 transition">☰</button>
       <button type="button" onclick="openPasSupportModal()" class="ref-pill-btn w-11 h-11 rounded-full flex items-center justify-center text-base active:scale-95 transition">🎧</button>
@@ -440,7 +439,6 @@
       <div id="pas-active-view" class="hidden space-y-2.5"></div>
     </div>
 
-    <!-- Modal Pago Móvil estilo Centro de Pagos -->
     <div id="pas-pagomovil-modal" class="hidden fixed inset-0 z-[80] bg-black/75 flex items-end sm:items-center justify-center p-4">
       <div class="bg-[#f4f5f7] text-gray-900 rounded-[28px] p-5 max-w-md w-full space-y-3.5 shadow-2xl max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between">
@@ -486,7 +484,7 @@
       </div>
     </div>
 
-    <!-- Drawer Cuenta Pasajero estilo Referencia -->
+    <!-- Drawer Cuenta Pasajero -->
     <div id="pas-account-drawer" class="hidden fixed inset-0 z-50 bg-[#f4f5f7] text-[#111827] overflow-y-auto pb-10">
       <div class="sticky top-0 bg-[#f4f5f7]/95 backdrop-blur px-4 pt-4 pb-3 flex items-center gap-3.5 z-10 border-b border-gray-200/70">
         <button type="button" onclick="closePasAccountDrawer()" class="w-10 h-10 rounded-full bg-white shadow-sm text-base font-black">‹</button>
@@ -597,7 +595,7 @@
     </div>
   </section>
 
-  <!-- VISTA 3: MOTORIZADO (Estilo Referencia) -->
+  <!-- VISTA 3: MOTORIZADO -->
   <section id="view-driver" class="tg-view fixed inset-0 z-30 overflow-hidden bg-[#f4f5f7] text-[#111827]">
     <div id="driver-map"></div>
     <div class="fixed top-3 left-3 z-30 flex flex-col gap-2.5">
@@ -708,7 +706,7 @@
       </div>
     </div>
 
-    <!-- Drawer Cuenta Motorizado estilo Referencia -->
+    <!-- Drawer Cuenta Motorizado -->
     <div id="account-drawer" class="hidden fixed inset-0 z-50 bg-[#f4f5f7] text-[#111827] overflow-y-auto pb-10">
       <div class="sticky top-0 bg-[#f4f5f7]/95 backdrop-blur px-4 pt-4 pb-3 flex items-center justify-between border-b border-gray-200/70 z-10">
         <div class="flex items-center gap-3">
@@ -827,23 +825,25 @@
     <div id="rate-passenger-modal" class="hidden fixed inset-0 z-[70] bg-black/75 flex items-center justify-center p-4">
       <div class="bg-white text-gray-900 rounded-[28px] p-5 max-w-sm w-full space-y-4 shadow-2xl">
         <div class="flex items-center justify-between">
-          <h3 class="text-base font-black">Califica a tu pasajero</h3>
+          <h3 id="rate-modal-title" class="text-base font-black">Califica a tu pasajero</h3>
           <button type="button" onclick="skipPassengerRating()" class="w-8 h-8 rounded-full bg-gray-100 text-xs">✕</button>
         </div>
         <div class="flex items-center gap-3">
           <div id="rate-pas-initials" class="w-11 h-11 rounded-full bg-[#00b14f]/15 text-[#00b14f] font-black text-sm flex items-center justify-center">PA</div>
           <p id="rate-pas-name" class="text-sm font-black">Pasajero</p>
         </div>
-        <div class="flex justify-center gap-2 text-3xl" id="rate-stars-row">
-          <button type="button" onclick="selectRateStar(1)">★</button>
-          <button type="button" onclick="selectRateStar(2)">★</button>
-          <button type="button" onclick="selectRateStar(3)">★</button>
-          <button type="button" onclick="selectRateStar(4)">★</button>
-          <button type="button" onclick="selectRateStar(5)">★</button>
+        <div id="rate-stars-section" class="space-y-1.5">
+          <div class="flex justify-center gap-2 text-3xl" id="rate-stars-row">
+            <button type="button" onclick="selectRateStar(1)">★</button>
+            <button type="button" onclick="selectRateStar(2)">★</button>
+            <button type="button" onclick="selectRateStar(3)">★</button>
+            <button type="button" onclick="selectRateStar(4)">★</button>
+            <button type="button" onclick="selectRateStar(5)">★</button>
+          </div>
+          <p id="rate-star-label" class="text-center text-xs font-extrabold text-[#00b14f]">5 estrellas: Excelente</p>
         </div>
-        <p id="rate-star-label" class="text-center text-xs font-extrabold text-[#00b14f]">5 estrellas: Excelente</p>
         <textarea id="rate-pas-comment" rows="2" placeholder="Comentario opcional..." class="w-full px-3.5 py-2.5 rounded-2xl bg-gray-100 border border-gray-200 text-xs text-gray-900"></textarea>
-        <button type="button" onclick="submitPassengerRating()" class="ref-dark-cta w-full py-3.5 rounded-2xl text-xs font-black">Enviar calificación y terminar</button>
+        <button type="button" id="rate-submit-btn" onclick="submitPassengerRating()" class="ref-dark-cta w-full py-3.5 rounded-2xl text-xs font-black">✓ Enviar calificación y terminar</button>
       </div>
     </div>
   </section>
@@ -1245,6 +1245,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
     }
     function buildTripDetailCardHtml(t, perspective = 'passenger') {
       const status = t.status || 'in_progress';
+      const isActiveTrip = ['searching', 'accepted', 'arrived', 'in_progress'].includes(status);
       const statusBadge = status === 'cancelled'
         ? '<span class="px-2.5 py-0.5 rounded-full bg-red-100 text-red-600 text-[10px] font-black">CANCELADO</span>'
         : status === 'completed'
@@ -1259,8 +1260,8 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       const proofHtml = t.paymentProofImg
         ? `<div class="space-y-1"><p class="text-[10px] font-black text-gray-400 uppercase">Capture de Pago Móvil</p><img src="${t.paymentProofImg}" alt="Capture" class="max-h-48 w-auto mx-auto rounded-xl border border-gray-200 object-contain" /></div>`
         : '';
-      const phoneBtn = peerPhone
-        ? `<a href="tel:${peerPhone.replace(/[^\d+]/g, '')}" class="px-3 py-1.5 rounded-xl bg-gray-100 text-gray-900 text-[11px] font-black">📞 Llamar</a>`
+      const phoneBtn = (isActiveTrip && peerPhone)
+        ? `<a href="tel:${peerPhone.replace(/[^\d+]/g, '')}" class="px-3.5 py-2 rounded-xl bg-gray-100 text-gray-900 text-xs font-black">📞 Llamar</a>`
         : '';
       return `
         <div class="ref-card p-4 space-y-3 text-gray-900">
@@ -1463,6 +1464,11 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
         `;
         return;
       }
+      const statusLabel = activeTrip.status === 'arrived'
+        ? 'El motorizado llegó a tu ubicación'
+        : activeTrip.status === 'in_progress'
+          ? 'En camino al destino'
+          : 'Motorizado en camino a buscarte';
       const payBadge = activeTrip.paymentConfirmedByDriver
         ? '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black">✓ Pago confirmado</span>'
         : activeTrip.paymentProofImg
@@ -1475,7 +1481,10 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       actView.innerHTML = `
         <div class="space-y-2.5">
           <div class="flex items-center justify-between text-xs gap-2">
-            <span class="font-black text-gray-900 truncate">Motorizado: ${activeTrip.driverName || 'Asignado'}</span>
+            <div class="min-w-0">
+              <p class="font-black text-gray-900 truncate">Motorizado: ${activeTrip.driverName || 'Asignado'}</p>
+              <p class="text-[11px] font-bold text-[#00b14f]">${statusLabel}</p>
+            </div>
             ${payBadge}
           </div>
           <div class="flex gap-2">
@@ -1585,7 +1594,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
   </script>
 
   <script>
-    let driverMap, myMarker, mapIsReady = false, driverCoords = { lat: 9.9547, lng: -71.1389 }, currentActiveTripRef = null, sheetExpanded = false, incomingRide = null, incomingTimer = null, ignoredRideIds = new Set(), histDateFilter = 'today', histStatusFilter = 'all', ratingTripId = null, selectedStarValue = 5, openChatTripId = null, navVoiceEnabled = true, lastSpokenStepKey = '', driverRouteGeoJson = null;
+    let driverMap, myMarker, mapIsReady = false, driverCoords = { lat: 9.9547, lng: -71.1389 }, currentActiveTripRef = null, sheetExpanded = false, incomingRide = null, incomingTimer = null, ignoredRideIds = new Set(), histDateFilter = 'today', histStatusFilter = 'all', ratingTripId = null, ratingModalMode = 'complete', selectedStarValue = 5, openChatTripId = null, navVoiceEnabled = true, lastSpokenStepKey = '', driverRouteGeoJson = null;
     const VZLA_ZONES = { 'Zulia': { 'Lagunillas': ['Ciudad Ojeda', 'El Danto', 'Tamare', 'Paraute', 'Venezuela'], 'Cabimas': ['Cabimas', 'La Rosa', 'Punta Gorda', 'Germán Ríos Linares'], 'Valmore Rodríguez': ['Bachaquero', 'La Victoria', 'Raúl Cuenca'], 'Simón Bolívar': ['Tía Juana', 'El Guanábano'], 'Maracaibo': ['Maracaibo', 'San Francisco'] }, 'Falcón': { 'Miranda': ['Coro'], 'Carirubana': ['Punto Fijo'] }, 'Lara': { 'Iribarren': ['Barquisimeto'] }, 'Carabobo': { 'Valencia': ['Valencia'] } };
     let locStep = 'estado', locSel = { estado: '', municipio: '', ciudad: '' };
 
@@ -1727,6 +1736,22 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
             ? `<div class="w-full py-2 px-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-black text-center">✓ Pago Móvil confirmado</div>`
             : '';
         const pasPhoneClean = (activeTrip.passengerPhone || '').replace(/[^\d+]/g, '');
+
+        let stageBtnHtml = '';
+        if (activeTrip.status === 'accepted') {
+          stageBtnHtml = `<button type="button" onclick="updateTripStatus('${activeTrip.id}','arrived')" class="w-full py-3.5 rounded-2xl bg-[#14171f] text-white text-sm font-black shadow-lg">🏍️ Voy en camino · He llegado</button>`;
+        } else if (activeTrip.status === 'arrived') {
+          stageBtnHtml = `<button type="button" onclick="updateTripStatus('${activeTrip.id}','in_progress')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg">▶ Comenzar viaje</button>`;
+        } else {
+          stageBtnHtml = `<button type="button" onclick="openRatePassengerModal('${activeTrip.id}', 'complete')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg">Terminar viaje</button>`;
+        }
+
+        const stageBadge = activeTrip.status === 'accepted'
+          ? 'En camino a recoger'
+          : activeTrip.status === 'arrived'
+            ? 'En punto de recogida'
+            : 'Viaje en curso';
+
         actView.innerHTML = `
           <div class="space-y-3">
             ${proofBanner}
@@ -1735,7 +1760,10 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
                 <p class="text-base font-black text-gray-900 truncate">${activeTrip.passengerName || 'Pasajero'}</p>
                 <p class="text-xs text-gray-500 truncate mt-0.5">📍 ${activeTrip.destText || activeTrip.originText || 'Destino'}</p>
               </div>
-              <span class="px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 text-[10px] font-black shrink-0">${activeTrip.paymentMethod || 'Pago Móvil'}</span>
+              <div class="text-right shrink-0">
+                <span class="px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 text-[10px] font-black">${activeTrip.paymentMethod || 'Pago Móvil'}</span>
+                <p class="text-[10px] font-extrabold text-[#00b14f] mt-1">${stageBadge}</p>
+              </div>
             </div>
             <div class="grid grid-cols-2 gap-2 text-center bg-[#f7f8fa] rounded-2xl p-2.5 border border-gray-200">
               <div><p class="text-xs font-black text-gray-900">${mins} Min</p><p class="text-[11px] font-bold text-[#00b14f]">$${usd.toFixed(2)}</p></div>
@@ -1745,8 +1773,8 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
               <a href="${pasPhoneClean ? 'tel:' + pasPhoneClean : '#'}" onclick="${pasPhoneClean ? '' : 'event.preventDefault();showToast(\'Sin teléfono registrado\')'}" class="py-2.5 rounded-xl bg-gray-100 text-gray-900 text-xs font-black text-center">📞 Llamar</a>
               <button type="button" onclick="openTripChat('${activeTrip.id}')" class="py-2.5 rounded-xl bg-gray-100 text-gray-900 text-xs font-black">💬 Mensaje</button>
             </div>
-            <button type="button" onclick="openRatePassengerModal('${activeTrip.id}')" class="w-full py-3.5 rounded-2xl bg-[#00b14f] text-white text-sm font-black shadow-lg">Terminar viaje</button>
-            <button type="button" onclick="cancelDriverTrip('${activeTrip.id}')" class="w-full text-center text-xs font-bold text-red-500 pt-0.5">Quiero cancelar el viaje</button>
+            ${stageBtnHtml}
+            <button type="button" onclick="openRatePassengerModal('${activeTrip.id}', 'cancel')" class="w-full text-center text-xs font-bold text-red-500 pt-0.5">Quiero cancelar el viaje</button>
           </div>`;
         if (activeTrip.originLat && activeTrip.destLat) { originCoords = { lat: Number(activeTrip.originLat), lng: Number(activeTrip.originLng) }; destCoords = { lat: Number(activeTrip.destLat), lng: Number(activeTrip.destLng) }; recalcPasQuoteAndRoute(); }
         if (openChatTripId === activeTrip.id) renderDriverChatMessages(activeTrip.id);
@@ -1762,18 +1790,42 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       }
     }
     async function toggleDriverOnline() { const me = getActiveUser(); if (!me) return; me.online = me.online === false; await cloudPatch('users/' + me.id, { online: me.online }); renderDriverDashboard(); }
-    async function acceptDriverTrip(id) { const me = getActiveUser(); await cloudPatch('trips/' + id, { status: 'accepted', driverId: me.id, driverName: me.name, driverPhone: me.phone || '', driverPagoMovilBank: me.pagoMovilBank || '', driverPagoMovilPhone: me.pagoMovilPhone || '', driverPagoMovilCi: me.pagoMovilCi || '' }); await syncFromCloud(renderDriverDashboard); }
-    async function updateTripStatus(id, status) { await cloudPatch('trips/' + id, { status }); await syncFromCloud(renderDriverDashboard); }
-    async function cancelDriverTrip(id) { await cloudPatch('trips/' + id, { status: 'cancelled', cancelReason: 'Cancelado por el conductor' }); await syncFromCloud(renderDriverDashboard); showToast('Viaje cancelado'); }
-    function openRatePassengerModal(tripId) {
+    async function acceptDriverTrip(id) { const me = getActiveUser(); await cloudPatch('trips/' + id, { status: 'accepted', driverId: me.id, driverName: me.name, driverPhone: me.phone || '', driverPagoMovilBank: me.pagoMovilBank || '', driverPagoMovilPhone: me.pagoMovilPhone || '', driverPagoMovilCi: me.pagoMovilCi || '' }); await syncFromCloud(renderDriverDashboard); showToast('Carrera aceptada · Toca Voy en camino'); }
+    async function updateTripStatus(id, status) {
+      await cloudPatch('trips/' + id, { status });
+      await syncFromCloud(renderDriverDashboard);
+      if (status === 'arrived') showToast('Marcado como en punto de recogida ✓');
+      if (status === 'in_progress') showToast('Viaje comenzado ✓');
+    }
+    async function cancelDriverTrip(id, comment = '') {
+      await cloudPatch('trips/' + id, { status: 'cancelled', cancelReason: comment || 'Cancelado por el conductor' });
+      await syncFromCloud(renderDriverDashboard);
+      showToast('Viaje cancelado');
+    }
+    function openRatePassengerModal(tripId, mode = 'complete') {
       ratingTripId = tripId;
+      ratingModalMode = mode;
       selectedStarValue = 5;
       const trip = (appState.trips || []).find(t => t.id === tripId);
       const name = trip?.passengerName || 'Pasajero';
       document.getElementById('rate-pas-name').textContent = name;
       document.getElementById('rate-pas-initials').textContent = getInitials(name);
-      document.getElementById('rate-pas-comment').value = '';
-      selectRateStar(5);
+      const titleEl = document.getElementById('rate-modal-title');
+      const starsSec = document.getElementById('rate-stars-section');
+      const commentEl = document.getElementById('rate-pas-comment');
+      const btnEl = document.getElementById('rate-submit-btn');
+      if (mode === 'cancel') {
+        if (titleEl) titleEl.textContent = 'Cancelar carrera';
+        if (starsSec) starsSec.classList.add('hidden');
+        if (commentEl) { commentEl.value = ''; commentEl.placeholder = 'Motivo de cancelación (opcional)...'; }
+        if (btnEl) { btnEl.textContent = '✕ Confirmar y cancelar viaje'; btnEl.className = 'w-full py-3.5 rounded-2xl bg-red-600 text-white text-xs font-black shadow-lg'; }
+      } else {
+        if (titleEl) titleEl.textContent = 'Califica a tu pasajero';
+        if (starsSec) starsSec.classList.remove('hidden');
+        if (commentEl) { commentEl.value = ''; commentEl.placeholder = 'Comentario opcional...'; }
+        if (btnEl) { btnEl.textContent = '✓ Enviar calificación y terminar'; btnEl.className = 'ref-dark-cta w-full py-3.5 rounded-2xl text-xs font-black'; }
+        selectRateStar(5);
+      }
       document.getElementById('rate-passenger-modal').classList.remove('hidden');
     }
     async function finishDriverTrip(id, rating = 5, comment = '') {
@@ -1979,9 +2031,12 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
     function skipPassengerRating() { document.getElementById('rate-passenger-modal').classList.add('hidden'); }
     async function submitPassengerRating() {
       const id = ratingTripId;
+      const mode = ratingModalMode;
       const comment = (document.getElementById('rate-pas-comment')?.value || '').trim();
       skipPassengerRating();
-      if (id) await finishDriverTrip(id, selectedStarValue, comment);
+      if (!id) return;
+      if (mode === 'cancel') await cancelDriverTrip(id, comment);
+      else await finishDriverTrip(id, selectedStarValue, comment);
     }
   </script>
 
