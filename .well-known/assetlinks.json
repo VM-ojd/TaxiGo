@@ -1,16 +1,11 @@
 [
   {
-    "relation": [
-      "delegate_permission/common.handle_all_urls",
-      "delegate_permission/common.get_login_creds"
-    ],
+    "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
       "package_name": "io.github.vm_ojd.twa",
       "sha256_cert_fingerprints": [
-        "A2:F0:5C:8B:1A:00:E6:D2:06:8D:CA:5C:19:FC:66:E6:D9:98:C7:E0:0B:1C:0A:79:18:39:8E:EE:61:4C:2C:5E",
-        "E2:34:61:D6:05:DF:D3:21:C5:4E:90:8A:1F:FB:28:E0:66:26:5A:A0:13:E8:EA:34:03:59:87:B1:69:14:C7:B4",
-        "81:C1:C8:8D:EB:98:64:38:10:40:B3:19:FA:E3:46:76:54:C2:9C:D4:73:96:B8:1F:7B:30:78:25:19:EA:12:34"
+        "26:AC:F1:D4:F5:9C:22:3B:CB:10:99:C8:5C:D3:22:04:07:61:FE:2E:33:44:23:D1:C0:90:99:AC:78:E1:CE:39"
       ]
     }
   }
