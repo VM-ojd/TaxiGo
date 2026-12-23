@@ -2,14 +2,14 @@
 
 const TARIFAS_CONFIG = {
   Moto: {
-    baseMinKm: 1.0,
+    baseMinKm: 1.4,
     basePriceUsd: 1.10,
-    extraPerKmUsd: 0.75
+    extraPerKmUsd: 0.70
   },
   Envío: {
-    baseMinKm: 1.0,
+    baseMinKm: 1.4,
     basePriceUsd: 1.20,
-    extraPerKmUsd: 0.75
+    extraPerKmUsd: 0.70
   }
 };
 
@@ -20,14 +20,14 @@ function getLiveTariffConfig(serviceType = 'Moto') {
 
   if (serviceType === 'Envío') {
     return {
-      baseMinKm: baseCfg.baseMinKm,
+      baseMinKm: Number(cloud.envioMinKm) || baseCfg.baseMinKm,
       basePriceUsd: Number(cloud.envioMin) || baseCfg.basePriceUsd,
       extraPerKmUsd: Number(cloud.envioKm) || baseCfg.extraPerKmUsd
     };
   }
 
   return {
-    baseMinKm: baseCfg.baseMinKm,
+    baseMinKm: Number(cloud.motoMinKm) || baseCfg.baseMinKm,
     basePriceUsd: Number(cloud.motoMin) || baseCfg.basePriceUsd,
     extraPerKmUsd: Number(cloud.motoKm) || baseCfg.extraPerKmUsd
   };
@@ -52,13 +52,13 @@ function getActiveHourlySurchargePct() {
 }
 
 function calculateRideFareUsd(km, serviceType = 'Moto') {
-  const dist = Math.max(0, Number(km) || 0);
+  const distKm = Math.max(0, Number(km) || 0);
   const cfg = getLiveTariffConfig(serviceType);
 
   let subtotal = cfg.basePriceUsd;
-  if (dist > cfg.baseMinKm) {
-    const extraKm = dist - cfg.baseMinKm;
-    subtotal = cfg.basePriceUsd + (extraKm * cfg.extraPerKmUsd);
+  const extraMeters = Math.max(0, (distKm - cfg.baseMinKm) * 1000);
+  if (extraMeters > 0) {
+    subtotal = cfg.basePriceUsd + ((extraMeters / 1000) * cfg.extraPerKmUsd);
   }
 
   const surchargePct = getActiveHourlySurchargePct();
@@ -86,4 +86,3 @@ function haversineKm(lat1, lon1, lat2, lon2) {
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c;
 }
-```[span_0](start_span)[span_0](end_span)
