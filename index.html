@@ -439,7 +439,6 @@
       <div id="pas-active-view" class="hidden space-y-2.5"></div>
     </div>
 
-    <!-- Modal confirmación cancelar pasajero -->
     <div id="pas-cancel-modal" class="hidden fixed inset-0 z-[85] bg-black/60 flex items-end sm:items-center justify-center p-4">
       <div class="bg-white text-gray-900 rounded-[28px] p-5 max-w-sm w-full space-y-3.5 shadow-2xl">
         <h3 class="text-base font-black text-gray-900">¿Cancelar solicitud?</h3>
@@ -2303,29 +2302,35 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       document.getElementById('wa-support-modal').classList.remove('hidden');
     }
     function closeWaSupportChat() { activeWaThreadId = null; document.getElementById('wa-support-modal').classList.add('hidden'); }
-    async function sendWaSupportReply(e) { e.preventDefault(); const text = document.getElementById('wa-reply-input').value.trim(); if (!text || !activeWaThreadId) return; const th = appState.supportThreads[activeWaThreadId], msgId = 'sup-' + Date.now(); th.messages = th.messages || {}; th.messages[msgId] = { id: msgId, fromRole: 'owner', text, ts: Date.now() }; th.lastMessage = text; th.unreadForOwner = false; await cloudPut('supportThreads/' + activeWaThreadId, th); document.getElementById('wa-reply-input').value = ''; openWaSupportChat(activeWaThreadId); }
-    async function saveManualBcvAndComm() { appState.bcvRate = Number(document.getElementById('cfg-bcv-rate').value) || 45; appState.commissionPct = Number(document.getElementById('cfg-commission-pct').value) || 0; appState.appMeta = appState.appMeta || {}; appState.appMeta.deleteValidationCode = document.getElementById('cfg-delete-code').value.trim() || DEFAULT_DELETE_CODE; await cloudPatch('config', { bcvRate: appState.bcvRate, commissionPct: appState.commissionPct, appMeta: appState.appMeta }); showToast('Guardado ✓'); }
-    async function saveAppShareConfig() { appState.appMeta = appState.appMeta || {}; appState.appMeta.appUrl = document.getElementById('cfg-app-url').value.trim(); appState.appMeta.referralMessage = document.getElementById('cfg-ref-message').value.trim(); await cloudPatch('config/appMeta', { appUrl: appState.appMeta.appUrl, referralMessage: appState.appMeta.referralMessage }); showToast('Guardado ✓'); }
-    async function saveOwnerPaymentData() { appState.ownerPayment = { bank: document.getElementById('cfg-owner-bank').value.trim(), phone: document.getElementById('cfg-owner-phone').value.trim(), ci: document.getElementById('cfg-owner-ci').value.trim() }; await cloudPatch('config/ownerPayment', appState.ownerPayment); showToast('Guardado ✓'); }
-    async function saveLegalTexts() { appState.appMeta = appState.appMeta || {}; appState.appMeta.mission = document.getElementById('cfg-mission-text').value.trim(); appState.appMeta.vision = document.getElementById('cfg-vision-text').value.trim(); appState.appMeta.terms = document.getElementById('cfg-terms-text').value.trim(); await cloudPatch('config/appMeta', { mission: appState.appMeta.mission, vision: appState.appMeta.vision, terms: appState.appMeta.terms }); showToast('Textos guardados ✓'); }
-    function renderOwnerDashboard() {
-      const rate = Number(appState.bcvRate || 45), commPct = Number(appState.commissionPct || 0), trips = appState.trips || [], comp = trips.filter(t => t.status === 'completed'), totalUsd = comp.reduce((s, t) => s + Number(t.priceUsd || 0), 0), activeTrips = trips.filter(t => ['searching', 'accepted', 'en_route', 'arrived', 'in_progress'].includes(t.status)).length, drivers = (appState.users || []).filter(u => u.role === 'driver'), activeDrivers = drivers.filter(u => u.online !== false && u.approved).length, unread = Object.values(appState.supportThreads || {}).filter(th => th.unreadForOwner).length;
-      if (document.getElementById('header-bcv-status')) document.getElementById('header-bcv-status').textContent = `BCV: Bs. ${rate.toFixed(2)}`;
-      if (document.getElementById('kpi-total-usd')) document.getElementById('kpi-total-usd').textContent = '$' + totalUsd.toFixed(2);
-      if (document.getElementById('kpi-total-bs')) document.getElementById('kpi-total-bs').textContent = 'Bs. ' + (totalUsd * rate).toFixed(2);
-      if (document.getElementById('kpi-comm-pct')) document.getElementById('kpi-comm-pct').textContent = String(commPct);
-      if (document.getElementById('kpi-comm-usd')) document.getElementById('kpi-comm-usd').textContent = '$' + ((totalUsd * commPct) / 100).toFixed(2);
-      if (document.getElementById('kpi-drivers-count')) document.getElementById('kpi-drivers-count').textContent = `🟢 ${activeDrivers} activos / ${drivers.length}`;
-      if (document.getElementById('kpi-active-trips')) document.getElementById('kpi-active-trips').textContent = String(activeTrips);
-      if (document.getElementById('kpi-unread-sup')) document.getElementById('kpi-unread-sup').textContent = `${unread} chats nuevos`;
-      renderOwnerTrips(); renderOwnerUsers(); renderOwnerSupportList();
-    }
+    async function sendWaSupportReply(e) { e.preventDefault(); if (!activeWaThreadId) return; const inp = document.getElementById('wa-reply-input'), text = inp.value.trim(); if (!text) return; const msgId = 'sup-' + Date.now(), timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), th = appState.supportThreads[activeWaThreadId]; th.messages = th.messages || {}; th.messages[msgId] = { id: msgId, fromRole: 'owner', text, time: timeStr, ts: Date.now() }; th.lastMessage = text; th.lastTime = timeStr; th.lastTs = Date.now(); th.unreadForOwner = false; await cloudPut('supportThreads/' + activeWaThreadId, th); inp.value = ''; openWaSupportChat(activeWaThreadId); }
+    async function saveManualBcvAndComm() { const rate = Number(document.getElementById('cfg-bcv-rate').value), pct = Number(document.getElementById('cfg-commission-pct').value), code = (document.getElementById('cfg-delete-code').value || DEFAULT_DELETE_CODE).trim(); appState.bcvRate = rate; appState.commissionPct = pct; appState.appMeta = appState.appMeta || {}; appState.appMeta.deleteValidationCode = code; await cloudPatch('config', { bcvRate: rate, commissionPct: pct }); await cloudPatch('config/appMeta', { deleteValidationCode: code }); document.getElementById('owner-settings-modal').classList.add('hidden'); renderOwnerDashboard(); showToast('Guardado ✓'); }
+    async function saveAppShareConfig() { const appUrl = document.getElementById('cfg-app-url').value.trim(), referralMessage = document.getElementById('cfg-ref-message').value.trim(); appState.appMeta = appState.appMeta || {}; appState.appMeta.appUrl = appUrl; appState.appMeta.referralMessage = referralMessage; await cloudPatch('config/appMeta', { appUrl, referralMessage }); document.getElementById('owner-settings-modal').classList.add('hidden'); showToast('Guardado ✓'); }
+    async function saveOwnerPaymentData() { const op = { bank: document.getElementById('cfg-owner-bank').value.trim(), phone: document.getElementById('cfg-owner-phone').value.trim(), ci: document.getElementById('cfg-owner-ci').value.trim() }; appState.ownerPayment = op; await cloudPatch('config/ownerPayment', op); document.getElementById('owner-settings-modal').classList.add('hidden'); showToast('Guardado ✓'); }
+    async function saveLegalTexts() { const mission = document.getElementById('cfg-mission-text').value.trim(), vision = document.getElementById('cfg-vision-text').value.trim(), terms = document.getElementById('cfg-terms-text').value.trim(); appState.appMeta = appState.appMeta || {}; appState.appMeta.mission = mission; appState.appMeta.vision = vision; appState.appMeta.terms = terms; await cloudPatch('config/appMeta', { mission, vision, terms }); document.getElementById('owner-settings-modal').classList.add('hidden'); showToast('Guardado ✓'); }
+    function renderOwnerDashboard() { const trips = appState.trips || [], completed = trips.filter(t => t.status === 'completed'), totalUsd = completed.reduce((s, t) => s + Number(t.priceUsd || 0), 0), pct = Number(appState.commissionPct || 0), rate = Number(appState.bcvRate || 45), users = (appState.users || []).filter(u => u.role !== 'owner'), activeDrivers = users.filter(u => u.role === 'driver' && u.online !== false && u.approved).length, totalDrivers = users.filter(u => u.role === 'driver').length; document.getElementById('header-bcv-status').textContent = `BCV: Bs. ${rate.toFixed(2)}`; document.getElementById('kpi-total-usd').textContent = '$' + totalUsd.toFixed(2); document.getElementById('kpi-total-bs').textContent = 'Bs. ' + (totalUsd * rate).toFixed(2); document.getElementById('kpi-comm-pct').textContent = String(pct); document.getElementById('kpi-comm-usd').textContent = '$' + (totalUsd * pct / 100).toFixed(2); document.getElementById('kpi-drivers-count').textContent = `🟢 ${activeDrivers} activos / ${totalDrivers}`; document.getElementById('kpi-active-trips').textContent = String(trips.filter(t => ['searching', 'accepted', 'en_route', 'arrived', 'in_progress'].includes(t.status)).length); renderOwnerTrips(); renderOwnerUsers(); renderOwnerSupportList(); }
+  </script>
 
-    initTaxiGoApp(() => {
-      if (currentUnifiedView === 'auth') routeUserScreen();
-      else if (currentUnifiedView === 'passenger') renderPassengerScreen();
-      else if (currentUnifiedView === 'driver') renderDriverDashboard();
-      else if (currentUnifiedView === 'owner') renderOwnerDashboard();
+  <script>
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (typeof window.Telegram !== 'undefined' && window.Telegram.WebApp) {
+        try { window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); } catch (_) {}
+      }
+      routeUserScreen();
+      if (typeof syncFromCloud === 'function') {
+        await syncFromCloud(() => {
+          if (currentUnifiedView === 'passenger') renderPassengerScreen();
+          else if (currentUnifiedView === 'driver') renderDriverDashboard();
+          else if (currentUnifiedView === 'owner') renderOwnerDashboard();
+        });
+      }
+      if (typeof startRealtimeSync === 'function') {
+        startRealtimeSync(() => {
+          if (currentUnifiedView === 'passenger') renderPassengerScreen();
+          else if (currentUnifiedView === 'driver') renderDriverDashboard();
+          else if (currentUnifiedView === 'owner') renderOwnerDashboard();
+        });
+      }
+      routeUserScreen();
     });
   </script>
 </body>
