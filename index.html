@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>TaxiGo · Motos y Envíos</title>
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#11131a" />
+  <meta name="theme-color" content="#f4f5f7" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -41,22 +41,133 @@
     * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
     html, body { height: 100%; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
 
+    /* Estética base clara (tipo capturas TaxiGo / Diku) */
+    .ref-shell {
+      background: #f4f5f7;
+      color: #111827;
+    }
     .ref-card {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
       border-radius: 24px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.06);
+    }
+    .ref-badge {
+      background: #ffffff;
+      color: #111827;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.05);
     }
     .ref-pill-btn {
-      background: rgba(255, 255, 255, 0.10);
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      background: #ffffff;
+      color: #111827;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
+    }
+    .ref-support-btn {
+      background: #ecfdf3;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+      box-shadow: 0 8px 18px rgba(0, 177, 79, 0.10);
     }
     .ref-dark-cta {
+      background: #11131a;
+      color: #ffffff;
+      box-shadow: 0 10px 24px rgba(17, 19, 26, 0.18);
+    }
+    .ref-green-cta {
+      background: #00b14f;
+      color: #ffffff;
+      box-shadow: 0 10px 24px rgba(0, 177, 79, 0.25);
+    }
+    .ref-seg-wrap {
+      background: #e5e7eb;
+    }
+    .ref-seg-active {
+      background: #11131a;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(17, 19, 26, 0.14);
+    }
+    .ref-seg-idle {
+      background: transparent;
+      color: #4b5563;
+    }
+    .ref-input {
+      background: #f9fafb;
+      border: 1px solid #d1d5db;
+      color: #111827;
+    }
+    .ref-input::placeholder { color: #9ca3af; }
+    .ref-input:focus {
+      outline: none;
+      border-color: #00b14f;
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(0, 177, 79, 0.14);
+    }
+    .ref-muted { color: #6b7280; }
+    .ref-label { color: #374151; }
+    .ref-divider { border-color: #e5e7eb; }
+    .ref-modal {
+      background: #ffffff;
+      color: #111827;
+      border: 1px solid #e5e7eb;
+    }
+    .ref-ref-banner {
+      background: #ecfdf3;
+      border: 1px solid #86efac;
+      color: #047857;
+    }
+
+    /* Tema nocturno opcional */
+    html.dark-theme body { background: #11131a; color: #f9fafb; }
+    html.dark-theme .ref-shell { background: #11131a; color: #f9fafb; }
+    html.dark-theme .ref-card {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.12);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+    }
+    html.dark-theme .ref-badge,
+    html.dark-theme .ref-pill-btn {
+      background: rgba(255, 255, 255, 0.09);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.14);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    }
+    html.dark-theme .ref-support-btn {
+      background: rgba(0, 177, 79, 0.18);
+      color: #34d399;
+      border-color: rgba(0, 177, 79, 0.45);
+    }
+    html.dark-theme .ref-dark-cta {
       background: #00b14f;
       color: #ffffff;
       box-shadow: 0 10px 24px rgba(0, 177, 79, 0.28);
+    }
+    html.dark-theme .ref-seg-wrap { background: rgba(255, 255, 255, 0.10); }
+    html.dark-theme .ref-seg-active { background: #00b14f; color: #ffffff; }
+    html.dark-theme .ref-seg-idle { color: #d1d5db; }
+    html.dark-theme .ref-input {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+    }
+    html.dark-theme .ref-input::placeholder { color: #9ca3af; }
+    html.dark-theme .ref-input:focus {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: #00b14f;
+    }
+    html.dark-theme .ref-muted { color: #9ca3af; }
+    html.dark-theme .ref-label { color: #d1d5db; }
+    html.dark-theme .ref-divider { border-color: rgba(255, 255, 255, 0.14); }
+    html.dark-theme .ref-modal {
+      background: #1a1d27;
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+    html.dark-theme .ref-ref-banner {
+      background: rgba(0, 177, 79, 0.15);
+      border-color: rgba(0, 177, 79, 0.35);
+      color: #34d399;
     }
 
     #auth-map-preview {
@@ -64,27 +175,11 @@
       height: 240px;
       border-radius: 20px;
       overflow: hidden;
-      background: #1a202c;
+      background: #e5e7eb;
     }
+    html.dark-theme #auth-map-preview { background: #1a202c; }
     .maplibregl-canvas { outline: none; }
     .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { display: none !important; }
-
-    html.light-theme #screen-auth,
-    html.light-theme #screen-pending {
-      background-color: #f4f5f7;
-      color: #111827;
-    }
-    html.light-theme .ref-card {
-      background: #ffffff;
-      border-color: #e5e7eb;
-      color: #111827;
-      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
-    }
-    html.light-theme .ref-pill-btn {
-      background: #ffffff;
-      color: #111827;
-      border-color: #e5e7eb;
-    }
   </style>
 
   <script>
@@ -95,79 +190,79 @@
     }
 
     function applyTaxiGoTheme(mode) {
-      const selected = mode || localStorage.getItem('taxigo_theme') || 'dark';
+      const selected = mode || localStorage.getItem('taxigo_theme') || 'light';
       localStorage.setItem('taxigo_theme', selected);
       const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      const useLight = selected === 'light' || (selected === 'system' && !prefersDark);
+      const useDark = selected === 'dark' || (selected === 'system' && prefersDark);
 
-      document.documentElement.classList.toggle('light-theme', useLight);
-      document.documentElement.classList.toggle('dark-theme', !useLight);
+      document.documentElement.classList.toggle('dark-theme', useDark);
+      document.documentElement.classList.toggle('light-theme', !useDark);
 
       const metaTheme = document.querySelector('meta[name="theme-color"]');
-      if (metaTheme) metaTheme.setAttribute('content', useLight ? '#f4f5f7' : '#11131a');
+      if (metaTheme) metaTheme.setAttribute('content', useDark ? '#11131a' : '#f4f5f7');
 
       if (typeof authMap !== 'undefined' && authMap && authMapReady) {
-        authMap.setStyle(getMapStyle(useLight));
+        authMap.setStyle(getMapStyle(!useDark));
       }
 
       ['light', 'dark', 'system'].forEach(k => {
         const btn = document.getElementById('auth-theme-' + k);
         if (!btn) return;
         btn.className = k === selected
-          ? 'py-1.5 px-2.5 rounded-xl bg-[#00b14f] text-white text-[10px] font-black transition'
-          : 'py-1.5 px-2.5 rounded-xl bg-white/10 text-gray-300 text-[10px] font-bold transition';
+          ? 'py-1.5 px-3 rounded-xl ref-seg-active text-[10px] font-black transition'
+          : 'py-1.5 px-3 rounded-xl ref-pill-btn text-[10px] font-bold transition';
       });
     }
-    applyTaxiGoTheme(localStorage.getItem('taxigo_theme') || 'dark');
+    applyTaxiGoTheme(localStorage.getItem('taxigo_theme') || 'light');
   </script>
 </head>
-<body class="bg-[#11131a] text-white select-none">
+<body class="ref-shell select-none">
 
   <!-- PANTALLA INICIO / REGISTRO -->
-  <div id="screen-auth" class="fixed inset-0 z-50 bg-[#11131a] text-white flex flex-col justify-between p-5 overflow-y-auto">
-    <div class="pt-2 flex items-center justify-between gap-2">
-      <span class="px-3 py-1 rounded-full bg-white/10 text-[10px] font-extrabold tracking-wide inline-flex items-center gap-1.5">
+  <div id="screen-auth" class="fixed inset-0 z-50 ref-shell flex flex-col justify-between p-5 overflow-y-auto">
+    <div class="pt-2 flex items-center justify-between gap-2 max-w-md w-full mx-auto">
+      <span class="ref-badge px-3 py-1.5 rounded-full text-[10px] font-extrabold tracking-wide inline-flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-[#00b14f]"></span> MOTOS &amp; ENVÍOS
       </span>
       <div class="flex items-center gap-1.5">
         <button type="button" onclick="openAuthMapModal()" class="ref-pill-btn px-3 py-1.5 rounded-full text-xs font-extrabold active:scale-95 transition">
           🗺️ Mapa
         </button>
-        <button type="button" onclick="openPublicSupportModal()" class="px-3.5 py-1.5 rounded-full bg-[#00b14f]/20 border border-[#00b14f]/50 text-[#27e838] text-xs font-extrabold flex items-center gap-1.5 shadow active:scale-95 transition">
+        <button type="button" onclick="openPublicSupportModal()" class="ref-support-btn px-3.5 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1.5 active:scale-95 transition">
           🎧 Soporte
         </button>
       </div>
     </div>
 
-    <div class="pt-2 text-center space-y-1">
+    <div class="pt-3 text-center space-y-1">
       <h1 id="secret-owner-trigger" onclick="handleSecretOwnerTap()" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="text-3xl font-black tracking-tight cursor-pointer select-none inline-block px-3 py-1">
         Taxi<span class="text-[#00b14f]">Go</span>
       </h1>
-      <p class="text-xs text-gray-400">Traslados rápidos en moto y envíos seguros</p>
+      <p class="text-xs ref-muted font-medium">Traslados rápidos en moto y envíos seguros</p>
     </div>
 
     <div class="my-auto py-4 max-w-md w-full mx-auto space-y-3.5">
-      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-white/10">
-        <button type="button" id="tab-login" onclick="toggleAuthTab('login')" class="py-2.5 rounded-xl bg-[#00b14f] text-white text-xs font-extrabold transition">Iniciar Sesión</button>
-        <button type="button" id="tab-register" onclick="toggleAuthTab('register')" class="py-2.5 rounded-xl text-gray-300 text-xs font-extrabold transition">Crear Cuenta</button>
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl ref-seg-wrap">
+        <button type="button" id="tab-login" onclick="toggleAuthTab('login')" class="py-2.5 rounded-xl ref-seg-active text-xs font-extrabold transition">Iniciar Sesión</button>
+        <button type="button" id="tab-register" onclick="toggleAuthTab('register')" class="py-2.5 rounded-xl ref-seg-idle text-xs font-extrabold transition">Crear Cuenta</button>
       </div>
 
       <!-- LOGIN -->
-      <form id="form-login" onsubmit="handleLogin(event)" class="ref-card p-5 space-y-3">
+      <form id="form-login" onsubmit="handleLogin(event)" class="ref-card p-5 space-y-3.5">
         <div>
-          <label class="text-[11px] font-bold text-gray-300">Correo electrónico</label>
-          <input type="email" id="login-email" required placeholder="tucorreo@gmail.com" class="mt-1 w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-[#00b14f]" />
+          <label class="text-[11px] font-bold ref-label">Correo electrónico</label>
+          <input type="email" id="login-email" required placeholder="tucorreo@gmail.com" class="ref-input mt-1 w-full px-4 py-3 rounded-2xl text-sm" />
         </div>
         <div>
           <div class="flex items-center justify-between">
-            <label class="text-[11px] font-bold text-gray-300">Contraseña</label>
-            <button type="button" onclick="openForgotPasswordModal()" class="text-[11px] font-extrabold text-[#27e838] underline">
+            <label class="text-[11px] font-bold ref-label">Contraseña</label>
+            <button type="button" onclick="openForgotPasswordModal()" class="text-[11px] font-extrabold text-[#00b14f] underline">
               ¿Olvidaste tu contraseña?
             </button>
           </div>
           <div class="relative mt-1">
-            <input type="password" id="login-pass" required placeholder="••••••" class="w-full px-4 py-3 pr-11 rounded-2xl bg-white/10 border border-white/15 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-[#00b14f]" />
-            <button type="button" onclick="togglePassVisibility('login-pass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-300 font-bold px-1.5 py-1">👁️</button>
+            <input type="password" id="login-pass" required placeholder="••••••" class="ref-input w-full px-4 py-3 pr-11 rounded-2xl text-sm" />
+            <button type="button" onclick="togglePassVisibility('login-pass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs ref-muted font-bold px-1.5 py-1">👁️</button>
           </div>
         </div>
         <button type="submit" id="btn-submit-login" class="ref-dark-cta w-full py-3.5 rounded-2xl text-sm font-extrabold active:scale-95 transition">
@@ -178,73 +273,73 @@
       <!-- REGISTRO -->
       <form id="form-register" onsubmit="handleRegister(event)" class="hidden ref-card p-5 space-y-3">
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" id="role-btn-passenger" onclick="selectRegisterRole('passenger')" class="py-2.5 rounded-xl bg-[#00b14f] text-white text-xs font-extrabold border border-[#00b14f]">🧍 Pasajero</button>
-          <button type="button" id="role-btn-driver" onclick="selectRegisterRole('driver')" class="py-2.5 rounded-xl bg-white/10 text-gray-300 text-xs font-extrabold border border-white/15">🏍️ Motorizado</button>
+          <button type="button" id="role-btn-passenger" onclick="selectRegisterRole('passenger')" class="py-2.5 rounded-xl ref-green-cta text-xs font-extrabold">🧍 Pasajero</button>
+          <button type="button" id="role-btn-driver" onclick="selectRegisterRole('driver')" class="py-2.5 rounded-xl ref-pill-btn text-xs font-extrabold">🏍️ Motorizado</button>
         </div>
         <input type="hidden" id="reg-role" value="passenger" />
 
-        <input type="text" id="reg-name" required placeholder="Nombre y Apellido" class="w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400" />
-        <input type="email" id="reg-email" required placeholder="Correo electrónico (Ej: tucorreo@gmail.com)" class="w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400" />
-        <input type="tel" id="reg-phone" required placeholder="Teléfono / WhatsApp (Ej: 04121234567)" class="w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400" />
+        <input type="text" id="reg-name" required placeholder="Nombre y Apellido" class="ref-input w-full px-4 py-3 rounded-2xl text-xs" />
+        <input type="email" id="reg-email" required placeholder="Correo electrónico (Ej: tucorreo@gmail.com)" class="ref-input w-full px-4 py-3 rounded-2xl text-xs" />
+        <input type="tel" id="reg-phone" required placeholder="Teléfono / WhatsApp (Ej: 04121234567)" class="ref-input w-full px-4 py-3 rounded-2xl text-xs" />
         <div class="relative">
-          <input type="password" id="reg-pass" minlength="6" required placeholder="Crea una contraseña (mínimo 6 caracteres)" class="w-full px-4 py-3 pr-11 rounded-2xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400" />
-          <button type="button" onclick="togglePassVisibility('reg-pass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-300 font-bold px-1.5 py-1">👁️</button>
+          <input type="password" id="reg-pass" minlength="6" required placeholder="Crea una contraseña (mínimo 6 caracteres)" class="ref-input w-full px-4 py-3 pr-11 rounded-2xl text-xs" />
+          <button type="button" onclick="togglePassVisibility('reg-pass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs ref-muted font-bold px-1.5 py-1">👁️</button>
         </div>
 
-        <div id="kyc-user-fields" class="space-y-2.5 pt-2 border-t border-white/15">
-          <p class="text-[11px] font-extrabold text-[#27e838] uppercase">Verificación de Identidad (Obligatorio)</p>
-          <input type="text" id="reg-cedula-num" required placeholder="Número de Cédula (Ej: V-27123456)" class="w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400" />
-          <label class="block text-[11px] font-bold text-gray-200">📸 Foto de Cédula de Identidad *
-            <input type="file" id="reg-cedula-photo" accept="image/*" required class="mt-1 block w-full text-[10px] text-gray-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
+        <div id="kyc-user-fields" class="space-y-2.5 pt-2.5 border-t ref-divider">
+          <p class="text-[11px] font-extrabold text-[#00b14f] uppercase">Verificación de Identidad (Obligatorio)</p>
+          <input type="text" id="reg-cedula-num" required placeholder="Número de Cédula (Ej: V-27123456)" class="ref-input w-full px-4 py-3 rounded-2xl text-xs" />
+          <label class="block text-[11px] font-bold ref-label">📸 Foto de Cédula de Identidad *
+            <input type="file" id="reg-cedula-photo" accept="image/*" required class="mt-1 block w-full text-[10px] ref-muted file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
           </label>
-          <label class="block text-[11px] font-bold text-gray-200">🤳 Tomar Selfie en Vivo *
-            <input type="file" id="reg-selfie-photo" accept="image/*" capture="user" required class="mt-1 block w-full text-[10px] text-gray-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
+          <label class="block text-[11px] font-bold ref-label">🤳 Tomar Selfie en Vivo *
+            <input type="file" id="reg-selfie-photo" accept="image/*" capture="user" required class="mt-1 block w-full text-[10px] ref-muted file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
           </label>
         </div>
 
-        <div id="driver-register-fields" class="hidden space-y-2.5 pt-2 border-t border-white/15">
-          <p class="text-[11px] font-extrabold text-[#27e838] uppercase">Datos de la Moto y 6 Documentos</p>
+        <div id="driver-register-fields" class="hidden space-y-2.5 pt-2.5 border-t ref-divider">
+          <p class="text-[11px] font-extrabold text-[#00b14f] uppercase">Datos de la Moto y 6 Documentos</p>
           <div class="grid grid-cols-2 gap-2">
             <input type="hidden" id="reg-vehicle-type" value="Moto" />
-            <div class="px-3 py-2.5 rounded-xl bg-[#1c2030] border border-[#00b14f]/40 text-xs font-extrabold text-[#27e838] flex items-center">
+            <div class="px-3 py-2.5 rounded-xl ref-support-btn text-xs font-extrabold flex items-center">
               🏍️ Solo Moto
             </div>
-            <input type="text" id="reg-plate" placeholder="Placa (Ej: AA123BB)" class="px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400 uppercase" />
+            <input type="text" id="reg-plate" placeholder="Placa (Ej: AA123BB)" class="ref-input px-3 py-2.5 rounded-xl text-xs uppercase" />
           </div>
-          <input type="text" id="reg-vehicle-model" placeholder="Marca / Modelo / Color (Ej: Bera SBR Negra)" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white placeholder-gray-400" />
+          <input type="text" id="reg-vehicle-model" placeholder="Marca / Modelo / Color (Ej: Bera SBR Negra)" class="ref-input w-full px-3.5 py-2.5 rounded-xl text-xs" />
 
           <div class="space-y-2 text-[11px]">
-            <label class="block font-bold text-[#27e838]">📸 1. Foto de la Placa de la Moto *
-              <input type="file" id="doc-placa-img" accept="image/*" class="mt-1 block w-full text-[10px] text-gray-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
+            <label class="block font-bold text-[#00b14f]">📸 1. Foto de la Placa de la Moto *
+              <input type="file" id="doc-placa-img" accept="image/*" class="mt-1 block w-full text-[10px] ref-muted file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
             </label>
-            <label class="block font-bold text-gray-200">2. Cédula de Identidad (C.I.) *
-              <input type="file" id="doc-ci" accept="image/*" class="mt-1 block w-full text-[10px] text-gray-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
+            <label class="block font-bold ref-label">2. Cédula de Identidad (C.I.) *
+              <input type="file" id="doc-ci" accept="image/*" class="mt-1 block w-full text-[10px] ref-muted file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
             </label>
-            <label class="block font-bold text-gray-200">3. Carnet de Circulación / Título *
-              <input type="file" id="doc-carnet" accept="image/*" class="mt-1 block w-full text-[10px] text-gray-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
+            <label class="block font-bold ref-label">3. Carnet de Circulación / Título *
+              <input type="file" id="doc-carnet" accept="image/*" class="mt-1 block w-full text-[10px] ref-muted file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
             </label>
-            <label class="block font-bold text-gray-200">4. Licencia de Conducir *
-              <input type="file" id="doc-licencia" accept="image/*" class="mt-1 block w-full text-[10px] text-gray-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
+            <label class="block font-bold ref-label">4. Licencia de Conducir *
+              <input type="file" id="doc-licencia" accept="image/*" class="mt-1 block w-full text-[10px] ref-muted file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
             </label>
-            <label class="block font-bold text-gray-200">5. Carta Médica Vial *
-              <input type="file" id="doc-medica" accept="image/*" class="mt-1 block w-full text-[10px] text-gray-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
+            <label class="block font-bold ref-label">5. Carta Médica Vial *
+              <input type="file" id="doc-medica" accept="image/*" class="mt-1 block w-full text-[10px] ref-muted file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
             </label>
-            <label class="block font-bold text-gray-200">6. Póliza RCV Vigente *
-              <input type="file" id="doc-rcv" accept="image/*" class="mt-1 block w-full text-[10px] text-gray-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
+            <label class="block font-bold ref-label">6. Póliza RCV Vigente *
+              <input type="file" id="doc-rcv" accept="image/*" class="mt-1 block w-full text-[10px] ref-muted file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-[#00b14f] file:text-white file:font-bold" />
             </label>
           </div>
         </div>
 
         <!-- CÓDIGO DE REFERIDO -->
-        <div id="ref-box-wrap" class="space-y-1.5 pt-2 border-t border-white/15">
-          <label class="block text-[11px] font-extrabold text-[#27e838]">🎁 Código de Referido (Opcional)</label>
-          <input type="text" id="reg-ref-code" oninput="previewReferralCode()" placeholder="Ej: WILL1234" class="w-full px-4 py-2.5 rounded-2xl bg-white/10 border border-[#00b14f]/40 text-xs text-white font-mono uppercase placeholder-gray-400" />
-          <p id="reg-ref-banner" class="hidden text-[11px] font-bold text-[#27e838] bg-[#00b14f]/15 border border-[#00b14f]/30 rounded-xl px-3 py-2"></p>
+        <div id="ref-box-wrap" class="space-y-1.5 pt-2.5 border-t ref-divider">
+          <label class="block text-[11px] font-extrabold text-[#00b14f]">🎁 Código de Referido (Opcional)</label>
+          <input type="text" id="reg-ref-code" oninput="previewReferralCode()" placeholder="Ej: WILL1234" class="ref-input w-full px-4 py-2.5 rounded-2xl text-xs font-mono uppercase" />
+          <p id="reg-ref-banner" class="hidden ref-ref-banner text-[11px] font-bold rounded-xl px-3 py-2"></p>
         </div>
 
-        <label class="flex items-center gap-2 text-[11px] text-gray-300 pt-1">
+        <label class="flex items-center gap-2 text-[11px] ref-label pt-1">
           <input type="checkbox" required checked class="accent-[#00b14f]" />
-          <span>Acepto los <button type="button" onclick="openTermsPublicModal('terms')" class="underline text-[#27e838] font-bold">Términos</button> y la <a href="privacidad.html" target="_blank" class="underline text-[#27e838] font-bold">Privacidad</a></span>
+          <span>Acepto los <button type="button" onclick="openTermsPublicModal('terms')" class="underline text-[#00b14f] font-bold">Términos</button> y la <a href="privacidad.html" target="_blank" class="underline text-[#00b14f] font-bold">Privacidad</a></span>
         </label>
 
         <button type="submit" id="btn-submit-register" class="ref-dark-cta w-full py-3.5 rounded-2xl text-sm font-extrabold active:scale-95 transition">
@@ -253,115 +348,117 @@
       </form>
 
       <div class="flex items-center justify-center gap-1.5 pt-1">
-        <button type="button" id="auth-theme-light" onclick="applyTaxiGoTheme('light')" class="py-1.5 px-2.5 rounded-xl bg-white/10 text-gray-300 text-[10px] font-bold">Claro</button>
-        <button type="button" id="auth-theme-dark" onclick="applyTaxiGoTheme('dark')" class="py-1.5 px-2.5 rounded-xl bg-[#00b14f] text-white text-[10px] font-black">Nocturno</button>
-        <button type="button" id="auth-theme-system" onclick="applyTaxiGoTheme('system')" class="py-1.5 px-2.5 rounded-xl bg-white/10 text-gray-300 text-[10px] font-bold">Sistema</button>
+        <button type="button" id="auth-theme-light" onclick="applyTaxiGoTheme('light')" class="py-1.5 px-3 rounded-xl ref-seg-active text-[10px] font-black">Claro</button>
+        <button type="button" id="auth-theme-dark" onclick="applyTaxiGoTheme('dark')" class="py-1.5 px-3 rounded-xl ref-pill-btn text-[10px] font-bold">Nocturno</button>
+        <button type="button" id="auth-theme-system" onclick="applyTaxiGoTheme('system')" class="py-1.5 px-3 rounded-xl ref-pill-btn text-[10px] font-bold">Sistema</button>
       </div>
     </div>
 
     <div class="pb-2 text-center space-x-2">
-      <button type="button" onclick="openTermsPublicModal('terms')" class="text-[10px] text-gray-400 font-semibold underline">Términos y Condiciones</button>
-      <span class="text-[10px] text-gray-500">·</span>
-      <button type="button" onclick="openTermsPublicModal('mission')" class="text-[10px] text-[#27e838] font-semibold underline">Misión y Visión</button>
-      <span class="text-[10px] text-gray-500">·</span>
-      <a href="privacidad.html" target="_blank" class="text-[10px] text-gray-400 font-semibold underline">Privacidad</a>
+      <button type="button" onclick="openTermsPublicModal('terms')" class="text-[10px] ref-muted font-semibold underline">Términos y Condiciones</button>
+      <span class="text-[10px] ref-muted">·</span>
+      <button type="button" onclick="openTermsPublicModal('mission')" class="text-[10px] text-[#00b14f] font-semibold underline">Misión y Visión</button>
+      <span class="text-[10px] ref-muted">·</span>
+      <a href="privacidad.html" target="_blank" class="text-[10px] ref-muted font-semibold underline">Privacidad</a>
     </div>
   </div>
 
   <!-- PANTALLA ESPERA DE APROBACIÓN -->
-  <div id="screen-pending" class="hidden fixed inset-0 z-50 bg-[#11131a] text-white flex flex-col items-center justify-center p-6 text-center space-y-4">
-    <div class="w-16 h-16 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center text-3xl">⏳</div>
-    <h2 class="text-xl font-black">Cuenta Pendiente de Autorización</h2>
-    <p id="pending-user-msg" class="text-xs text-gray-300 max-w-xs leading-relaxed">
-      Tu registro ha sido enviado. El administrador de TaxiGo debe verificar tus datos y autorizar tu ingreso antes de comenzar.
-    </p>
-    <div class="w-full max-w-xs space-y-2 pt-2">
-      <button type="button" onclick="checkApprovalStatus()" class="ref-dark-cta w-full py-3.5 rounded-2xl text-xs font-extrabold">Verificar Aprobación</button>
-      <button type="button" onclick="openPublicSupportModal()" class="w-full py-3 rounded-2xl bg-white/10 text-white text-xs font-extrabold border border-white/15">🎧 Hablar con Soporte</button>
-      <button type="button" onclick="logoutApp()" class="w-full py-3 rounded-2xl bg-red-500/20 text-red-400 text-xs font-extrabold border border-red-500/30">🚪 Cerrar Sesión</button>
+  <div id="screen-pending" class="hidden fixed inset-0 z-50 ref-shell flex flex-col items-center justify-center p-6 text-center space-y-4">
+    <div class="ref-card p-6 max-w-xs w-full space-y-4">
+      <div class="w-16 h-16 mx-auto rounded-full bg-amber-500/15 text-amber-500 flex items-center justify-center text-3xl">⏳</div>
+      <h2 class="text-xl font-black">Cuenta Pendiente de Autorización</h2>
+      <p id="pending-user-msg" class="text-xs ref-muted leading-relaxed">
+        Tu registro ha sido enviado. El administrador de TaxiGo debe verificar tus datos y autorizar tu ingreso antes de comenzar.
+      </p>
+      <div class="space-y-2 pt-1">
+        <button type="button" onclick="checkApprovalStatus()" class="ref-dark-cta w-full py-3.5 rounded-2xl text-xs font-extrabold">Verificar Aprobación</button>
+        <button type="button" onclick="openPublicSupportModal()" class="ref-pill-btn w-full py-3 rounded-2xl text-xs font-extrabold">🎧 Hablar con Soporte</button>
+        <button type="button" onclick="logoutApp()" class="w-full py-3 rounded-2xl bg-red-500/15 text-red-500 text-xs font-extrabold border border-red-500/30">🚪 Cerrar Sesión</button>
+      </div>
     </div>
   </div>
 
   <!-- MODAL MAPA DE COBERTURA -->
-  <div id="auth-map-modal" class="hidden fixed inset-0 z-[96] bg-black/85 flex items-center justify-center p-4">
-    <div class="bg-[#1a1d27] border border-white/15 text-white rounded-3xl p-5 max-w-md w-full space-y-3 shadow-2xl">
+  <div id="auth-map-modal" class="hidden fixed inset-0 z-[96] bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="ref-modal rounded-3xl p-5 max-w-md w-full space-y-3 shadow-2xl">
       <div class="flex items-center justify-between">
         <div>
-          <p class="text-[10px] font-extrabold uppercase text-[#27e838]">Cobertura Local</p>
+          <p class="text-[10px] font-extrabold uppercase text-[#00b14f]">Cobertura Local</p>
           <h3 class="text-sm font-black">🗺️ Mapa TaxiGo</h3>
         </div>
-        <button type="button" onclick="closeAuthMapModal()" class="w-8 h-8 rounded-full bg-white/10 text-xs font-bold">✕</button>
+        <button type="button" onclick="closeAuthMapModal()" class="ref-pill-btn w-8 h-8 rounded-full text-xs font-bold">✕</button>
       </div>
       <div id="auth-map-preview"></div>
       <div class="flex gap-2">
-        <button type="button" onclick="centerAuthMapGps()" class="flex-1 py-2.5 rounded-2xl bg-white/10 text-xs font-extrabold">⌖ Mi GPS</button>
+        <button type="button" onclick="centerAuthMapGps()" class="ref-pill-btn flex-1 py-2.5 rounded-2xl text-xs font-extrabold">⌖ Mi GPS</button>
         <button type="button" onclick="closeAuthMapModal()" class="ref-dark-cta flex-1 py-2.5 rounded-2xl text-xs font-extrabold">Listo</button>
       </div>
     </div>
   </div>
 
   <!-- MODAL OLVIDÓ SU CONTRASEÑA -->
-  <div id="forgot-password-modal" class="hidden fixed inset-0 z-[98] bg-black/85 flex items-center justify-center p-4">
-    <form onsubmit="sendRealPasswordResetEmail(event)" class="bg-[#1a1d27] border border-white/15 text-white rounded-3xl p-5 max-w-sm w-full space-y-3.5 shadow-2xl">
+  <div id="forgot-password-modal" class="hidden fixed inset-0 z-[98] bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <form onsubmit="sendRealPasswordResetEmail(event)" class="ref-modal rounded-3xl p-5 max-w-sm w-full space-y-3.5 shadow-2xl">
       <div class="flex items-center justify-between">
         <div>
-          <p class="text-[10px] font-extrabold uppercase text-[#27e838]">Recuperación Oficial</p>
+          <p class="text-[10px] font-extrabold uppercase text-[#00b14f]">Recuperación Oficial</p>
           <h3 class="text-sm font-black">Restablecer Contraseña</h3>
         </div>
-        <button type="button" onclick="document.getElementById('forgot-password-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/10 text-xs font-bold">✕</button>
+        <button type="button" onclick="document.getElementById('forgot-password-modal').classList.add('hidden')" class="ref-pill-btn w-8 h-8 rounded-full text-xs font-bold">✕</button>
       </div>
-      <p class="text-xs text-gray-300 leading-relaxed">Escribe el correo con el que te registraste. Te llegará un enlace oficial para poner tu nueva contraseña.</p>
-      <input type="email" id="forgot-email-input" required placeholder="tucorreo@gmail.com" class="w-full px-3.5 py-3 rounded-2xl bg-white/10 border border-white/15 text-xs text-white" />
+      <p class="text-xs ref-muted leading-relaxed">Escribe el correo con el que te registraste. Te llegará un enlace oficial para poner tu nueva contraseña.</p>
+      <input type="email" id="forgot-email-input" required placeholder="tucorreo@gmail.com" class="ref-input w-full px-3.5 py-3 rounded-2xl text-xs" />
       <button type="submit" id="btn-send-reset-email" class="ref-dark-cta w-full py-3.5 rounded-2xl text-xs font-black">✉️ Enviar enlace a mi correo</button>
     </form>
   </div>
 
   <!-- MODAL SOPORTE PÚBLICO -->
-  <div id="public-support-modal" class="hidden fixed inset-0 z-[97] bg-black/85 flex items-center justify-center p-4">
-    <form onsubmit="sendPublicSupportTicket(event)" class="bg-[#1a1d27] border border-white/15 text-white rounded-3xl p-5 max-w-sm w-full space-y-3 shadow-2xl">
+  <div id="public-support-modal" class="hidden fixed inset-0 z-[97] bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <form onsubmit="sendPublicSupportTicket(event)" class="ref-modal rounded-3xl p-5 max-w-sm w-full space-y-3 shadow-2xl">
       <div class="flex items-center justify-between">
         <div>
-          <p class="text-[10px] font-extrabold uppercase text-[#27e838]">Atención Inmediata</p>
+          <p class="text-[10px] font-extrabold uppercase text-[#00b14f]">Atención Inmediata</p>
           <h3 class="text-sm font-black">🎧 Soporte TaxiGo</h3>
         </div>
-        <button type="button" onclick="document.getElementById('public-support-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/10 text-xs font-bold">✕</button>
+        <button type="button" onclick="document.getElementById('public-support-modal').classList.add('hidden')" class="ref-pill-btn w-8 h-8 rounded-full text-xs font-bold">✕</button>
       </div>
-      <input type="text" id="pub-sup-name" required placeholder="Tu Nombre y Apellido *" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white" />
-      <input type="tel" id="pub-sup-phone" required placeholder="Tu Teléfono de contacto *" class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white" />
-      <textarea id="pub-sup-msg" rows="3" required placeholder="Explica tu problema o consulta..." class="w-full p-3 rounded-xl bg-white/10 border border-white/15 text-xs text-white"></textarea>
+      <input type="text" id="pub-sup-name" required placeholder="Tu Nombre y Apellido *" class="ref-input w-full px-3.5 py-2.5 rounded-xl text-xs" />
+      <input type="tel" id="pub-sup-phone" required placeholder="Tu Teléfono de contacto *" class="ref-input w-full px-3.5 py-2.5 rounded-xl text-xs" />
+      <textarea id="pub-sup-msg" rows="3" required placeholder="Explica tu problema o consulta..." class="ref-input w-full p-3 rounded-xl text-xs"></textarea>
       <div class="grid grid-cols-2 gap-2">
-        <button type="button" onclick="openSupportWhatsapp()" class="py-3 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold">📲 Ir a WhatsApp</button>
+        <button type="button" onclick="openSupportWhatsapp()" class="ref-green-cta py-3 rounded-2xl text-xs font-extrabold">📲 Ir a WhatsApp</button>
         <button type="submit" class="ref-dark-cta py-3 rounded-2xl text-xs font-extrabold">Enviar al Panel</button>
       </div>
     </form>
   </div>
 
   <!-- MODAL ACCESO SECRETO DUEÑO (5 TOQUES) -->
-  <div id="owner-secret-login-modal" class="hidden fixed inset-0 z-[99] bg-black/85 flex items-center justify-center p-4">
-    <form onsubmit="handleOwnerSecretLogin(event)" class="bg-[#1a1d27] border border-white/15 text-white rounded-3xl p-5 max-w-sm w-full space-y-3.5 shadow-2xl">
+  <div id="owner-secret-login-modal" class="hidden fixed inset-0 z-[99] bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <form onsubmit="handleOwnerSecretLogin(event)" class="ref-modal rounded-3xl p-5 max-w-sm w-full space-y-3.5 shadow-2xl">
       <div class="flex items-center justify-between">
         <div>
-          <p class="text-[10px] font-extrabold uppercase text-[#27e838]">Acceso Administrador</p>
+          <p class="text-[10px] font-extrabold uppercase text-[#00b14f]">Acceso Administrador</p>
           <h3 class="text-sm font-black">Panel Central TaxiGo</h3>
         </div>
-        <button type="button" onclick="document.getElementById('owner-secret-login-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/10 text-xs font-bold">✕</button>
+        <button type="button" onclick="document.getElementById('owner-secret-login-modal').classList.add('hidden')" class="ref-pill-btn w-8 h-8 rounded-full text-xs font-bold">✕</button>
       </div>
       <div>
-        <label class="text-[11px] font-bold text-gray-300">Correo de Administrador</label>
-        <input type="email" id="owner-secret-email" required placeholder="admin@correo.com" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white" />
+        <label class="text-[11px] font-bold ref-label">Correo de Administrador</label>
+        <input type="email" id="owner-secret-email" required placeholder="admin@correo.com" class="ref-input mt-1 w-full px-3.5 py-2.5 rounded-xl text-xs" />
       </div>
       <div>
-        <label class="text-[11px] font-bold text-gray-300">Contraseña</label>
+        <label class="text-[11px] font-bold ref-label">Contraseña</label>
         <div class="relative mt-1">
-          <input type="password" id="owner-secret-pass" required placeholder="••••••••" class="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-white/10 border border-white/15 text-xs text-white" />
-          <button type="button" onclick="togglePassVisibility('owner-secret-pass', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-300 font-bold px-1">👁️</button>
+          <input type="password" id="owner-secret-pass" required placeholder="••••••••" class="ref-input w-full px-3.5 py-2.5 pr-10 rounded-xl text-xs" />
+          <button type="button" onclick="togglePassVisibility('owner-secret-pass', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs ref-muted font-bold px-1">👁️</button>
         </div>
       </div>
       <button type="submit" id="btn-owner-secret-submit" class="ref-dark-cta w-full py-3.5 rounded-2xl text-xs font-extrabold">Entrar al Panel</button>
     </form>
   </div>
 
-  <div id="global-toast" class="hidden fixed top-16 left-4 right-4 mx-auto max-w-sm z-[9999] px-4 py-2.5 rounded-2xl bg-[#00b14f] text-white text-xs font-extrabold shadow-2xl text-center leading-snug"></div>
+  <div id="global-toast" class="hidden fixed top-16 left-4 right-4 mx-auto max-w-sm z-[9999] px-4 py-2.5 rounded-2xl bg-[#11131a] text-white border border-[#00b14f]/50 text-xs font-extrabold shadow-2xl text-center leading-snug"></div>
 
   <script src="firebase-core.js"></script>
   <script src="tarifas-rutas.js"></script>
@@ -371,7 +468,7 @@
     function openAuthMapModal() {
       document.getElementById('auth-map-modal').classList.remove('hidden');
       if (typeof maplibregl === 'undefined') return;
-      const isLight = document.documentElement.classList.contains('light-theme');
+      const isLight = !document.documentElement.classList.contains('dark-theme');
       if (!authMap) {
         authMap = new maplibregl.Map({
           container: 'auth-map-preview',
@@ -386,7 +483,7 @@
           centerAuthMapGps();
         });
         const el = document.createElement('div');
-        el.style.cssText = 'background:#00b14f;color:#fff;font-weight:900;font-size:13px;width:30px;height:30px;border-radius:9999px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;';
+        el.style.cssText = 'background:#11131a;color:#fff;font-weight:900;font-size:13px;width:30px;height:30px;border-radius:9999px;display:flex;align-items:center;justify-content:center;border:2px solid #00b14f;';
         el.textContent = '🏍️';
         authMarker = new maplibregl.Marker({ element: el }).setLngLat([-71.1389, 9.9547]).addTo(authMap);
       } else {
@@ -414,12 +511,12 @@
       const tReg = document.getElementById('tab-register');
       if (tab === 'login') {
         fLogin.classList.remove('hidden'); fReg.classList.add('hidden');
-        tLogin.className = 'py-2.5 rounded-xl bg-[#00b14f] text-white text-xs font-extrabold transition';
-        tReg.className = 'py-2.5 rounded-xl text-gray-300 text-xs font-extrabold transition';
+        tLogin.className = 'py-2.5 rounded-xl ref-seg-active text-xs font-extrabold transition';
+        tReg.className = 'py-2.5 rounded-xl ref-seg-idle text-xs font-extrabold transition';
       } else {
         fLogin.classList.add('hidden'); fReg.classList.remove('hidden');
-        tReg.className = 'py-2.5 rounded-xl bg-[#00b14f] text-white text-xs font-extrabold transition';
-        tLogin.className = 'py-2.5 rounded-xl text-gray-300 text-xs font-extrabold transition';
+        tReg.className = 'py-2.5 rounded-xl ref-seg-active text-xs font-extrabold transition';
+        tLogin.className = 'py-2.5 rounded-xl ref-seg-idle text-xs font-extrabold transition';
       }
     }
 
@@ -429,12 +526,12 @@
       const btnD = document.getElementById('role-btn-driver');
       const drvFields = document.getElementById('driver-register-fields');
       if (role === 'driver') {
-        btnD.className = 'py-2.5 rounded-xl bg-[#00b14f] text-white text-xs font-extrabold border border-[#00b14f]';
-        btnP.className = 'py-2.5 rounded-xl bg-white/10 text-gray-300 text-xs font-extrabold border border-white/15';
+        btnD.className = 'py-2.5 rounded-xl ref-green-cta text-xs font-extrabold';
+        btnP.className = 'py-2.5 rounded-xl ref-pill-btn text-xs font-extrabold';
         drvFields.classList.remove('hidden');
       } else {
-        btnP.className = 'py-2.5 rounded-xl bg-[#00b14f] text-white text-xs font-extrabold border border-[#00b14f]';
-        btnD.className = 'py-2.5 rounded-xl bg-white/10 text-gray-300 text-xs font-extrabold border border-white/15';
+        btnP.className = 'py-2.5 rounded-xl ref-green-cta text-xs font-extrabold';
+        btnD.className = 'py-2.5 rounded-xl ref-pill-btn text-xs font-extrabold';
         drvFields.classList.add('hidden');
       }
       previewReferralCode();
@@ -863,11 +960,11 @@
       }
 
       document.body.insertAdjacentHTML('beforeend',
-        '<div id="modal-public-terms" class="fixed inset-0 z-[90] bg-black/80 flex items-center justify-center p-4">' +
-          '<div class="bg-white text-[#11131a] rounded-3xl p-5 max-w-md w-full space-y-3 shadow-2xl max-h-[82vh] flex flex-col">' +
-            '<div class="flex items-center justify-between"><h3 class="text-sm font-black">' + title + '</h3><button type="button" onclick="document.getElementById(\'modal-public-terms\').remove()" class="w-8 h-8 rounded-full bg-gray-100 text-xs font-bold">✕</button></div>' +
-            '<div class="overflow-y-auto text-xs text-gray-700 whitespace-pre-line leading-relaxed flex-1 space-y-2">' + bodyHtml + '</div>' +
-            '<button type="button" onclick="document.getElementById(\'modal-public-terms\').remove()" class="w-full py-3 rounded-2xl bg-[#11131a] text-white text-xs font-extrabold">Entendido</button>' +
+        '<div id="modal-public-terms" class="fixed inset-0 z-[90] bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4">' +
+          '<div class="ref-modal rounded-3xl p-5 max-w-md w-full space-y-3 shadow-2xl max-h-[82vh] flex flex-col">' +
+            '<div class="flex items-center justify-between"><h3 class="text-sm font-black">' + title + '</h3><button type="button" onclick="document.getElementById(\'modal-public-terms\').remove()" class="ref-pill-btn w-8 h-8 rounded-full text-xs font-bold">✕</button></div>' +
+            '<div class="overflow-y-auto text-xs opacity-90 whitespace-pre-line leading-relaxed flex-1 space-y-2">' + bodyHtml + '</div>' +
+            '<button type="button" onclick="document.getElementById(\'modal-public-terms\').remove()" class="ref-dark-cta w-full py-3 rounded-2xl text-xs font-extrabold">Entendido</button>' +
           '</div>' +
         '</div>'
       );
