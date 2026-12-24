@@ -131,10 +131,11 @@
 
   <script>
     const TAXIGO_MAP_ZOOM = 17;
+    const TAXIGO_3D_PITCH = 45;
 
     function getTaxiGoMapStyle(isLight) {
       return isLight
-        ? 'https://tiles.openfreemap.org/styles/positron'
+        ? 'https://tiles.openfreemap.org/styles/liberty'
         : 'https://tiles.openfreemap.org/styles/dark';
     }
 
@@ -142,8 +143,51 @@
       return getTaxiGoMapStyle(isLight);
     }
 
-    function applyTaxiGoMapViewToAll(centerLngLat, zoom = TAXIGO_MAP_ZOOM) {
-      const opts = { center: centerLngLat, zoom, pitch: 0, bearing: 0 };
+    function ensureTaxiGo3DBuildings(map, isLight) {
+      if (!map || !map.getStyle) return;
+      const style = map.getStyle();
+      if (!style || !Array.isArray(style.layers)) return;
+      if (map.getLayer('taxigo-3d-buildings')) return;
+
+      const buildingLayer = style.layers.find(
+        l => l.type === 'fill' && (l['source-layer'] === 'building' || /building/i.test(l.id))
+      );
+      if (!buildingLayer || !buildingLayer.source) return;
+
+      const labelLayer = style.layers.find(l => l.type === 'symbol');
+
+      try {
+        map.addLayer(
+          {
+            id: 'taxigo-3d-buildings',
+            source: buildingLayer.source,
+            'source-layer': buildingLayer['source-layer'] || 'building',
+            type: 'fill-extrusion',
+            minzoom: 15,
+            paint: {
+              'fill-extrusion-color': isLight ? '#d8dee9' : '#263042',
+              'fill-extrusion-height': [
+                'coalesce',
+                ['get', 'render_height'],
+                ['get', 'height'],
+                12
+              ],
+              'fill-extrusion-base': [
+                'coalesce',
+                ['get', 'render_min_height'],
+                ['get', 'min_height'],
+                0
+              ],
+              'fill-extrusion-opacity': 0.72
+            }
+          },
+          labelLayer ? labelLayer.id : undefined
+        );
+      } catch (_) {}
+    }
+
+    function applyTaxiGoMapViewToAll(centerLngLat, zoom = TAXIGO_MAP_ZOOM, pitch = TAXIGO_3D_PITCH) {
+      const opts = { center: centerLngLat, zoom, pitch, bearing: 0 };
       if (typeof pasMap !== 'undefined' && pasMap) pasMap.easeTo(opts);
       if (typeof driverMap !== 'undefined' && driverMap) driverMap.easeTo(opts);
     }
@@ -163,6 +207,7 @@
       if (typeof pasMap !== 'undefined' && pasMap && typeof pasMapReady !== 'undefined' && pasMapReady) {
         pasMap.setStyle(getTaxiGoMapStyle(useLight));
         pasMap.once('styledata', () => {
+          ensureTaxiGo3DBuildings(pasMap, useLight);
           ensurePasRouteLayer();
           if (typeof renderPasRouteGeometry === 'function') renderPasRouteGeometry();
         });
@@ -389,14 +434,14 @@
           <div class="flex items-center gap-2">
             <div class="relative flex-1">
               <span class="absolute left-3.5 top-3 w-3 h-3 rounded-full border-2 border-blue-600"></span>
-              <input type="text" id="pas-dest-input" onfocus="setMapTapTarget('dest')" oninput="handleAddressTyping('dest')" placeholder="Punto B: Escribe tu destino" class="w-full pl-9 pr-3 py-2.5 rounded-2xl bg-[#f7f8fa] border border-gray-200 text-xs font-bold text-gray-900" />
+              <input type="text" id="pas-dest-input" onfocus="setMapTapTarget('dest')" oninput="handleAddressTyping('dest')" placeholder="Punto B: Destino, hospital, liceo o link Maps" class="w-full pl-9 pr-3 py-2.5 rounded-2xl bg-[#f7f8fa] border border-gray-200 text-xs font-bold text-gray-900" />
             </div>
             <button type="button" onclick="activatePinTarget('dest')" class="px-3.5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-black shrink-0 active:scale-95 transition">Pin B</button>
           </div>
           <div class="flex items-center gap-2">
             <div class="relative flex-1">
               <span class="absolute left-3.5 top-3 text-xs text-[#00b14f]">◉</span>
-              <input type="text" id="pas-origin-input" onfocus="setMapTapTarget('origin')" oninput="handleAddressTyping('origin')" placeholder="Punto A: Recogida" class="w-full pl-9 pr-3 py-2.5 rounded-2xl bg-[#f7f8fa] border border-gray-200 text-xs font-bold text-gray-900" />
+              <input type="text" id="pas-origin-input" onfocus="setMapTapTarget('origin')" oninput="handleAddressTyping('origin')" placeholder="Punto A: Recogida, local o link Maps" class="w-full pl-9 pr-3 py-2.5 rounded-2xl bg-[#f7f8fa] border border-gray-200 text-xs font-bold text-gray-900" />
             </div>
             <button type="button" onclick="activatePinTarget('origin')" class="px-3.5 py-2.5 rounded-xl bg-[#0b6b3a] text-white text-xs font-black shrink-0 active:scale-95 transition">Pin A</button>
           </div>
@@ -455,6 +500,7 @@
       <div id="pas-active-view" class="hidden space-y-2.5"></div>
     </div>
 
+    <!-- Resto de modales y drawers intactos -->
     <div id="pas-cancel-modal" class="hidden fixed inset-0 z-[85] bg-black/60 flex items-end sm:items-center justify-center p-4">
       <div class="bg-white text-gray-900 rounded-[28px] p-5 max-w-sm w-full space-y-3.5 shadow-2xl">
         <h3 class="text-base font-black text-gray-900">¿Cancelar solicitud?</h3>
@@ -1348,7 +1394,13 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       document.getElementById('pin-confirm-controls')?.classList.toggle('flex', pinPickerActive);
       showToast(pinPickerActive ? 'Mueve el mapa y toca ✓ para fijar el pin' : 'Selección por pin desactivada');
     }
-    function cancelPinPicker() { pinPickerActive = false; document.getElementById('pas-center-crosshair')?.classList.add('hidden'); document.getElementById('pin-confirm-controls')?.classList.add('hidden'); document.getElementById('pin-confirm-controls')?.classList.remove('flex'); }
+    function cancelPinPicker() {
+      pinPickerActive = false;
+      document.getElementById('pas-center-crosshair')?.classList.add('hidden');
+      document.getElementById('pin-confirm-controls')?.classList.add('hidden');
+      document.getElementById('pin-confirm-controls')?.classList.remove('flex');
+      if (pasMap) pasMap.easeTo({ pitch: TAXIGO_3D_PITCH, bearing: 0 });
+    }
     function confirmPinPicker() {
       if (!pasMap) return cancelPinPicker();
       const c = pasMap.getCenter();
@@ -1373,10 +1425,11 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
     function initPasMap() {
       if (typeof maplibregl === 'undefined') return;
       const isLight = document.documentElement.classList.contains('light-theme');
-      pasMap = new maplibregl.Map({ container: 'pas-map', style: getTaxiGoMapStyle(isLight), center: [originCoords.lng, originCoords.lat], zoom: TAXIGO_MAP_ZOOM, pitch: 0, bearing: 0, attributionControl: false });
+      pasMap = new maplibregl.Map({ container: 'pas-map', style: getTaxiGoMapStyle(isLight), center: [originCoords.lng, originCoords.lat], zoom: TAXIGO_MAP_ZOOM, pitch: TAXIGO_3D_PITCH, bearing: 0, attributionControl: false });
       pasMap.on('load', () => {
         pasMapReady = true;
         pasMap.resize();
+        ensureTaxiGo3DBuildings(pasMap, document.documentElement.classList.contains('light-theme'));
         ensurePasRouteLayer();
         const src = pasMap.getSource('pas-route-src');
         if (src) src.setData({ type: 'FeatureCollection', features: [] });
@@ -1421,16 +1474,93 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
     }
     function setMapTapTarget(t) { mapTapTarget = t; }
     async function reverseFillAddress(field, lat, lng) { try { const d = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`)).json(); document.getElementById(field === 'origin' ? 'pas-origin-input' : 'pas-dest-input').value = d?.display_name?.split(',').slice(0, 2).join(', ') || `${lat.toFixed(4)}, ${lng.toFixed(4)}`; } catch (_) {} }
-    function handleAddressTyping(field) {
-      clearTimeout(addrSearchTimer); const val = document.getElementById(field === 'origin' ? 'pas-origin-input' : 'pas-dest-input').value.trim(), box = document.getElementById('pas-address-suggestions');
-      if (val.length < 3) return box.classList.add('hidden');
-      addrSearchTimer = setTimeout(async () => { try { const list = await (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=4&countrycodes=ve&q=${encodeURIComponent(val)}`)).json(); if (!list?.length) return box.classList.add('hidden'); box.innerHTML = list.map(i => `<button type="button" onclick="pickSuggestedAddress('${field}',${i.lat},${i.lon},'${i.display_name.split(',')[0].replace(/'/g, '')}')" class="w-full px-3 py-2 text-left font-bold truncate text-gray-900">📍 ${i.display_name.split(',').slice(0, 2).join(', ')}</button>`).join(''); box.classList.remove('hidden'); } catch (_) {} }, 450);
+
+    function extractCoordsFromText(rawText) {
+      if (!rawText) return null;
+      const text = rawText.trim();
+      const direct = text.match(/(-?\d{1,2}\.\d{4,})\s*[,; ]\s*(-?\d{1,3}\.\d{4,})/);
+      if (direct) return { lat: parseFloat(direct[1]), lng: parseFloat(direct[2]) };
+      const atMatch = text.match(/@(-?\d{1,2}\.\d{4,}),(-?\d{1,3}\.\d{4,})/);
+      if (atMatch) return { lat: parseFloat(atMatch[1]), lng: parseFloat(atMatch[2]) };
+      const qMatch = text.match(/[?&](?:q|ll|query|destination|origin)=(-?\d{1,2}\.\d{4,}),(-?\d{1,3}\.\d{4,})/);
+      if (qMatch) return { lat: parseFloat(qMatch[1]), lng: parseFloat(qMatch[2]) };
+      const dMatch = text.match(/!3d(-?\d{1,2}\.\d{4,})!4d(-?\d{1,3}\.\d{4,})/);
+      if (dMatch) return { lat: parseFloat(dMatch[1]), lng: parseFloat(dMatch[2]) };
+      return null;
     }
+
+    function applyParsedCoordsToPin(field, lat, lng, label) {
+      const box = document.getElementById('pas-address-suggestions');
+      if (box) box.classList.add('hidden');
+      if (field === 'origin') {
+        originCoords = { lat, lng };
+        pasOriginSet = true;
+        pasOriginMarker?.setLngLat([lng, lat]);
+        document.getElementById('pas-origin-input').value = label || 'Ubicación fijada (Pin A)';
+        reverseFillAddress('origin', lat, lng);
+      } else {
+        destCoords = { lat, lng };
+        pasDestSet = true;
+        if (pasDestMarker) pasDestMarker.getElement().style.display = 'flex';
+        pasDestMarker?.setLngLat([lng, lat]);
+        document.getElementById('pas-dest-input').value = label || 'Ubicación fijada (Pin B)';
+        reverseFillAddress('dest', lat, lng);
+      }
+      pasMap?.easeTo({ center: [lng, lat], zoom: TAXIGO_MAP_ZOOM, bearing: 0, pitch: TAXIGO_3D_PITCH });
+      if (pasOriginSet && pasDestSet) recalcPasQuoteAndRoute();
+      showToast(field === 'origin' ? '📍 Pin A actualizado desde ubicación' : '📍 Pin B actualizado desde ubicación');
+    }
+
+    function handleAddressTyping(field) {
+      clearTimeout(addrSearchTimer);
+      const inputEl = document.getElementById(field === 'origin' ? 'pas-origin-input' : 'pas-dest-input');
+      const box = document.getElementById('pas-address-suggestions');
+      const val = (inputEl?.value || '').trim();
+      if (val.length < 2) return box.classList.add('hidden');
+
+      const coords = extractCoordsFromText(val);
+      if (coords && Math.abs(coords.lat) <= 90 && Math.abs(coords.lng) <= 180) {
+        applyParsedCoordsToPin(field, coords.lat, coords.lng);
+        return;
+      }
+
+      if (/maps\.app\.goo\.gl|goo\.gl\/maps/i.test(val)) {
+        box.innerHTML = `<div class="px-3 py-2.5 text-[11px] font-bold text-amber-700 bg-amber-50">⚠️ Link corto de Google Maps detectado. Ábrelo y copia el link largo (con @lat,lng) o pega las coordenadas.</div>`;
+        box.classList.remove('hidden');
+        return;
+      }
+
+      addrSearchTimer = setTimeout(async () => {
+        try {
+          const c = (typeof originCoords !== 'undefined' && originCoords) ? originCoords : { lat: 10.197, lng: -71.316 };
+          const viewbox = `${c.lng - 0.35},${c.lat + 0.35},${c.lng + 0.35},${c.lat - 0.35}`;
+          const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&namedetails=1&limit=6&viewbox=${encodeURIComponent(viewbox)}&bounded=0&q=${encodeURIComponent(val + ' Zulia Venezuela')}`;
+          const resp = await fetch(url);
+          let list = resp.ok ? await resp.json() : [];
+          if (!list?.length) {
+            const fb = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&namedetails=1&limit=6&q=${encodeURIComponent(val)}`);
+            list = fb.ok ? await fb.json() : [];
+          }
+          if (!list?.length) return box.classList.add('hidden');
+
+          box.innerHTML = list.map(i => {
+            const placeName = (i.namedetails?.name || i.display_name.split(',')[0] || 'Lugar').replace(/'/g, '');
+            const sub = i.display_name.split(',').slice(1, 3).join(', ').trim();
+            const icon = /hospital|clinic|clínica/i.test(i.display_name) ? '🏥'
+              : /school|liceo|colegio|universidad|unidad educativa/i.test(i.display_name) ? '🏫'
+              : '📍';
+            return `<button type="button" onclick="pickSuggestedAddress('${field}',${i.lat},${i.lon},'${placeName}')" class="w-full px-3 py-2 text-left text-gray-900 hover:bg-gray-50"><div class="font-bold truncate">${icon} ${placeName}</div>${sub ? `<div class="text-[10px] text-gray-500 truncate">${sub}</div>` : ''}</button>`;
+          }).join('');
+          box.classList.remove('hidden');
+        } catch (_) {}
+      }, 380);
+    }
+
     function pickSuggestedAddress(field, lat, lng, label) {
       document.getElementById('pas-address-suggestions').classList.add('hidden');
       if (field === 'origin') { originCoords = { lat: +lat, lng: +lng }; pasOriginSet = true; document.getElementById('pas-origin-input').value = label; pasOriginMarker?.setLngLat([lng, lat]); }
       else { destCoords = { lat: +lat, lng: +lng }; pasDestSet = true; if (pasDestMarker) pasDestMarker.getElement().style.display = 'flex'; document.getElementById('pas-dest-input').value = label; pasDestMarker?.setLngLat([lng, lat]); }
-      pasMap?.easeTo({ center: [+lng, +lat], zoom: TAXIGO_MAP_ZOOM, bearing: 0, pitch: 0 });
+      pasMap?.easeTo({ center: [+lng, +lat], zoom: TAXIGO_MAP_ZOOM, bearing: 0, pitch: TAXIGO_3D_PITCH });
       if (pasOriginSet && pasDestSet) recalcPasQuoteAndRoute();
     }
     function useCurrentGpsAsOrigin() {
@@ -1442,7 +1572,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
         if (pasOriginSet && pasDestSet) recalcPasQuoteAndRoute();
       });
     }
-    function centerPasGps() { navigator.geolocation?.getCurrentPosition(p => { pasMap?.easeTo({ center: [p.coords.longitude, p.coords.latitude], zoom: TAXIGO_MAP_ZOOM, pitch: 0, bearing: 0 }); }); }
+    function centerPasGps() { navigator.geolocation?.getCurrentPosition(p => { pasMap?.easeTo({ center: [p.coords.longitude, p.coords.latitude], zoom: TAXIGO_MAP_ZOOM, pitch: TAXIGO_3D_PITCH, bearing: 0 }); }); }
     function selectPasService(srv) {
       selectedService = srv;
       document.getElementById('pas-step3-srv').textContent = srv === 'Envío' ? '📦 Envío Moto' : '🏍️ Moto Rider';
@@ -1776,7 +1906,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       if (trip.status === 'arrived') {
         lastDriverRouteTripKey = routeKey;
         renderDriverRouteGeometry({ type: 'FeatureCollection', features: [] }, [], 0);
-        if (driverMap && mapIsReady) driverMap.easeTo({ center: [pickup.lng, pickup.lat], zoom: TAXIGO_MAP_ZOOM, pitch: 0, bearing: 0 });
+        if (driverMap && mapIsReady) driverMap.easeTo({ center: [pickup.lng, pickup.lat], zoom: TAXIGO_MAP_ZOOM, pitch: TAXIGO_3D_PITCH, bearing: 0 });
         return;
       }
 
@@ -1795,12 +1925,27 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       }
       renderDriverRouteGeometry(res.geoJson, res.steps, res.durationMin);
     }
-    function switchDriverMapTheme(isLight) { if (driverMap && mapIsReady) { driverMap.setStyle(getTaxiGoMapStyle(isLight)); driverMap.once('styledata', () => renderDriverRouteGeometry()); } }
+    function switchDriverMapTheme(isLight) {
+      if (driverMap && mapIsReady) {
+        driverMap.setStyle(getTaxiGoMapStyle(isLight));
+        driverMap.once('styledata', () => {
+          ensureTaxiGo3DBuildings(driverMap, isLight);
+          renderDriverRouteGeometry();
+        });
+      }
+    }
     function initDriverMap() {
       if (typeof maplibregl === 'undefined') return;
       const isLight = document.documentElement.classList.contains('light-theme');
-      driverMap = new maplibregl.Map({ container: 'driver-map', style: getTaxiGoMapStyle(isLight), center: [driverCoords.lng, driverCoords.lat], zoom: TAXIGO_MAP_ZOOM, pitch: 0, bearing: 0, attributionControl: false });
-      driverMap.on('load', () => { mapIsReady = true; driverMap.resize(); ensureDriverRouteLayer(); renderDriverRouteGeometry(); centerDriverGps(); });
+      driverMap = new maplibregl.Map({ container: 'driver-map', style: getTaxiGoMapStyle(isLight), center: [driverCoords.lng, driverCoords.lat], zoom: TAXIGO_MAP_ZOOM, pitch: TAXIGO_3D_PITCH, bearing: 0, attributionControl: false });
+      driverMap.on('load', () => {
+        mapIsReady = true;
+        driverMap.resize();
+        ensureTaxiGo3DBuildings(driverMap, document.documentElement.classList.contains('light-theme'));
+        ensureDriverRouteLayer();
+        renderDriverRouteGeometry();
+        centerDriverGps();
+      });
       myMarker = new maplibregl.Marker({ element: createPasPinElement('▲', '#00b14f') }).setLngLat([driverCoords.lng, driverCoords.lat]).addTo(driverMap);
     }
     function toggleDriverSheetTop() { sheetExpanded = !sheetExpanded; document.getElementById('driver-bottom-sheet').className = (sheetExpanded ? 'sheet-full' : 'sheet-compact') + ' fixed bottom-0 inset-x-0 z-30 bg-white rounded-t-[28px] shadow-[0_-10px_30px_rgba(15,23,42,0.12)] border-t border-gray-200/80 px-5 pt-2.5 pb-5 max-w-lg mx-auto overflow-y-auto'; }
@@ -1809,7 +1954,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       navigator.geolocation?.getCurrentPosition(p => {
         driverCoords = { lat: p.coords.latitude, lng: p.coords.longitude };
         myMarker?.setLngLat([driverCoords.lng, driverCoords.lat]);
-        driverMap?.easeTo({ center: [driverCoords.lng, driverCoords.lat], zoom: TAXIGO_MAP_ZOOM, pitch: 0, bearing: 0 });
+        driverMap?.easeTo({ center: [driverCoords.lng, driverCoords.lat], zoom: TAXIGO_MAP_ZOOM, pitch: TAXIGO_3D_PITCH, bearing: 0 });
         if (currentActiveTripRef && (currentActiveTripRef.status === 'accepted' || currentActiveTripRef.status === 'en_route')) recalcDriverActiveRoute(currentActiveTripRef);
       });
     }
@@ -2296,50 +2441,78 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       `).join('');
     }
     function updateHourlySurcharge(idx, field, val) { if (!hourlySurchargesState[idx]) return; hourlySurchargesState[idx][field] = val; }
-    function addHourlySurchargeRow() { hourlySurchargesState.push({ label: 'Nueva Franja', startHour: 18, endHour: 21, percent: 20 }); renderHourlySurchargesEditor(); }
+    function addHourlySurchargeRow() { hourlySurchargesState.push({ label: 'Franja extra', startHour: 12, endHour: 14, percent: 15 }); renderHourlySurchargesEditor(); }
     function removeHourlySurchargeRow(idx) { hourlySurchargesState.splice(idx, 1); renderHourlySurchargesEditor(); }
     async function saveHourlySurcharges() {
-      const clean = hourlySurchargesState.map(h => ({ label: (h.label || 'Franja').trim(), startHour: Math.max(0, Math.min(23, Number(h.startHour) || 0)), endHour: Math.max(0, Math.min(23, Number(h.endHour) || 0)), percent: Math.max(0, Number(h.percent) || 0) }));
-      hourlySurchargesState = clean; appState.appMeta = appState.appMeta || {}; appState.appMeta.hourlySurcharges = clean; saveLocalOnly();
-      await cloudPatch('config/appMeta', { hourlySurcharges: clean }); renderHourlySurchargesEditor(); showToast('Recargos guardados ✓');
+      const clean = hourlySurchargesState.map(h => ({ label: String(h.label || 'Franja').trim(), startHour: Math.max(0, Math.min(23, Number(h.startHour || 0))), endHour: Math.max(0, Math.min(23, Number(h.endHour || 0))), percent: Math.max(0, Number(h.percent || 0)) }));
+      appState.hourlySurcharges = clean;
+      await cloudPatch('config', { hourlySurcharges: clean });
+      document.getElementById('owner-settings-modal').classList.add('hidden');
+      showToast('Recargos guardados ✓');
     }
 
     function openOwnerSettingModal(type) {
-      const m = appState.appMeta || {}, op = appState.ownerPayment || {}, title = document.getElementById('os-modal-title'), body = document.getElementById('os-modal-body');
-      if (type === 'bcv') { title.textContent = '💵 Tasa BCV, Comisión y Código'; body.innerHTML = `<div class="space-y-3"><button type="button" onclick="fetchAutomaticBcvRate(true)" class="w-full py-2.5 rounded-xl bg-[#00b14f] text-white font-black">🔄 Sincronizar BCV Hoy</button><div><label class="block text-[11px] font-bold text-gray-400 mb-1">Tasa BCV (Bs. por USD)</label><input type="number" step="0.01" id="cfg-bcv-rate" value="${appState.bcvRate || 45}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /></div><div><label class="block text-[11px] font-bold text-gray-400 mb-1">Porcentaje de comisión (%)</label><input type="number" step="0.5" id="cfg-commission-pct" value="${appState.commissionPct || 0}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /></div><div><label class="block text-[11px] font-bold text-amber-400 mb-1">Clave de seguridad para borrar</label><input type="text" id="cfg-delete-code" value="${m.deleteValidationCode || DEFAULT_DELETE_CODE}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-amber-500/40" /></div><button type="button" onclick="saveManualBcvAndComm()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar</button></div>`; }
-      else if (type === 'surcharges') {
-        hourlySurchargesState = Array.isArray(m.hourlySurcharges) ? m.hourlySurcharges.map(h => ({ ...h })) : [];
+      const title = document.getElementById('os-modal-title'), body = document.getElementById('os-modal-body'), meta = appState.appMeta || {}, op = appState.ownerPayment || {};
+      if (type === 'bcv') {
+        title.textContent = '💵 Tasa BCV, Comisión y Código';
+        body.innerHTML = `<label class="block text-[11px] text-gray-400">Tasa BCV (Bs/$)</label><input id="set-bcv-rate" type="number" step="0.01" value="${appState.bcvRate || 45}" class="w-full px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 text-white" /><label class="block text-[11px] text-gray-400 mt-2">Comisión (%)</label><input id="set-comm-pct" type="number" step="0.5" value="${appState.commissionPct || 0}" class="w-full px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 text-white" /><label class="block text-[11px] text-gray-400 mt-2">Código borrado</label><input id="set-del-code" type="text" value="${meta.deleteValidationCode || DEFAULT_DELETE_CODE}" class="w-full px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 text-white font-mono" /><button type="button" onclick="saveOwnerBcvSettings()" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white font-black mt-3">Guardar</button>`;
+      } else if (type === 'surcharges') {
         title.textContent = '⏰ Recargos por Hora';
-        body.innerHTML = `<div class="space-y-3"><button type="button" onclick="addHourlySurchargeRow()" class="w-full py-2.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 font-black">+ Agregar Franja</button><div id="hourly-surcharges-list" class="space-y-2"></div><button type="button" onclick="saveHourlySurcharges()" class="w-full py-3 rounded-xl bg-amber-500 text-black font-black">Guardar Recargos</button></div>`;
+        hourlySurchargesState = Array.isArray(appState.hourlySurcharges) && appState.hourlySurcharges.length
+          ? JSON.parse(JSON.stringify(appState.hourlySurcharges))
+          : [{ label: 'Madrugada', startHour: 0, endHour: 5, percent: 25 }, { label: 'Noche', startHour: 20, endHour: 23, percent: 20 }];
+        body.innerHTML = `
+          <div class="space-y-3">
+            <p class="text-[11px] text-gray-400">Configura franjas horarias con recargo porcentual sobre la tarifa base.</p>
+            <div id="hourly-surcharges-list" class="space-y-2.5"></div>
+            <button type="button" onclick="addHourlySurchargeRow()" class="w-full py-2.5 rounded-xl bg-white/10 border border-white/15 text-white font-black">+ Agregar Franja</button>
+            <button type="button" onclick="saveHourlySurcharges()" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white font-black">Guardar Recargos</button>
+          </div>`;
         renderHourlySurchargesEditor();
+      } else if (type === 'referrals') {
+        title.textContent = '🔗 Link de la App y Referidos';
+        body.innerHTML = `<label class="block text-[11px] text-gray-400">URL de la app</label><input id="set-app-url" type="url" value="${getCanonicalAppUrl()}" class="w-full px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 text-white" /><label class="block text-[11px] text-gray-400 mt-2">Mensaje</label><textarea id="set-ref-msg" rows="3" class="w-full p-2.5 rounded-xl bg-white/10 border border-white/15 text-white">${meta.referralMessage || '¡Descarga TaxiGo! Usa mi código {CODIGO}: {LINK}'}</textarea><button type="button" onclick="saveOwnerReferralSettings()" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white font-black mt-3">Guardar</button>`;
+      } else if (type === 'pagomovil') {
+        title.textContent = '📲 Pago Móvil Oficial TaxiGo';
+        body.innerHTML = `<input id="set-pm-bank" type="text" placeholder="Banco" value="${op.bank || ''}" class="w-full px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 text-white" /><input id="set-pm-phone" type="tel" placeholder="Teléfono" value="${op.phone || ''}" class="w-full px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 text-white mt-2" /><input id="set-pm-ci" type="text" placeholder="RIF/CI" value="${op.ci || ''}" class="w-full px-3 py-2.5 rounded-xl bg-white/10 border border-white/15 text-white mt-2" /><button type="button" onclick="saveOwnerPagoMovilSettings()" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white font-black mt-3">Guardar</button>`;
+      } else if (type === 'legal') {
+        title.textContent = '📄 Términos, Misión y Visión';
+        body.innerHTML = `<textarea id="set-terms" rows="4" placeholder="Términos y condiciones" class="w-full p-2.5 rounded-xl bg-white/10 border border-white/15 text-white">${meta.terms || ''}</textarea><textarea id="set-mission" rows="3" placeholder="Misión" class="w-full p-2.5 rounded-xl bg-white/10 border border-white/15 text-white mt-2">${meta.mission || ''}</textarea><textarea id="set-vision" rows="3" placeholder="Visión" class="w-full p-2.5 rounded-xl bg-white/10 border border-white/15 text-white mt-2">${meta.vision || ''}</textarea><button type="button" onclick="saveOwnerLegalSettings()" class="w-full py-3 rounded-2xl bg-[#00b14f] text-white font-black mt-3">Guardar</button>`;
       }
-      else if (type === 'referrals') { title.textContent = '🔗 Link de la App y Referidos'; body.innerHTML = `<div class="space-y-2.5"><label class="block text-[11px] font-bold text-gray-400">URL de la aplicación</label><input type="url" id="cfg-app-url" value="${getCanonicalAppUrl()}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><label class="block text-[11px] font-bold text-gray-400">Mensaje de referido ({CODIGO} y {LINK})</label><textarea id="cfg-ref-message" rows="3" class="w-full p-3 rounded-xl bg-black/20 border border-white/15">${m.referralMessage || '¡Descarga TaxiGo! Usa mi código {CODIGO} al registrarte para obtener beneficios en tus primeros viajes: {LINK}'}</textarea><button type="button" onclick="saveAppShareConfig()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar</button></div>`; }
-      else if (type === 'pagomovil') { title.textContent = '📲 Pago Móvil Oficial TaxiGo'; body.innerHTML = `<div class="space-y-2.5"><input type="text" id="cfg-owner-bank" value="${op.bank || ''}" placeholder="Banco" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><input type="tel" id="cfg-owner-phone" value="${op.phone || ''}" placeholder="Teléfono" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><input type="text" id="cfg-owner-ci" value="${op.ci || ''}" placeholder="Cédula/RIF" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><button type="button" onclick="saveOwnerPaymentData()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar Pago Móvil</button></div>`; }
-      else if (type === 'legal') { title.textContent = '📄 Términos, Misión y Visión'; body.innerHTML = `<div class="space-y-3"><div class="flex gap-2"><button type="button" onclick="openTermsPublicModal('mission')" class="flex-1 py-2 rounded-xl bg-[#00b14f]/20 text-[#27e838] font-black">Ver Misión y Visión</button><button type="button" onclick="openTermsPublicModal('terms', 'passenger')" class="flex-1 py-2 rounded-xl bg-white/10 font-black">Ver Términos</button></div><div><label class="block text-[11px] font-bold text-[#27e838] mb-1">Misión</label><textarea id="cfg-mission-text" rows="5" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.mission || ''}</textarea></div><div><label class="block text-[11px] font-bold text-amber-400 mb-1">Visión</label><textarea id="cfg-vision-text" rows="5" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.vision || ''}</textarea></div><div><label class="block text-[11px] font-bold text-gray-300 mb-1">Términos y Condiciones</label><textarea id="cfg-terms-text" rows="8" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.terms || ''}</textarea></div><button type="button" onclick="saveLegalTexts()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar Textos Legales</button></div>`; }
       document.getElementById('owner-settings-modal').classList.remove('hidden');
     }
-    async function saveManualBcvAndComm() { const rate = parseFloat(document.getElementById('cfg-bcv-rate').value), pct = parseFloat(document.getElementById('cfg-commission-pct').value), code = (document.getElementById('cfg-delete-code').value || DEFAULT_DELETE_CODE).trim(); if (rate > 0) appState.bcvRate = rate; appState.commissionPct = Math.max(0, pct || 0); appState.appMeta = appState.appMeta || {}; appState.appMeta.deleteValidationCode = code; saveLocalOnly(); await cloudPatch('config', { bcvRate: appState.bcvRate, commissionPct: appState.commissionPct }); await cloudPatch('config/appMeta', { deleteValidationCode: code }); document.getElementById('owner-settings-modal').classList.add('hidden'); renderOwnerDashboard(); showToast('Guardado ✓'); }
-    async function saveAppShareConfig() { const appUrl = (document.getElementById('cfg-app-url')?.value || '').trim() || getCanonicalAppUrl(), referralMessage = (document.getElementById('cfg-ref-message')?.value || '').trim(); appState.appMeta = appState.appMeta || {}; appState.appMeta.appUrl = appUrl; appState.appMeta.referralMessage = referralMessage; saveLocalOnly(); await cloudPatch('config/appMeta', { appUrl, referralMessage }); document.getElementById('owner-settings-modal').classList.add('hidden'); showToast('Enlace y mensaje guardados ✓'); }
-    async function saveOwnerPaymentData() { const op = { bank: document.getElementById('cfg-owner-bank').value.trim(), phone: document.getElementById('cfg-owner-phone').value.trim(), ci: document.getElementById('cfg-owner-ci').value.trim() }; appState.ownerPayment = op; saveLocalOnly(); await cloudPut('config/ownerPayment', op); document.getElementById('owner-settings-modal').classList.add('hidden'); showToast('Pago Móvil guardado ✓'); }
-    async function saveLegalTexts() { const payload = { mission: (document.getElementById('cfg-mission-text')?.value || '').trim(), vision: (document.getElementById('cfg-vision-text')?.value || '').trim(), terms: (document.getElementById('cfg-terms-text')?.value || '').trim() }; appState.appMeta = appState.appMeta || {}; Object.assign(appState.appMeta, payload); saveLocalOnly(); await cloudPatch('config/appMeta', payload); document.getElementById('owner-settings-modal').classList.add('hidden'); showToast('Textos legales guardados ✓'); }
-    function renderOwnerSupportThreads() { const threads = Object.values(appState.supportThreads || {}).sort((a, b) => (b.lastTs || 0) - (a.lastTs || 0)), unread = threads.filter(t => t.unreadForOwner).length; document.getElementById('kpi-unread-sup').textContent = `${unread} chats nuevos`; const b = document.getElementById('nav-sup-badge'); b.textContent = String(unread); b.classList.toggle('hidden', unread === 0); document.getElementById('owner-support-threads').innerHTML = threads.map(th => `<button type="button" onclick="openWaSupportChat('${th.userId}')" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-white/5"><div class="min-w-0"><p class="text-sm font-black truncate">${th.userInfo?.name || th.userId}</p><p class="text-xs text-gray-400 truncate">${th.lastMessage || ''}</p></div><span class="text-[10px] text-gray-400">${th.lastTime || ''}</span></button>`).join('') || '<p class="p-6 text-center text-xs text-gray-400">Sin chats.</p>'; }
-    function openWaSupportChat(id) { activeWaThreadId = id; const th = (appState.supportThreads || {})[id] || {}; document.getElementById('wa-peer-name').textContent = th.userInfo?.name || id; document.getElementById('wa-peer-avatar').textContent = (th.userInfo?.name || 'U')[0].toUpperCase(); document.getElementById('wa-call-link').href = 'tel:' + (th.userInfo?.phone || ''); const msgs = Object.values(th.messages || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0)); document.getElementById('wa-messages-container').innerHTML = msgs.map(m => `<div class="flex ${m.fromRole === 'owner' ? 'justify-end' : 'justify-start'}"><div class="max-w-[78%] px-3 py-2 rounded-2xl text-xs ${m.fromRole === 'owner' ? 'bg-[#005c4b] text-white' : 'bg-[#202c33] text-white'}">${m.text}</div></div>`).join(''); document.getElementById('wa-support-modal').classList.remove('hidden'); cloudPatch('supportThreads/' + id, { unreadForOwner: false }); }
+    async function saveOwnerBcvSettings() { appState.bcvRate = Number(document.getElementById('set-bcv-rate').value || 45); appState.commissionPct = Number(document.getElementById('set-comm-pct').value || 0); appState.appMeta = appState.appMeta || {}; appState.appMeta.deleteValidationCode = (document.getElementById('set-del-code').value || DEFAULT_DELETE_CODE).trim(); await cloudPatch('config', { bcvRate: appState.bcvRate, commissionPct: appState.commissionPct, appMeta: appState.appMeta }); document.getElementById('owner-settings-modal').classList.add('hidden'); renderOwnerDashboard(); showToast('Guardado ✓'); }
+    async function saveOwnerReferralSettings() { appState.appMeta = appState.appMeta || {}; appState.appMeta.appUrl = document.getElementById('set-app-url').value.trim(); appState.appMeta.referralMessage = document.getElementById('set-ref-msg').value.trim(); await cloudPatch('config', { appMeta: appState.appMeta }); document.getElementById('owner-settings-modal').classList.add('hidden'); showToast('Guardado ✓'); }
+    async function saveOwnerPagoMovilSettings() { appState.ownerPayment = { bank: document.getElementById('set-pm-bank').value.trim(), phone: document.getElementById('set-pm-phone').value.trim(), ci: document.getElementById('set-pm-ci').value.trim() }; await cloudPatch('config', { ownerPayment: appState.ownerPayment }); document.getElementById('owner-settings-modal').classList.add('hidden'); showToast('Pago Móvil guardado ✓'); }
+    async function saveOwnerLegalSettings() { appState.appMeta = appState.appMeta || {}; appState.appMeta.terms = document.getElementById('set-terms').value.trim(); appState.appMeta.mission = document.getElementById('set-mission').value.trim(); appState.appMeta.vision = document.getElementById('set-vision').value.trim(); await cloudPatch('config', { appMeta: appState.appMeta }); document.getElementById('owner-settings-modal').classList.add('hidden'); showToast('Textos legales guardados ✓'); }
+    function renderOwnerSupportThreads() { const threads = Object.values(appState.supportThreads || {}).sort((a, b) => (b.lastTs || 0) - (a.lastTs || 0)); document.getElementById('owner-support-threads').innerHTML = threads.map(th => `<button type="button" onclick="openWaSupportChat('${th.userId}')" class="w-full px-4 py-3 text-left flex items-center gap-3 hover:bg-white/5"><div class="w-11 h-11 rounded-full bg-[#00a884] font-black flex items-center justify-center">${(th.userInfo?.name || 'U')[0].toUpperCase()}</div><div class="flex-1 min-w-0"><p class="text-sm font-black truncate">${th.userInfo?.name || th.userId}</p><p class="text-xs text-gray-400 truncate">${th.lastMessage || ''}</p></div>${th.unreadForOwner ? '<span class="w-2.5 h-2.5 rounded-full bg-[#00a884]"></span>' : ''}</button>`).join('') || '<p class="p-6 text-center text-xs text-gray-400">Sin mensajes.</p>'; }
+    function openWaSupportChat(userId) { activeWaThreadId = userId; const th = (appState.supportThreads || {})[userId]; if (!th) return; th.unreadForOwner = false; cloudPatch('supportThreads/' + userId, { unreadForOwner: false }); document.getElementById('wa-peer-name').textContent = th.userInfo?.name || userId; document.getElementById('wa-peer-sub').textContent = th.userInfo?.phone || 'Soporte'; document.getElementById('wa-call-link').href = 'tel:' + (th.userInfo?.phone || '').replace(/[^\d+]/g, ''); document.getElementById('wa-messages-container').innerHTML = Object.values(th.messages || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0)).map(m => `<div class="flex ${m.fromRole === 'owner' ? 'justify-end' : 'justify-start'}"><div class="max-w-[78%] px-3 py-2 rounded-2xl text-xs ${m.fromRole === 'owner' ? 'bg-[#005c4b] text-white' : 'bg-[#202c33] text-white'}">${m.text}</div></div>`).join(''); document.getElementById('wa-support-modal').classList.remove('hidden'); }
     function closeWaSupportChat() { activeWaThreadId = null; document.getElementById('wa-support-modal').classList.add('hidden'); }
     async function sendWaSupportReply(e) { e.preventDefault(); if (!activeWaThreadId) return; const inp = document.getElementById('wa-reply-input'), text = inp.value.trim(); if (!text) return; const msgId = 'sup-' + Date.now(), timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); await cloudPut('supportThreads/' + activeWaThreadId + '/messages/' + msgId, { id: msgId, fromRole: 'owner', text, time: timeStr, ts: Date.now() }); await cloudPatch('supportThreads/' + activeWaThreadId, { lastMessage: text, lastTime: timeStr, lastTs: Date.now(), unreadForOwner: false }); inp.value = ''; await syncFromCloud(() => openWaSupportChat(activeWaThreadId)); }
-    function renderOwnerDashboard() { const rate = Number(appState.bcvRate || 45), pct = Number(appState.commissionPct || 0), trips = appState.trips || [], comp = trips.filter(t => t.status === 'completed'), totalUsd = comp.reduce((s, t) => s + Number(t.priceUsd || 0), 0), commUsd = totalUsd * (pct / 100), drivers = (appState.users || []).filter(u => u.role === 'driver'), activeDrivers = drivers.filter(u => u.online !== false && u.approved); document.getElementById('header-bcv-status').textContent = `BCV: Bs. ${rate.toFixed(2)}`; document.getElementById('kpi-total-usd').textContent = '$' + totalUsd.toFixed(2); document.getElementById('kpi-total-bs').textContent = 'Bs. ' + (totalUsd * rate).toFixed(2); document.getElementById('kpi-comm-pct').textContent = String(pct); document.getElementById('kpi-comm-usd').textContent = '$' + commUsd.toFixed(2); document.getElementById('kpi-drivers-count').textContent = `🟢 ${activeDrivers.length} activos / ${drivers.length}`; document.getElementById('kpi-active-trips').textContent = String(trips.filter(t => ['searching', 'accepted', 'en_route', 'arrived', 'in_progress'].includes(t.status)).length); const badge = document.getElementById('nav-active-drivers-badge'); if (badge) { badge.textContent = String(activeDrivers.length); badge.classList.toggle('hidden', activeDrivers.length === 0); } renderOwnerTrips(); renderOwnerUsers(); renderOwnerSupportThreads(); }
+    function renderOwnerDashboard() {
+      const rate = Number(appState.bcvRate || 45), pct = Number(appState.commissionPct || 0), trips = appState.trips || [], completed = trips.filter(t => t.status === 'completed'), totalUsd = completed.reduce((s, t) => s + Number(t.priceUsd || 0), 0), commUsd = totalUsd * (pct / 100), activeTrips = trips.filter(t => ['searching', 'accepted', 'en_route', 'arrived', 'in_progress'].includes(t.status)).length, users = (appState.users || []).filter(u => u.role !== 'owner'), drivers = users.filter(u => u.role === 'driver'), activeDrivers = drivers.filter(u => u.online !== false && u.approved), unreadSup = Object.values(appState.supportThreads || {}).filter(th => th.unreadForOwner).length;
+      document.getElementById('header-bcv-status').textContent = `BCV: Bs. ${rate.toFixed(2)}`;
+      document.getElementById('kpi-total-usd').textContent = '$' + totalUsd.toFixed(2);
+      document.getElementById('kpi-total-bs').textContent = 'Bs. ' + (totalUsd * rate).toFixed(2);
+      document.getElementById('kpi-comm-pct').textContent = String(pct);
+      document.getElementById('kpi-comm-usd').textContent = '$' + commUsd.toFixed(2);
+      document.getElementById('kpi-drivers-count').textContent = `🟢 ${activeDrivers.length} activos / ${drivers.length}`;
+      document.getElementById('kpi-active-trips').textContent = String(activeTrips);
+      document.getElementById('kpi-unread-sup').textContent = `${unreadSup} chats nuevos`;
+      const supBadge = document.getElementById('nav-sup-badge'); if (supBadge) { supBadge.textContent = String(unreadSup); supBadge.classList.toggle('hidden', unreadSup === 0); }
+      const drvBadge = document.getElementById('nav-active-drivers-badge'); if (drvBadge) { drvBadge.textContent = String(activeDrivers.length); drvBadge.classList.toggle('hidden', activeDrivers.length === 0); }
+      renderOwnerTrips(); renderOwnerUsers(); renderOwnerSupportThreads();
+    }
   </script>
 
   <script>
     window.addEventListener('DOMContentLoaded', () => {
-      loadLocalOnly();
       routeUserScreen();
-      startRealtimeSync(() => {
-        if (currentUnifiedView === 'auth') routeUserScreen();
-        else if (currentUnifiedView === 'passenger') renderPassengerScreen();
+      startRealtimeCloudSync(() => {
+        if (currentUnifiedView === 'passenger') renderPassengerScreen();
         else if (currentUnifiedView === 'driver') renderDriverDashboard();
         else if (currentUnifiedView === 'owner') renderOwnerDashboard();
       });
-      if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
     });
   </script>
 </body>
