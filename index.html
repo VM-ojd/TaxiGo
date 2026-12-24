@@ -130,10 +130,22 @@
   </style>
 
   <script>
-    function getPasMapStyle(isLight) {
+    const TAXIGO_MAP_ZOOM = 17;
+
+    function getTaxiGoMapStyle(isLight) {
       return isLight
-        ? 'https://tiles.openfreemap.org/styles/liberty'
+        ? 'https://tiles.openfreemap.org/styles/positron'
         : 'https://tiles.openfreemap.org/styles/dark';
+    }
+
+    function getPasMapStyle(isLight) {
+      return getTaxiGoMapStyle(isLight);
+    }
+
+    function applyTaxiGoMapViewToAll(centerLngLat, zoom = TAXIGO_MAP_ZOOM) {
+      const opts = { center: centerLngLat, zoom, pitch: 0, bearing: 0 };
+      if (typeof pasMap !== 'undefined' && pasMap) pasMap.easeTo(opts);
+      if (typeof driverMap !== 'undefined' && driverMap) driverMap.easeTo(opts);
     }
 
     function applyTaxiGoTheme(mode) {
@@ -149,7 +161,7 @@
       if (metaTheme) metaTheme.setAttribute('content', useLight ? '#f4f5f7' : '#0d1117');
 
       if (typeof pasMap !== 'undefined' && pasMap && typeof pasMapReady !== 'undefined' && pasMapReady) {
-        pasMap.setStyle(getPasMapStyle(useLight));
+        pasMap.setStyle(getTaxiGoMapStyle(useLight));
         pasMap.once('styledata', () => {
           ensurePasRouteLayer();
           if (typeof renderPasRouteGeometry === 'function') renderPasRouteGeometry();
@@ -1326,7 +1338,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       document.getElementById('pin-confirm-controls')?.classList.remove('hidden');
       document.getElementById('pin-confirm-controls')?.classList.add('flex');
       const coords = mapTapTarget === 'origin' ? originCoords : destCoords;
-      pasMap?.easeTo({ center: [coords.lng, coords.lat], zoom: 16, pitch: 0, bearing: 0 });
+      pasMap?.easeTo({ center: [coords.lng, coords.lat], zoom: TAXIGO_MAP_ZOOM, pitch: 0, bearing: 0 });
       showToast(mapTapTarget === 'origin' ? 'Mueve el mapa para Pin A y toca ✓' : 'Mueve el mapa para Pin B y toca ✓');
     }
     function togglePinPickerMode() {
@@ -1360,7 +1372,8 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
     }
     function initPasMap() {
       if (typeof maplibregl === 'undefined') return;
-      pasMap = new maplibregl.Map({ container: 'pas-map', style: getPasMapStyle(document.documentElement.classList.contains('light-theme')), center: [originCoords.lng, originCoords.lat], zoom: 15, pitch: 0, bearing: 0, attributionControl: false });
+      const isLight = document.documentElement.classList.contains('light-theme');
+      pasMap = new maplibregl.Map({ container: 'pas-map', style: getTaxiGoMapStyle(isLight), center: [originCoords.lng, originCoords.lat], zoom: TAXIGO_MAP_ZOOM, pitch: 0, bearing: 0, attributionControl: false });
       pasMap.on('load', () => {
         pasMapReady = true;
         pasMap.resize();
@@ -1417,7 +1430,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       document.getElementById('pas-address-suggestions').classList.add('hidden');
       if (field === 'origin') { originCoords = { lat: +lat, lng: +lng }; pasOriginSet = true; document.getElementById('pas-origin-input').value = label; pasOriginMarker?.setLngLat([lng, lat]); }
       else { destCoords = { lat: +lat, lng: +lng }; pasDestSet = true; if (pasDestMarker) pasDestMarker.getElement().style.display = 'flex'; document.getElementById('pas-dest-input').value = label; pasDestMarker?.setLngLat([lng, lat]); }
-      pasMap?.easeTo({ center: [+lng, +lat], zoom: 15, bearing: 0, pitch: 0 });
+      pasMap?.easeTo({ center: [+lng, +lat], zoom: TAXIGO_MAP_ZOOM, bearing: 0, pitch: 0 });
       if (pasOriginSet && pasDestSet) recalcPasQuoteAndRoute();
     }
     function useCurrentGpsAsOrigin() {
@@ -1429,7 +1442,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
         if (pasOriginSet && pasDestSet) recalcPasQuoteAndRoute();
       });
     }
-    function centerPasGps() { navigator.geolocation?.getCurrentPosition(p => { pasMap?.easeTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 15, pitch: 0, bearing: 0 }); }); }
+    function centerPasGps() { navigator.geolocation?.getCurrentPosition(p => { pasMap?.easeTo({ center: [p.coords.longitude, p.coords.latitude], zoom: TAXIGO_MAP_ZOOM, pitch: 0, bearing: 0 }); }); }
     function selectPasService(srv) {
       selectedService = srv;
       document.getElementById('pas-step3-srv').textContent = srv === 'Envío' ? '📦 Envío Moto' : '🏍️ Moto Rider';
@@ -1763,7 +1776,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       if (trip.status === 'arrived') {
         lastDriverRouteTripKey = routeKey;
         renderDriverRouteGeometry({ type: 'FeatureCollection', features: [] }, [], 0);
-        if (driverMap && mapIsReady) driverMap.easeTo({ center: [pickup.lng, pickup.lat], zoom: 16, pitch: 0, bearing: 0 });
+        if (driverMap && mapIsReady) driverMap.easeTo({ center: [pickup.lng, pickup.lat], zoom: TAXIGO_MAP_ZOOM, pitch: 0, bearing: 0 });
         return;
       }
 
@@ -1782,10 +1795,11 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       }
       renderDriverRouteGeometry(res.geoJson, res.steps, res.durationMin);
     }
-    function switchDriverMapTheme(isLight) { if (driverMap && mapIsReady) { driverMap.setStyle(getPasMapStyle(isLight)); driverMap.once('styledata', () => renderDriverRouteGeometry()); } }
+    function switchDriverMapTheme(isLight) { if (driverMap && mapIsReady) { driverMap.setStyle(getTaxiGoMapStyle(isLight)); driverMap.once('styledata', () => renderDriverRouteGeometry()); } }
     function initDriverMap() {
       if (typeof maplibregl === 'undefined') return;
-      driverMap = new maplibregl.Map({ container: 'driver-map', style: getPasMapStyle(document.documentElement.classList.contains('light-theme')), center: [driverCoords.lng, driverCoords.lat], zoom: 15, pitch: 0, bearing: 0, attributionControl: false });
+      const isLight = document.documentElement.classList.contains('light-theme');
+      driverMap = new maplibregl.Map({ container: 'driver-map', style: getTaxiGoMapStyle(isLight), center: [driverCoords.lng, driverCoords.lat], zoom: TAXIGO_MAP_ZOOM, pitch: 0, bearing: 0, attributionControl: false });
       driverMap.on('load', () => { mapIsReady = true; driverMap.resize(); ensureDriverRouteLayer(); renderDriverRouteGeometry(); centerDriverGps(); });
       myMarker = new maplibregl.Marker({ element: createPasPinElement('▲', '#00b14f') }).setLngLat([driverCoords.lng, driverCoords.lat]).addTo(driverMap);
     }
@@ -1795,7 +1809,7 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       navigator.geolocation?.getCurrentPosition(p => {
         driverCoords = { lat: p.coords.latitude, lng: p.coords.longitude };
         myMarker?.setLngLat([driverCoords.lng, driverCoords.lat]);
-        driverMap?.easeTo({ center: [driverCoords.lng, driverCoords.lat], zoom: 15, pitch: 0, bearing: 0 });
+        driverMap?.easeTo({ center: [driverCoords.lng, driverCoords.lat], zoom: TAXIGO_MAP_ZOOM, pitch: 0, bearing: 0 });
         if (currentActiveTripRef && (currentActiveTripRef.status === 'accepted' || currentActiveTripRef.status === 'en_route')) recalcDriverActiveRoute(currentActiveTripRef);
       });
     }
@@ -2301,75 +2315,31 @@ Ser la plataforma de movilidad y envíos más confiable y cercana para nuestra c
       }
       else if (type === 'referrals') { title.textContent = '🔗 Link de la App y Referidos'; body.innerHTML = `<div class="space-y-2.5"><label class="block text-[11px] font-bold text-gray-400">URL de la aplicación</label><input type="url" id="cfg-app-url" value="${getCanonicalAppUrl()}" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><label class="block text-[11px] font-bold text-gray-400">Mensaje de referido ({CODIGO} y {LINK})</label><textarea id="cfg-ref-message" rows="3" class="w-full p-3 rounded-xl bg-black/20 border border-white/15">${m.referralMessage || '¡Descarga TaxiGo! Usa mi código {CODIGO} al registrarte para obtener beneficios en tus primeros viajes: {LINK}'}</textarea><button type="button" onclick="saveAppShareConfig()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar</button></div>`; }
       else if (type === 'pagomovil') { title.textContent = '📲 Pago Móvil Oficial TaxiGo'; body.innerHTML = `<div class="space-y-2.5"><input type="text" id="cfg-owner-bank" value="${op.bank || ''}" placeholder="Banco" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><input type="tel" id="cfg-owner-phone" value="${op.phone || ''}" placeholder="Teléfono" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><input type="text" id="cfg-owner-ci" value="${op.ci || ''}" placeholder="Cédula/RIF" class="w-full px-3 py-2.5 rounded-xl bg-black/20 border border-white/15" /><button type="button" onclick="saveOwnerPaymentData()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar Pago Móvil</button></div>`; }
-      else if (type === 'legal') { title.textContent = '📄 Términos, Misión y Visión'; body.innerHTML = `<div class="space-y-3"><div class="flex gap-2"><button type="button" onclick="openTermsPublicModal('mission')" class="flex-1 py-2 rounded-xl bg-[#00b14f]/20 text-[#27e838] font-black">Ver Misión y Visión</button><button type="button" onclick="openTermsPublicModal('terms', 'passenger')" class="flex-1 py-2 rounded-xl bg-white/10 font-black">Ver Términos</button></div><div><label class="block text-[11px] font-bold text-[#27e838] mb-1">Misión</label><textarea id="cfg-mission-text" rows="5" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.mission || ''}</textarea></div><div><label class="block text-[11px] font-bold text-amber-400 mb-1">Visión</label><textarea id="cfg-vision-text" rows="5" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.vision || ''}</textarea></div><div><label class="block text-[11px] font-bold text-gray-300 mb-1">Términos y Condiciones</label><textarea id="cfg-terms-text" rows="8" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.terms || ''}</textarea></div><button type="button" onclick="saveLegalTexts()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar Textos</button></div>`; }
+      else if (type === 'legal') { title.textContent = '📄 Términos, Misión y Visión'; body.innerHTML = `<div class="space-y-3"><div class="flex gap-2"><button type="button" onclick="openTermsPublicModal('mission')" class="flex-1 py-2 rounded-xl bg-[#00b14f]/20 text-[#27e838] font-black">Ver Misión y Visión</button><button type="button" onclick="openTermsPublicModal('terms', 'passenger')" class="flex-1 py-2 rounded-xl bg-white/10 font-black">Ver Términos</button></div><div><label class="block text-[11px] font-bold text-[#27e838] mb-1">Misión</label><textarea id="cfg-mission-text" rows="5" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.mission || ''}</textarea></div><div><label class="block text-[11px] font-bold text-amber-400 mb-1">Visión</label><textarea id="cfg-vision-text" rows="5" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.vision || ''}</textarea></div><div><label class="block text-[11px] font-bold text-gray-300 mb-1">Términos y Condiciones</label><textarea id="cfg-terms-text" rows="8" class="w-full p-2.5 rounded-xl bg-black/20 border border-white/15">${m.terms || ''}</textarea></div><button type="button" onclick="saveLegalTexts()" class="w-full py-3 rounded-xl bg-[#00b14f] text-white font-black">Guardar Textos Legales</button></div>`; }
       document.getElementById('owner-settings-modal').classList.remove('hidden');
     }
-    function renderOwnerSupportList() { const threads = Object.values(appState.supportThreads || {}); document.getElementById('owner-support-threads').innerHTML = threads.map(th => `<div onclick="openWaSupportChat('${th.userId}')" class="px-4 py-3 cursor-pointer hover:bg-white/5"><p class="text-sm font-black">${th.userInfo?.name || 'Usuario'}</p><p class="text-xs text-gray-400 truncate">${th.lastMessage || ''}</p></div>`).join('') || '<div class="p-6 text-xs text-gray-400">Sin chats.</div>'; }
-    function openWaSupportChat(uid) {
-      activeWaThreadId = uid; const th = (appState.supportThreads || {})[uid]; if (!th) return;
-      document.getElementById('wa-peer-name').textContent = th.userInfo?.name || 'Usuario';
-      const callLink = document.getElementById('wa-call-link');
-      const phoneClean = (th.userInfo?.phone || '').replace(/[^\d+]/g, '');
-      if (callLink) {
-        callLink.href = phoneClean ? 'tel:' + phoneClean : '#';
-        callLink.onclick = phoneClean ? null : (e) => { e.preventDefault(); showToast('Sin teléfono registrado'); };
-      }
-      document.getElementById('wa-messages-container').innerHTML = Object.values(th.messages || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0)).map(m => `<div class="flex ${m.fromRole === 'owner' ? 'justify-end' : 'justify-start'}"><div class="max-w-[80%] px-3 py-2 rounded-2xl text-xs ${m.fromRole === 'owner' ? 'bg-[#005c4b] text-white' : 'bg-[#202c33] text-white'}">${m.text}</div></div>`).join('');
-      document.getElementById('wa-support-modal').classList.remove('hidden');
-    }
+    async function saveManualBcvAndComm() { const rate = parseFloat(document.getElementById('cfg-bcv-rate').value), pct = parseFloat(document.getElementById('cfg-commission-pct').value), code = (document.getElementById('cfg-delete-code').value || DEFAULT_DELETE_CODE).trim(); if (rate > 0) appState.bcvRate = rate; appState.commissionPct = Math.max(0, pct || 0); appState.appMeta = appState.appMeta || {}; appState.appMeta.deleteValidationCode = code; saveLocalOnly(); await cloudPatch('config', { bcvRate: appState.bcvRate, commissionPct: appState.commissionPct }); await cloudPatch('config/appMeta', { deleteValidationCode: code }); document.getElementById('owner-settings-modal').classList.add('hidden'); renderOwnerDashboard(); showToast('Guardado ✓'); }
+    async function saveAppShareConfig() { const appUrl = (document.getElementById('cfg-app-url')?.value || '').trim() || getCanonicalAppUrl(), referralMessage = (document.getElementById('cfg-ref-message')?.value || '').trim(); appState.appMeta = appState.appMeta || {}; appState.appMeta.appUrl = appUrl; appState.appMeta.referralMessage = referralMessage; saveLocalOnly(); await cloudPatch('config/appMeta', { appUrl, referralMessage }); document.getElementById('owner-settings-modal').classList.add('hidden'); showToast('Enlace y mensaje guardados ✓'); }
+    async function saveOwnerPaymentData() { const op = { bank: document.getElementById('cfg-owner-bank').value.trim(), phone: document.getElementById('cfg-owner-phone').value.trim(), ci: document.getElementById('cfg-owner-ci').value.trim() }; appState.ownerPayment = op; saveLocalOnly(); await cloudPut('config/ownerPayment', op); document.getElementById('owner-settings-modal').classList.add('hidden'); showToast('Pago Móvil guardado ✓'); }
+    async function saveLegalTexts() { const payload = { mission: (document.getElementById('cfg-mission-text')?.value || '').trim(), vision: (document.getElementById('cfg-vision-text')?.value || '').trim(), terms: (document.getElementById('cfg-terms-text')?.value || '').trim() }; appState.appMeta = appState.appMeta || {}; Object.assign(appState.appMeta, payload); saveLocalOnly(); await cloudPatch('config/appMeta', payload); document.getElementById('owner-settings-modal').classList.add('hidden'); showToast('Textos legales guardados ✓'); }
+    function renderOwnerSupportThreads() { const threads = Object.values(appState.supportThreads || {}).sort((a, b) => (b.lastTs || 0) - (a.lastTs || 0)), unread = threads.filter(t => t.unreadForOwner).length; document.getElementById('kpi-unread-sup').textContent = `${unread} chats nuevos`; const b = document.getElementById('nav-sup-badge'); b.textContent = String(unread); b.classList.toggle('hidden', unread === 0); document.getElementById('owner-support-threads').innerHTML = threads.map(th => `<button type="button" onclick="openWaSupportChat('${th.userId}')" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-white/5"><div class="min-w-0"><p class="text-sm font-black truncate">${th.userInfo?.name || th.userId}</p><p class="text-xs text-gray-400 truncate">${th.lastMessage || ''}</p></div><span class="text-[10px] text-gray-400">${th.lastTime || ''}</span></button>`).join('') || '<p class="p-6 text-center text-xs text-gray-400">Sin chats.</p>'; }
+    function openWaSupportChat(id) { activeWaThreadId = id; const th = (appState.supportThreads || {})[id] || {}; document.getElementById('wa-peer-name').textContent = th.userInfo?.name || id; document.getElementById('wa-peer-avatar').textContent = (th.userInfo?.name || 'U')[0].toUpperCase(); document.getElementById('wa-call-link').href = 'tel:' + (th.userInfo?.phone || ''); const msgs = Object.values(th.messages || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0)); document.getElementById('wa-messages-container').innerHTML = msgs.map(m => `<div class="flex ${m.fromRole === 'owner' ? 'justify-end' : 'justify-start'}"><div class="max-w-[78%] px-3 py-2 rounded-2xl text-xs ${m.fromRole === 'owner' ? 'bg-[#005c4b] text-white' : 'bg-[#202c33] text-white'}">${m.text}</div></div>`).join(''); document.getElementById('wa-support-modal').classList.remove('hidden'); cloudPatch('supportThreads/' + id, { unreadForOwner: false }); }
     function closeWaSupportChat() { activeWaThreadId = null; document.getElementById('wa-support-modal').classList.add('hidden'); }
-    async function sendWaSupportReply(e) { e.preventDefault(); if (!activeWaThreadId) return; const inp = document.getElementById('wa-reply-input'), text = inp.value.trim(); if (!text) return; const id = 'sup-' + Date.now(), timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); await cloudPut(`supportThreads/${activeWaThreadId}/messages/${id}`, { id, fromRole: 'owner', text, time: timeStr, ts: Date.now() }); await cloudPatch(`supportThreads/${activeWaThreadId}`, { lastMessage: text, lastTime: timeStr, lastTs: Date.now(), unreadForOwner: false }); inp.value = ''; await syncFromCloud(() => openWaSupportChat(activeWaThreadId)); }
-    async function saveManualBcvAndComm() { const rate = Number(document.getElementById('cfg-bcv-rate').value || 45), pct = Number(document.getElementById('cfg-commission-pct').value || 0), delCode = (document.getElementById('cfg-delete-code').value || DEFAULT_DELETE_CODE).trim(); appState.bcvRate = rate; appState.commissionPct = pct; appState.appMeta.deleteValidationCode = delCode; await cloudPatch('config', { bcvRate: rate, commissionPct: pct }); await cloudPatch('config/appMeta', { deleteValidationCode: delCode }); document.getElementById('owner-settings-modal').classList.add('hidden'); renderOwnerDashboard(); showToast('Guardado ✓'); }
-    async function saveAppShareConfig() { const appUrl = document.getElementById('cfg-app-url').value.trim(), referralMessage = document.getElementById('cfg-ref-message').value.trim(); appState.appMeta.appUrl = appUrl; appState.appMeta.referralMessage = referralMessage; await cloudPatch('config/appMeta', { appUrl, referralMessage }); document.getElementById('owner-settings-modal').classList.add('hidden'); showToast('Guardado ✓'); }
-    async function saveOwnerPaymentData() { const op = { bank: document.getElementById('cfg-owner-bank').value.trim(), phone: document.getElementById('cfg-owner-phone').value.trim(), ci: document.getElementById('cfg-owner-ci').value.trim() }; appState.ownerPayment = op; await cloudPatch('config/ownerPayment', op); document.getElementById('owner-settings-modal').classList.add('hidden'); showToast('Pago Móvil guardado ✓'); }
-    async function saveLegalTexts() { const mission = document.getElementById('cfg-mission-text').value.trim(), vision = document.getElementById('cfg-vision-text').value.trim(), terms = document.getElementById('cfg-terms-text').value.trim(); appState.appMeta.mission = mission; appState.appMeta.vision = vision; appState.appMeta.terms = terms; await cloudPatch('config/appMeta', { mission, vision, terms }); document.getElementById('owner-settings-modal').classList.add('hidden'); showToast('Textos guardados ✓'); }
-    function renderOwnerDashboard() {
-      const rate = Number(appState.bcvRate || 45), pct = Number(appState.commissionPct || 0), trips = appState.trips || [], completed = trips.filter(t => t.status === 'completed'), totalUsd = completed.reduce((s, t) => s + Number(t.priceUsd || 0), 0), commUsd = totalUsd * (pct / 100), activeTrips = trips.filter(t => ['searching', 'accepted', 'en_route', 'arrived', 'in_progress'].includes(t.status)), users = (appState.users || []).filter(u => u.role !== 'owner'), activeDrivers = users.filter(u => u.role === 'driver' && u.online !== false && u.approved), unreadThreads = Object.values(appState.supportThreads || {}).filter(t => t.unreadForOwner);
-      document.getElementById('header-bcv-status').textContent = `BCV: Bs. ${rate.toFixed(2)}`;
-      document.getElementById('kpi-total-usd').textContent = '$' + totalUsd.toFixed(2);
-      document.getElementById('kpi-total-bs').textContent = 'Bs. ' + (totalUsd * rate).toFixed(2);
-      document.getElementById('kpi-comm-pct').textContent = String(pct);
-      document.getElementById('kpi-comm-usd').textContent = '$' + commUsd.toFixed(2);
-      document.getElementById('kpi-drivers-count').textContent = `🟢 ${activeDrivers.length} activos / ${users.filter(u => u.role === 'driver').length}`;
-      document.getElementById('kpi-active-trips').textContent = String(activeTrips.length);
-      document.getElementById('kpi-unread-sup').textContent = `${unreadThreads.length} chats nuevos`;
-      const dBadge = document.getElementById('nav-active-drivers-badge'); if (dBadge) { dBadge.textContent = String(activeDrivers.length); dBadge.classList.toggle('hidden', !activeDrivers.length); }
-      const sBadge = document.getElementById('nav-sup-badge'); if (sBadge) { sBadge.textContent = String(unreadThreads.length); sBadge.classList.toggle('hidden', !unreadThreads.length); }
-      if (currentOwnerTab === 'trips') renderOwnerTrips(); else if (currentOwnerTab === 'users') renderOwnerUsers(); else if (currentOwnerTab === 'support') renderOwnerSupportList();
-    }
+    async function sendWaSupportReply(e) { e.preventDefault(); if (!activeWaThreadId) return; const inp = document.getElementById('wa-reply-input'), text = inp.value.trim(); if (!text) return; const msgId = 'sup-' + Date.now(), timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); await cloudPut('supportThreads/' + activeWaThreadId + '/messages/' + msgId, { id: msgId, fromRole: 'owner', text, time: timeStr, ts: Date.now() }); await cloudPatch('supportThreads/' + activeWaThreadId, { lastMessage: text, lastTime: timeStr, lastTs: Date.now(), unreadForOwner: false }); inp.value = ''; await syncFromCloud(() => openWaSupportChat(activeWaThreadId)); }
+    function renderOwnerDashboard() { const rate = Number(appState.bcvRate || 45), pct = Number(appState.commissionPct || 0), trips = appState.trips || [], comp = trips.filter(t => t.status === 'completed'), totalUsd = comp.reduce((s, t) => s + Number(t.priceUsd || 0), 0), commUsd = totalUsd * (pct / 100), drivers = (appState.users || []).filter(u => u.role === 'driver'), activeDrivers = drivers.filter(u => u.online !== false && u.approved); document.getElementById('header-bcv-status').textContent = `BCV: Bs. ${rate.toFixed(2)}`; document.getElementById('kpi-total-usd').textContent = '$' + totalUsd.toFixed(2); document.getElementById('kpi-total-bs').textContent = 'Bs. ' + (totalUsd * rate).toFixed(2); document.getElementById('kpi-comm-pct').textContent = String(pct); document.getElementById('kpi-comm-usd').textContent = '$' + commUsd.toFixed(2); document.getElementById('kpi-drivers-count').textContent = `🟢 ${activeDrivers.length} activos / ${drivers.length}`; document.getElementById('kpi-active-trips').textContent = String(trips.filter(t => ['searching', 'accepted', 'en_route', 'arrived', 'in_progress'].includes(t.status)).length); const badge = document.getElementById('nav-active-drivers-badge'); if (badge) { badge.textContent = String(activeDrivers.length); badge.classList.toggle('hidden', activeDrivers.length === 0); } renderOwnerTrips(); renderOwnerUsers(); renderOwnerSupportThreads(); }
   </script>
 
   <script>
-    window.addEventListener('DOMContentLoaded', async () => {
-      loadLocal();
-      applyTaxiGoTheme();
-      initRealtimeSync(() => {
-        if (currentUnifiedView === 'passenger') renderPassengerScreen();
+    window.addEventListener('DOMContentLoaded', () => {
+      loadLocalOnly();
+      routeUserScreen();
+      startRealtimeSync(() => {
+        if (currentUnifiedView === 'auth') routeUserScreen();
+        else if (currentUnifiedView === 'passenger') renderPassengerScreen();
         else if (currentUnifiedView === 'driver') renderDriverDashboard();
         else if (currentUnifiedView === 'owner') renderOwnerDashboard();
       });
-      await syncFromCloud();
-      routeUserScreen();
-      if (typeof auth !== 'undefined') {
-        auth.onAuthStateChanged(async (fbUser) => {
-          if (isAuthFlowBusy) return;
-          if (!fbUser) {
-            if (currentUnifiedView !== 'auth') { appState.activeUserId = null; appState.viewModeOverride = null; saveLocalOnly(); routeUserScreen(); }
-            return;
-          }
-          if (fbUser.uid === OWNER_UID) { appState.activeUserId = OWNER_UID; appState.viewModeOverride = null; saveLocalOnly(); if (currentUnifiedView !== 'owner') showUnifiedView('owner'); return; }
-          let remoteUser = await cloudGet('users/' + fbUser.uid);
-          if (!remoteUser && appState.activeUserId !== fbUser.uid) {
-            remoteUser = { id: fbUser.uid, role: 'passenger', name: (fbUser.email || 'Usuario').split('@')[0], email: fbUser.email || '', phone: '', approved: true, blocked: false };
-            await cloudPut('users/' + fbUser.uid, remoteUser);
-          }
-          if (remoteUser) {
-            const idx = appState.users.findIndex(u => u.id === remoteUser.id);
-            if (idx >= 0) appState.users[idx] = remoteUser; else appState.users.push(remoteUser);
-            appState.activeUserId = remoteUser.id; saveLocalOnly(); routeUserScreen();
-          }
-        });
-      }
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
     });
   </script>
 </body>
